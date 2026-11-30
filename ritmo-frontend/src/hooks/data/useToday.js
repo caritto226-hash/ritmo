@@ -29,6 +29,8 @@ function apiMessage(error, fallback) {
 
 /**
  * Datos reales del Inicio (web) y Hoy (móvil) con sus mutaciones.
+ * Los hábitos de cantidad o tiempo registran su avance real (+ 1, valor exacto o la meta completa),
+ * igual que en el módulo de Hábitos; los de solo marcar se marcan y desmarcan.
  * Marcar una tarea o un hábito actualiza el estado local al instante (la esfera y los
  * resúmenes cambian sin recargar) y luego vuelve a pedir esa fuente. Confirmar un pago
  * vuelve a pedir los recordatorios: la tarjeta desaparece porque la API ya no la devuelve.
@@ -115,21 +117,52 @@ export default function useToday({ notify } = {}) {
     }
   }
 
-  async function toggleHabit(habit) {
+  // Avance de hoy de un hábito: lo muestra al instante y luego vuelve a pedir los hábitos.
+  // request() hace la llamada a la API. Devuelve true si salió bien (para cerrar las hojas).
+  async function saveHabit(habit, local, request) {
     const key = `habit-${habit.id}`;
-    if (pending[key]) return;
-    const nextStatus = isHabitDone(habit) ? "pendiente" : "completado";
+    if (pending[key]) return false;
     setPendingKey(key, true);
-    patchItem("habits", habit.id, { status: nextStatus });
+    patchItem("habits", habit.id, local);
     try {
-      await habitsService.changeStatus(habit.id, nextStatus);
+      await request();
       await load(["habits"]);
+      return true;
     } catch (error) {
-      patchItem("habits", habit.id, { status: habit.status });
+      patchItem("habits", habit.id, { status: habit.status, todayAmount: habit.todayAmount });
       notifyRef.current?.(apiMessage(error, `No se pudo actualizar "${habit.name}".`), "error");
+      return false;
     } finally {
       setPendingKey(key, false);
     }
+  }
+
+  function localProgress(habit, amount) {
+    const target = Number(habit.todayTarget ?? habit.goal) || 1;
+    return { todayAmount: amount, status: amount >= target ? "completado" : "pendiente" };
+  }
+
+  // Pendiente ↔ cumplido (PATCH /status): "completado" lleva el avance a la meta y "pendiente" lo
+  // vuelve a 0. En los de cantidad o tiempo, el Inicio solo lo usa para "Cumplí la meta" y para
+  // desmarcar; el resto del avance va por incrementHabit y setHabitProgress, como en Hábitos.
+  function toggleHabit(habit) {
+    const target = Number(habit.todayTarget ?? habit.goal) || 1;
+    const done = isHabitDone(habit);
+    const nextStatus = done ? "pendiente" : "completado";
+    const amount = done ? 0 : Math.max(Number(habit.todayAmount) || 0, target);
+    return saveHabit(habit, { ...localProgress(habit, amount), status: nextStatus }, () => habitsService.changeStatus(habit.id, nextStatus));
+  }
+
+  // "+ 1" en un hábito de cantidad (PATCH /progress con delta: suma en la API, sin pisar otros toques).
+  function incrementHabit(habit) {
+    return saveHabit(habit, localProgress(habit, (Number(habit.todayAmount) || 0) + 1), () => habitsService.updateProgress(habit.id, { delta: 1 }));
+  }
+
+  // Valor exacto de hoy (HabitProgressSheet: Guardar, y Deshacer con 0).
+  async function setHabitProgress(habit, amount) {
+    const ok = await saveHabit(habit, localProgress(habit, amount), () => habitsService.updateProgress(habit.id, { amount }));
+    if (ok) notifyRef.current?.(amount === 0 ? `"${habit.name}" volvió a 0 hoy.` : "Avance guardado.");
+    return ok;
   }
 
   // Confirma por occurrenceId con la fecha real (Hoy, Ayer u Otra). Devuelve true si se
@@ -171,6 +204,8 @@ export default function useToday({ notify } = {}) {
     reload: load,
     toggleTask,
     toggleHabit,
+    incrementHabit,
+    setHabitProgress,
     confirmReminder,
     cancelRecurrence,
   };

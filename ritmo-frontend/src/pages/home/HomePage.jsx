@@ -5,6 +5,9 @@ import useToday from "../../hooks/data/useToday";
 import useNow from "../../hooks/useNow";
 import useWidgetLayout from "../../ui/widgets/useWidgetLayout";
 import ConfirmPaymentSheet from "../../ui/domain/ConfirmPaymentSheet";
+import HabitLogSheet from "../../ui/domain/HabitLogSheet";
+import HabitProgressSheet from "../../ui/domain/HabitProgressSheet";
+import { isCounterHabit, isHabitDone, selectHabitProgress } from "../../hooks/data/habitSelectors";
 import {
   selectDayEvents,
   selectDayTasks,
@@ -25,6 +28,9 @@ import HomeMobile from "./HomeMobile";
  * Inicio (web, ≥ 760 px) y Hoy (móvil, < 760 px): misma ruta, mismos datos y manejadores.
  * El ✓ de un pago abre la hoja de confirmación (Hoy, Ayer u Otra) en lugar de confirmar
  * sin fecha, que era el error de paidDate del dashboard anterior.
+ * El ✓ de un hábito de cantidad o tiempo sin cumplir abre HabitLogSheet (+ 1, cumplí la meta u
+ * otra cantidad) en lugar de dar la meta por cumplida; "Otra cantidad" abre HabitProgressSheet,
+ * igual que en Hábitos. Los de solo marcar, y los ya cumplidos, se marcan o vuelven a 0 al tocarlos.
  */
 function HomePage() {
   const { profile, isWeb, notify, comingSoon } = useShell();
@@ -35,6 +41,8 @@ function HomePage() {
   const [editing, setEditing] = useState(false);
   const [customizeKey, setCustomizeKey] = useState(null);
   const [confirming, setConfirming] = useState(null);
+  const [loggingId, setLoggingId] = useState(null);
+  const [adjustingId, setAdjustingId] = useState(null);
 
   // "Personalizar el inicio" desde Ajustes llega con state { customize: true }: entra al modo
   // Personalizar una vez por navegación y luego se limpia el state.
@@ -73,6 +81,20 @@ function HomePage() {
     markedDates: selectMarkedDates(data),
   }), [data, todayKey, today.failed]);
 
+  // Las hojas buscan el hábito en los datos actuales para mostrar el avance ya guardado.
+  const loggingHabit = data.habits.find((habit) => habit.id === loggingId) || null;
+  const adjustingHabit = data.habits.find((habit) => habit.id === adjustingId) || null;
+  const loggingProgress = loggingHabit ? selectHabitProgress(loggingHabit) : null;
+  const adjustingProgress = adjustingHabit ? selectHabitProgress(adjustingHabit) : null;
+
+  function toggleHabit(habit) {
+    if (isCounterHabit(habit) && !isHabitDone(habit)) {
+      setLoggingId(habit.id);
+      return;
+    }
+    today.toggleHabit(habit);
+  }
+
   const shared = {
     model,
     data,
@@ -83,7 +105,7 @@ function HomePage() {
     editing,
     onToggleEditing: () => setEditing((value) => !value),
     onToggleTask: today.toggleTask,
-    onToggleHabit: today.toggleHabit,
+    onToggleHabit: toggleHabit,
     isPending: today.isPending,
     onSettle: setConfirming,
     comingSoon,
@@ -99,6 +121,33 @@ function HomePage() {
           onClose={() => setConfirming(null)}
           onConfirm={today.confirmReminder}
           onCancel={today.cancelRecurrence}
+        />
+      )}
+      {loggingHabit && loggingProgress && (
+        <HabitLogSheet
+          key={loggingHabit.id}
+          name={loggingHabit.name}
+          progress={loggingProgress}
+          onIncrement={() => today.incrementHabit(loggingHabit)}
+          onComplete={() => today.toggleHabit(loggingHabit)}
+          onAdjust={() => {
+            setLoggingId(null);
+            setAdjustingId(loggingHabit.id);
+          }}
+          onClose={() => setLoggingId(null)}
+        />
+      )}
+      {adjustingHabit && adjustingProgress && (
+        <HabitProgressSheet
+          key={adjustingHabit.id}
+          name={adjustingHabit.name}
+          type={adjustingProgress.type}
+          count={adjustingProgress.count}
+          goal={adjustingProgress.goal}
+          unitLabel={adjustingProgress.unitLabel}
+          onSave={(amount) => today.setHabitProgress(adjustingHabit, amount)}
+          onUndo={() => today.setHabitProgress(adjustingHabit, 0)}
+          onClose={() => setAdjustingId(null)}
         />
       )}
     </>
