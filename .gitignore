@@ -1,0 +1,25 @@
+# Reglas comunes a todo el repositorio. Cada proyecto tiene en su carpeta solo las reglas propias.
+
+# Dependencias y builds
+node_modules/
+dist/
+coverage/
+
+# Logs
+logs/
+*.log
+
+# Variables de entorno (se versionan solo los ejemplos)
+.env
+.env.*
+!.env.example
+
+# Sistema operativo y editores
+Thumbs.db
+.DS_Store
+.vscode/
+.idea/
+
+# Espacio de trabajo local de Postman, solo en la raíz (la colección vive en docs/postman/)
+/.postman/
+/postman/
