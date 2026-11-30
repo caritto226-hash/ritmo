@@ -1,26 +1,57 @@
 import { CirclePill, MobilePageTitle } from "../../ui/shell/MobileShell";
 import PillButton from "../../ui/primitives/PillButton";
-import WeekRings from "../../ui/charts/WeekRings";
 import HabitRow from "../../ui/domain/HabitRow";
 import NextReminderCard from "../../ui/domain/NextReminderCard";
 import {
   getHabitTint,
+  HABIT_LOG_WINDOW_DAYS,
   isHabitDone,
   selectHabitProgress,
   selectNextReminder,
   selectTodaySummary,
   splitByToday,
 } from "../../hooks/data/habitSelectors";
-import { selectWeekDays } from "../../hooks/data/taskSelectors";
-import { parseDateKey, WEEKDAYS_SHORT } from "../../utils/dates";
+import { formatLongDate } from "../../utils/dates";
+import HabitCalendar from "./HabitCalendar";
 import { HABITS_PREVIEW } from "./habitsPreview";
 import styles from "./HabitsMobile.module.css";
 
-const LETTERS = ["D", "L", "M", "M", "J", "V", "S"];
 const HABIT_ICON_FALLBACK = "heart-pulse";
 
-// Hábitos móvil (Habitos.dc.html). La barra superior (menú, + Nuevo hábito, campana) la pone MainLayout.
-function HabitsMobile({ habits, loading, error, now, onToggle, onIncrement, onAdjust, isPending, onOpen, onEdit, onCreate, onStats }) {
+// "Domingo 15 de noviembre" → "domingo 15 de noviembre" (va en medio de la frase).
+function dayPhrase(dateKey) {
+  const text = formatLongDate(dateKey);
+  return text.charAt(0).toLowerCase() + text.slice(1);
+}
+
+/**
+ * Hábitos móvil (Habitos.dc.html). La barra superior (menú, + Nuevo hábito, campana) la pone MainLayout.
+ * Los anillos de la semana son el calendario: tocar un día anterior muestra y registra ese día
+ * (habits ya llega con su avance); los futuros están bloqueados y los de hace más de 6 días son de
+ * solo lectura (isEditable).
+ */
+function HabitsMobile({
+  dayWords,
+  habits,
+  todayHabits,
+  log,
+  selectedDate,
+  isToday,
+  isEditable,
+  weekKeys,
+  onSelectDate,
+  loading,
+  error,
+  now,
+  onToggle,
+  onIncrement,
+  onAdjust,
+  isPending,
+  onOpen,
+  onEdit,
+  onCreate,
+  onStats,
+}) {
   const P = HABITS_PREVIEW;
   const todayKey = now.dateKey;
   const summary = selectTodaySummary(habits);
@@ -40,7 +71,8 @@ function HabitsMobile({ habits, loading, error, now, onToggle, onIncrement, onAd
         done={isHabitDone(habit)}
         progress={progress}
         offDay={groups.offDay.includes(habit)}
-        disabled={isPending(habit.id)}
+        disabled={isPending(habit.id) || !isEditable}
+        day={dayWords}
         onToggle={() => onToggle(habit)}
         onIncrement={() => onIncrement(habit)}
         onAdjust={() => onAdjust(habit)}
@@ -49,33 +81,33 @@ function HabitsMobile({ habits, loading, error, now, onToggle, onIncrement, onAd
     );
   }
 
-  // Hoy sale de status; los días anteriores no existen en la API (BACKEND_PENDIENTE #1).
-  const week = selectWeekDays(todayKey).map((key, index) => {
-    const { day, weekday } = parseDateKey(key);
-    const today = key === todayKey;
-    let value = 0;
-    if (today) value = summary.total ? summary.done / summary.total : 0;
-    else if (key < todayKey) value = P ? P.mobileWeek[index] ?? 0 : null;
-    const name = `${WEEKDAYS_SHORT[weekday]} ${day}${today ? ", hoy" : ""}`;
-    return {
-      key,
-      letter: LETTERS[weekday],
-      number: day,
-      today,
-      value,
-      ariaLabel: value === null ? `${name}, sin datos todavía` : key > todayKey ? name : `${name}, ${Math.round(value * 100)}% cumplido`,
-    };
-  });
+  const subtitle = isToday
+    ? `${summary.done} de ${summary.total} cumplidos hoy`
+    : `${summary.done} de ${summary.total} cumplidos el ${dayPhrase(selectedDate)}`;
 
   return (
     <>
       <MobilePageTitle
         title="Mis hábitos"
-        subtitle={`${summary.done} de ${summary.total} cumplidos hoy`}
+        subtitle={subtitle}
         action={<CirclePill icon="barChart" onClick={onStats}>Progreso</CirclePill>}
       />
 
-      <WeekRings days={week} noData={!P} />
+      <HabitCalendar
+        todayHabits={todayHabits}
+        log={log}
+        weekKeys={weekKeys}
+        todayKey={todayKey}
+        selectedDate={selectedDate}
+        onSelectDate={onSelectDate}
+        previewWeek={P?.mobileWeek}
+      />
+
+      {!isEditable && (
+        <p role="status" className={styles.readonly}>
+          Solo puedes ver este día. Los hábitos se registran hasta {HABIT_LOG_WINDOW_DAYS - 1} días atrás.
+        </p>
+      )}
 
       {error && <p role="alert" className={styles.alert}>{error}</p>}
 
@@ -85,9 +117,16 @@ function HabitsMobile({ habits, loading, error, now, onToggle, onIncrement, onAd
         <>
           <div className={styles.rows}>
             {groups.today.map(renderRow)}
-            {groups.offDay.length > 0 && <h2 className={styles.groupLabel}>No toca hoy</h2>}
+            {groups.offDay.length > 0 && (
+              <h2 className={styles.groupLabel}>{isToday ? "No toca hoy" : "No tocaba ese día"}</h2>
+            )}
             {groups.offDay.map(renderRow)}
-            {habits.length === 0 && (
+            {habits.length === 0 && todayHabits.length > 0 && (
+              <div className={styles.empty}>
+                <p className={styles.emptyText}>Tus hábitos empezaron después de este día.</p>
+              </div>
+            )}
+            {todayHabits.length === 0 && (
               <div className={styles.empty}>
                 <p className={styles.emptyText}>Aún no tienes hábitos. Registra el primero y márcalo cada día.</p>
                 <PillButton variant="primary" size="md" icon="plus" onClick={onCreate}>Nuevo hábito</PillButton>

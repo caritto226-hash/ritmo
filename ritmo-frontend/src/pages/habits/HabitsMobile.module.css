@@ -1,4 +1,4 @@
-/* Hábitos móvil: valores del diseño local */
+/* Hábitos móvil: valores según su diseño */
 
 .alert {
   margin: 0;
@@ -9,6 +9,17 @@
   color: var(--danger);
   font-size: 14px;
   font-weight: 600;
+}
+
+/* Día de hace más de 6 días: se ve, pero no se registra (fuera del mockup, calendario de Hábitos). */
+.readonly {
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: 18px;
+  background: var(--surface-soft);
+  color: var(--text-2);
+  font-size: 14px;
+  font-weight: 500;
 }
 
 .loading {

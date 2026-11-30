@@ -33,4 +33,11 @@ async function remove(id) {
   return response.data;
 }
 
-export default { getAll, create, update, changeStatus, updateProgress, remove };
+// Avance registrado entre from y to (YYYY-MM-DD, incluidas): [{ habitId, date, amount, target,
+// completedAt, completed }]. Los días sin registro no vienen.
+async function getProgress(from, to) {
+  const response = await api.get("/habits/progress", { params: { from, to } });
+  return response.data.data;
+}
+
+export default { getAll, create, update, changeStatus, updateProgress, getProgress, remove };

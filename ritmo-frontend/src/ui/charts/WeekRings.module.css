@@ -1,9 +1,25 @@
-/* Semana con anillos: valores del diseño local */
+/* Semana con anillos: según el diseño de Hábitos móvil.
+   Lo seleccionable (botones, lima de hoy, futuros atenuados y la cabecera de flechas) no está en el
+   mockup: es el calendario de Hábitos aprobado aparte, con los estados de WeekStrip (Tareas). */
 
 .wrap {
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+
+.nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.navLabel {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
 }
 
 .week {
@@ -16,12 +32,43 @@
   text-align: center;
 }
 
-.day {
+/* A 360 px las columnas con 4 px de separación quedan en 42 px (igual que WeekStrip). */
+@media (max-width: 379.98px) {
+  .week { gap: 2px; }
+}
+
+.day,
+.dayButton {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 6px;
 }
+
+.dayItem {
+  display: flex;
+  justify-content: center;
+}
+
+.dayButton {
+  border: none;
+  background: transparent;
+  padding: 0;
+  min-width: 44px;
+  font-family: inherit;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.dayButton:disabled {
+  cursor: not-allowed;
+  opacity: var(--disabled-opacity);
+}
+
+.dayButton:focus-visible { outline: none; }
+.dayButton:focus-visible .ring { box-shadow: var(--focus-ring); }
+
+.dayButton:hover:not(:disabled) .track:not(.trackFilled):not(.trackToday) { fill: var(--surface-soft); }
 
 .letter {
   font-size: 13px;
@@ -33,6 +80,7 @@
   position: relative;
   width: 44px;
   height: 44px;
+  border-radius: 22px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -47,9 +95,11 @@
 .track {
   fill: transparent;
   stroke: var(--surface-muted);
+  transition: fill var(--motion-fast);
 }
 
-.trackToday { fill: var(--primary); }
+.trackFilled { fill: var(--primary); }
+.trackToday { fill: var(--accent); }
 
 .value { stroke: var(--text); }
 
@@ -60,6 +110,7 @@
   color: var(--text);
 }
 
-.numberToday { color: var(--on-primary); }
+.numberFilled { color: var(--on-primary); }
+.numberToday { color: var(--on-accent); }
 
 .noData { align-self: center; }

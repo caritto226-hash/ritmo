@@ -1,12 +1,21 @@
 import categoryColors, { DEFAULT_CATEGORY_COLOR } from "../../constants/categoryColors";
 import { getInkOnColor, isHexColor } from "../../utils/color";
-import { addDays, formatClockWithPeriod, formatHourLabel, mondayOf, toHours } from "../../utils/dates";
+import {
+  addDays,
+  daysBetween,
+  formatClockWithPeriod,
+  formatHourLabel,
+  mondayOf,
+  parseDateKey,
+  toDateKey,
+  toHours,
+} from "../../utils/dates";
 import { isHabitDone } from "./todaySelectors";
 
 // GET /habits trae, por hábito, sus días (days, ISO 1 = lunes … 7 = domingo), el tipo de meta
 // (goalType: check, count o duration), la meta (goal), la unidad en plural (unit) y el avance de
-// hoy (todayAmount / todayTarget, status y appliesToday). El historial por día y la racha son de
-// la fase C de Hábitos v2: aquí solo se calcula lo que sale del día de hoy y de reminderTime.
+// hoy (todayAmount / todayTarget, status y appliesToday). Los días anteriores salen de
+// GET /habits/progress (withDayProgress, al final del archivo); la racha todavía no se calcula aquí.
 
 export { isHabitDone };
 
@@ -244,4 +253,131 @@ export function selectHeatKeys(todayKey) {
 export function selectHabitWeekKeys(todayKey) {
   const monday = mondayOf(todayKey);
   return Array.from({ length: 7 }, (_, index) => addDays(monday, index));
+}
+
+// ── Días anteriores (GET /habits/progress) ──────────────────────────────────────────────────
+
+// Cómo se nombra el día elegido dentro de una frase: "hoy" o "el lunes 16" ("Cumplido el lunes 16").
+// dayOf es la forma con "de": "de hoy" o "del lunes 16" ("Cantidad del lunes 16").
+export function selectDayWords(dateKey, todayKey) {
+  if (!dateKey || dateKey === todayKey) return { label: "hoy", dayOf: "de hoy", title: "Hoy" };
+  const { day, weekday } = parseDateKey(dateKey);
+  const name = `${WEEKDAY_NAMES[weekday]} ${day}`;
+  return { label: `el ${name}`, dayOf: `del ${name}`, title: name.charAt(0).toUpperCase() + name.slice(1) };
+}
+
+const WEEKDAY_NAMES = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+
+// Regla de producto: se registra hoy y hasta 6 días atrás (7 días en total), igual que la API
+// (LOG_WINDOW_DAYS = 7 en habits.service.js del backend).
+export const HABIT_LOG_WINDOW_DAYS = 7;
+
+// Se puede marcar o cambiar el avance de ese día: no es futuro y está dentro de la ventana.
+export function isEditableDate(dateKey, todayKey) {
+  const back = daysBetween(dateKey, todayKey);
+  return back >= 0 && back < HABIT_LOG_WINDOW_DAYS;
+}
+
+// El hábito ya existía ese día (empezó ese día o antes). Sin fecha de inicio, sí.
+export function existedOnDate(habit, dateKey) {
+  const start = toDateKey(habit.startDate);
+  return !start || start <= dateKey;
+}
+
+// El hábito tocaba ese día: el día de la semana está en sus días y ya había empezado. Con los días
+// actuales del hábito (la API no guarda cómo eran antes).
+export function appliesOnDate(habit, dateKey) {
+  const { weekday } = parseDateKey(dateKey);
+  const isoDay = weekday === 0 ? 7 : weekday;
+  const days = habit.days?.length ? habit.days : ALL_DAYS;
+  return days.includes(isoDay) && existedOnDate(habit, dateKey);
+}
+
+// Meta de un día sin registro: 1 en los de solo marcar; la meta en los de cantidad y tiempo.
+function defaultTarget(habit) {
+  return getGoalType(habit) === "check" ? 1 : Number(habit.goal) || 1;
+}
+
+/**
+ * Hábitos con el avance de dateKey en los mismos campos que GET /habits trae para hoy
+ * (todayAmount, todayTarget, status y appliesToday, que aquí significa "toca ese día"), para que
+ * filas, tarjetas y hojas funcionen igual con cualquier día. Hoy se devuelven tal cual.
+ * Los hábitos creados después de dateKey no salen: ese día todavía no existían.
+ * log: filas de GET /habits/progress ({ habitId, date, amount, target }).
+ */
+export function withDayProgress(habits, log, dateKey, todayKey) {
+  if (dateKey === todayKey) return habits;
+  return habits.filter((habit) => existedOnDate(habit, dateKey)).map((habit) => {
+    const entry = log.find((row) => row.habitId === habit.id && toDateKey(row.date) === dateKey);
+    const amount = Number(entry?.amount) || 0;
+    const target = Number(entry?.target) || defaultTarget(habit);
+    return {
+      ...habit,
+      todayAmount: amount,
+      todayTarget: target,
+      status: amount > 0 && amount >= target ? "completado" : "pendiente",
+      appliesToday: appliesOnDate(habit, dateKey),
+    };
+  });
+}
+
+/**
+ * Cumplido de cada día de la semana para los anillos: value 0–1 (cumplidos / los que tocaban),
+ * null si ese día no tocaba ningún hábito o es futuro. todayHabits: la lista de GET /habits.
+ */
+export function selectWeekProgress(todayHabits, log, weekKeys, todayKey) {
+  return weekKeys.map((key) => {
+    const future = key > todayKey;
+    let value = null;
+    let summary = { done: 0, total: 0 };
+    if (!future) {
+      summary = selectTodaySummary(withDayProgress(todayHabits, log, key, todayKey));
+      value = summary.total ? summary.done / summary.total : null;
+    }
+    return { key, value, summary, future, today: key === todayKey, editable: isEditableDate(key, todayKey) };
+  });
+}
+
+const RING_LETTERS = ["D", "L", "M", "M", "J", "V", "S"];
+
+/**
+ * Calendario de Hábitos (WeekRings seleccionable, móvil y web): los días de la semana visible y la
+ * cabecera de flechas. previewWeek (vista previa de diseño) reemplaza el % de los días anteriores de
+ * la semana actual. prev/next son las fechas a las que llevan las flechas (next = null en la semana
+ * actual); la semana siguiente abre el mismo día y, si es futuro, hoy.
+ */
+export function selectHabitCalendar({ todayHabits, log, weekKeys, todayKey, selectedDate, previewWeek }) {
+  if (!weekKeys.length) return { days: [], nav: null };
+  const currentWeek = weekKeys.includes(todayKey);
+  const days = selectWeekProgress(todayHabits, log, weekKeys, todayKey).map((entry, index) => {
+    const { day, weekday } = parseDateKey(entry.key);
+    const usePreview = Boolean(previewWeek) && currentWeek && entry.key < todayKey;
+    const value = usePreview ? previewWeek[index] ?? 0 : entry.value ?? 0;
+    const name = `${WEEKDAY_NAMES[weekday]} ${day}${entry.today ? ", hoy" : ""}`;
+    let detail;
+    if (entry.future) detail = "no disponible";
+    else if (usePreview) detail = `${Math.round(value * 100)}% cumplido`;
+    else if (entry.summary.total) detail = `${entry.summary.done} de ${entry.summary.total} cumplidos`;
+    else detail = "sin hábitos ese día";
+    return {
+      key: entry.key,
+      letter: RING_LETTERS[weekday],
+      number: day,
+      today: entry.today,
+      selected: entry.key === selectedDate,
+      disabled: entry.future,
+      value: entry.future ? 0 : value,
+      ariaLabel: `${name.charAt(0).toUpperCase()}${name.slice(1)}, ${detail}`,
+    };
+  });
+  const forward = addDays(selectedDate, 7);
+  return {
+    days,
+    nav: {
+      from: weekKeys[0],
+      to: weekKeys[6],
+      prev: addDays(selectedDate, -7),
+      next: weekKeys[6] >= todayKey ? null : forward > todayKey ? todayKey : forward,
+    },
+  };
 }

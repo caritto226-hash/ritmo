@@ -13,6 +13,7 @@ import styles from "./HabitRow.module.css";
  * progress: { type, count, goal, unitLabel, unitOne, inlineUnit }.
  * offDay: no toca hoy; gris, sin botón y "No toca hoy" en la meta (Hábitos v2, decisión 8).
  * Completado = gris con check negro, sin rayas. Tocar el nombre abre el detalle (onOpen).
+ * day: el día que se muestra, para los textos ({ label: "hoy" | "el lunes 16" }; ver selectDayWords).
  */
 function HabitRow({
   name,
@@ -24,6 +25,7 @@ function HabitRow({
   progress = null,
   offDay = false,
   disabled = false,
+  day = { label: "hoy" },
   onToggle,
   onIncrement,
   onAdjust,
@@ -38,8 +40,8 @@ function HabitRow({
   const plusLabel = `Sumar ${progress?.unitOne ? `un ${progress.unitOne}` : "uno"}: ${name}`;
 
   let metaText = meta;
-  if (offDay) metaText = "No toca hoy";
-  else if (done) metaText = "Cumplido hoy";
+  if (offDay) metaText = day.label === "hoy" ? "No toca hoy" : `No tocaba ${day.label}`;
+  else if (done) metaText = `Cumplido ${day.label}`;
 
   // Sin botón cuando el hábito no toca hoy.
   let action = null;
@@ -66,7 +68,7 @@ function HabitRow({
         type="button"
         className={styles.plus}
         aria-pressed="true"
-        aria-label={`Volver a 0 hoy: ${name}`}
+        aria-label={`Volver a 0 ${day.label}: ${name}`}
         disabled={disabled}
         onClick={onToggle}
       >

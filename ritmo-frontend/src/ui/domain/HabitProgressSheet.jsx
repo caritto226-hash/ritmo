@@ -16,8 +16,9 @@ const MINUTE_STEPS = [5, 15, 30];
  * − y + cambian de a 1 (cantidad) o de a 5 (tiempo), y en tiempo hay atajos +5, +15 y +30 min.
  * Guardar llama onSave(valor) y Deshacer onUndo() (vuelve a 0 hoy); los dos devuelven true si
  * salió bien y la hoja se cierra. En web la hoja se muestra como diálogo centrado (BottomSheet).
+ * day: el día que se registra ({ label: "hoy" | "el lunes 16", dayOf: "de hoy" | "del lunes 16" }).
  */
-function HabitProgressSheet({ name, type, count, goal, unitLabel, onSave, onUndo, onClose }) {
+function HabitProgressSheet({ name, type, count, goal, unitLabel, onSave, onUndo, onClose, day = { label: "hoy", dayOf: "de hoy" } }) {
   const [value, setValue] = useState(String(count));
   const [busy, setBusy] = useState(false);
   const isDuration = type === "duration";
@@ -25,7 +26,7 @@ function HabitProgressSheet({ name, type, count, goal, unitLabel, onSave, onUndo
   const amount = Number(value);
   const valid = value !== "" && Number.isInteger(amount) && amount >= 0 && amount <= MAX_AMOUNT;
   const unit = unitLabel ? ` ${unitLabel}` : "";
-  const subject = isDuration ? "Minutos de hoy" : "Cantidad de hoy";
+  const subject = `${isDuration ? "Minutos" : "Cantidad"} ${day.dayOf}`;
 
   function change(next) {
     setValue(String(Math.min(MAX_AMOUNT, Math.max(0, next))));
@@ -42,7 +43,7 @@ function HabitProgressSheet({ name, type, count, goal, unitLabel, onSave, onUndo
     <BottomSheet open onClose={onClose} title={name} busy={busy}>
       <div className={styles.body}>
         <p className={styles.lead}>
-          {isDuration ? "Registrar tiempo de hoy" : "Ajustar cantidad de hoy"}
+          {isDuration ? `Registrar tiempo ${day.dayOf}` : `Ajustar cantidad ${day.dayOf}`}
           <span className={styles.goal}> · Meta: {goal}{unit}</span>
         </p>
 
@@ -108,7 +109,7 @@ function HabitProgressSheet({ name, type, count, goal, unitLabel, onSave, onUndo
             className={styles.textButton}
             disabled={busy || count === 0}
             onClick={() => run(onUndo)}
-            aria-label={`Deshacer: volver ${name} a 0 hoy`}
+            aria-label={`Deshacer: volver ${name} a 0 ${day.label}`}
           >
             Deshacer
           </button>
