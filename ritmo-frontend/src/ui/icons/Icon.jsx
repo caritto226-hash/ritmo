@@ -1,4 +1,4 @@
-// Trazos copiados del diseño local (viewBox 0 0 24 24, estilo Lucide).
+// Trazos copiados del diseño de las pantallas (viewBox 0 0 24 24, estilo Lucide).
 // Cada entrada es el contenido interno del <svg>; el trazo lo pone <Icon>.
 
 const ICON_PATHS = {

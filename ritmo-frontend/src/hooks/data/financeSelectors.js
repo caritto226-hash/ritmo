@@ -1,5 +1,5 @@
 // Cálculos de Finanzas sobre los datos reales de la API. GET /expenses no acepta filtro de fechas
-// y /expenses/summary solo cubre el mes actual (BACKEND_PENDIENTE #3): el mes elegido, su
+// y /expenses/summary solo cubre el mes actual (docs/pendientes.md #3): el mes elegido, su
 // comparación con el anterior, la semana y el reparto por categoría se calculan aquí.
 import { addDays, MONTHS, MONTHS_SHORT, mondayOf, parseDateKey, toDateKey, WEEKDAYS_SHORT } from "../../utils/dates";
 import { formatCurrency, formatDayMonth, frequencyLabels } from "../../utils/financeFormat";
@@ -198,7 +198,7 @@ export function describeSettled(recurrence, lastPaidDate) {
   return capitalize(parts.join(" · "));
 }
 
-// Nota bajo el concepto (web). El medio de pago no existe en la API (BACKEND_PENDIENTE #11):
+// Nota bajo el concepto (web). El medio de pago no existe en la API (docs/pendientes.md #11):
 // "Recurrente · mensual" si vino de un recurrente; si no, la primera línea de las notas.
 export function movementNote(expense, recurrenceById) {
   if (expense.recurrenceId) {

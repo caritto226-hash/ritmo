@@ -2,7 +2,7 @@ import { DESIGN_PREVIEW } from "../../ui/designPreview";
 
 // Datos de ejemplo de HabitosWeb.dc.html y Habitos.dc.html para lo que la pantalla todavía no
 // usa: racha, mejor racha, semana en círculos, mapa de constancia y "% esta semana" (fase C de
-// Hábitos v2), los deltas (BACKEND_PENDIENTE #5) y los recordatorios cada 3 horas (#10). El
+// Hábitos v2), los deltas (docs/pendientes.md #5) y los recordatorios cada 3 horas (#10). El
 // conteo, la unidad y el tiempo del día ya son reales (fase B), así que no están aquí.
 // Solo existen con VITE_DESIGN_PREVIEW=true en desarrollo; en producción es null y esos componentes
 // muestran su estado sin datos. Los hábitos reales reciben estos valores por posición en la lista.

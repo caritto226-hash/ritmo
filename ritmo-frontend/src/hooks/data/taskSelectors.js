@@ -105,7 +105,7 @@ export function selectWeekDays(dateKey) {
 
 /**
  * "Esta semana · completadas por día", de lunes a domingo.
- * La API no guarda cuándo se completó una tarea (BACKEND_PENDIENTE #5): se cuentan las
+ * La API no guarda cuándo se completó una tarea (docs/pendientes.md #5): se cuentan las
  * completadas según su fecha (dueDate), y la tarjeta lo dice en su etiqueta.
  */
 export function selectWeekCompleted(tasks, todayKey) {

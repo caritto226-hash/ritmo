@@ -38,7 +38,7 @@ export const MOBILE_WIDGETS = {
 
 export const MOBILE_DEFAULT = ["resumen", "ritmo", "eventos", "habitos", "tareas", "fin", "pagos", "dia"].map((id) => ({ id }));
 
-// Frases por defecto de "Tu frase de hoy" mientras no exista el journal (BACKEND_PENDIENTE #6).
+// Frases por defecto de "Tu frase de hoy" mientras no exista el journal (docs/pendientes.md #6).
 export const DEFAULT_QUOTES = [
   "Pequeños pasos, gran ritmo.",
   "Hoy no tiene que ser perfecto, solo constante.",

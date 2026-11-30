@@ -1,4 +1,4 @@
-// Paleta pastel del rediseño (diseño local). No son estilos: son los valores
+// Paleta pastel del rediseño, según el diseño de las pantallas. No son estilos: son los valores
 // que se guardan en la columna categories.color, por eso viven aquí y no en tokens.css.
 const categoryColors = [
   "#EAF98F", "#F1F9C4", "#B9DECD", "#DDEFE6", "#D6F2E0",

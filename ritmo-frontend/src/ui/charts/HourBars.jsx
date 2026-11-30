@@ -7,7 +7,7 @@ const EMPTY_BARS = Array.from({ length: 12 }, () => ({ height: 10, state: "futur
 /**
  * Barras por hora: pasada gris, actual lima con brillo y futura rayada.
  * bars: [{ height (0–100), state: "past" | "current" | "future" }].
- * Sin bars (la API no guarda la hora de completado, BACKEND_PENDIENTE #5) se dibuja la pista
+ * Sin bars (la API no guarda la hora de completado, docs/pendientes.md #5) se dibuja la pista
  * vacía con la etiqueta "Próximamente", en el mismo tamaño y lugar.
  */
 function HourBars({ bars, ariaLabel }) {
