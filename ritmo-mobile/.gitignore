@@ -1,11 +1,9 @@
-# Learn more https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files
-
-# dependencies
-node_modules/
+# Reglas propias de la app móvil (Expo). Las comunes (node_modules, dist, .env, .DS_Store…) están
+# en el .gitignore de la raíz.
+# Más información: https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files
 
 # Expo
 .expo/
-dist/
 web-build/
 expo-env.d.ts
 
@@ -17,6 +15,7 @@ expo-env.d.ts
 *.p12
 *.key
 *.mobileprovision
+*.pem
 
 # Metro
 .metro-health-check*
@@ -25,14 +24,6 @@ expo-env.d.ts
 npm-debug.*
 yarn-debug.*
 yarn-error.*
-
-# macOS
-.DS_Store
-*.pem
-
-# local env files
-.env
-.env*.local
 
 # typescript
 *.tsbuildinfo
