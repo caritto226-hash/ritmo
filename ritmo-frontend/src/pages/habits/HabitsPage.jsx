@@ -3,8 +3,9 @@ import { useShell, useShellRail } from "../../ui/shell/ShellContext";
 import useHabits from "../../hooks/data/useHabits";
 import useNow from "../../hooks/useNow";
 import useCreateIntent from "../../hooks/useCreateIntent";
-import { selectHabitProgress } from "../../hooks/data/habitSelectors";
+import { isHabitDone, selectDayWords, selectHabitProgress } from "../../hooks/data/habitSelectors";
 import HabitProgressSheet from "../../ui/domain/HabitProgressSheet";
+import ConfirmSheet from "../../ui/domain/ConfirmSheet";
 import HabitFormModal from "./HabitFormModal";
 import HabitDetailSheet from "./HabitDetailSheet";
 import HabitsWeb from "./HabitsWeb";
@@ -19,10 +20,11 @@ import HabitsMobile from "./HabitsMobile";
 function HabitsPage() {
   const { isWeb, notify, comingSoon } = useShell();
   const now = useNow();
-  const data = useHabits({ notify });
+  const data = useHabits({ notify, todayKey: now.dateKey });
   const [form, setForm] = useState(null);
   const [detailId, setDetailId] = useState(null);
   const [progressId, setProgressId] = useState(null);
+  const [confirmId, setConfirmId] = useState(null);
 
   useCreateIntent(() => setForm({ habit: null }));
 
@@ -40,13 +42,33 @@ function HabitsPage() {
   const detailHabit = data.habits.find((habit) => habit.id === detailId) || null;
   const progressHabit = data.habits.find((habit) => habit.id === progressId) || null;
   const progress = progressHabit ? selectHabitProgress(progressHabit) : null;
+  const dayWords = selectDayWords(data.selectedDate, now.dateKey);
+  const confirmHabit = data.habits.find((habit) => habit.id === confirmId) || null;
+
+  // Marcar cumplido un día anterior pide confirmación antes de guardar (desmarcar, "+ 1" y la hoja
+  // de avance no). Devuelve true para que la hoja de detalle se cierre y se abra la confirmación.
+  async function toggleHabit(habit) {
+    if (!data.isToday && data.isEditable && !isHabitDone(habit)) {
+      setConfirmId(habit.id);
+      return true;
+    }
+    return data.toggleHabit(habit);
+  }
 
   const shared = {
+    dayWords,
     habits: data.habits,
+    todayHabits: data.todayHabits,
+    log: data.log,
+    selectedDate: data.selectedDate,
+    isToday: data.isToday,
+    isEditable: data.isEditable,
+    weekKeys: data.weekKeys,
+    onSelectDate: data.selectDate,
     loading: data.loading,
     error: data.error,
     now,
-    onToggle: data.toggleHabit,
+    onToggle: toggleHabit,
     onIncrement: data.incrementHabit,
     onAdjust: (habit) => setProgressId(habit.id),
     isPending: data.isPending,
@@ -60,7 +82,7 @@ function HabitsPage() {
     <>
       {isWeb ? <HabitsWeb {...shared} /> : <HabitsMobile {...shared} />}
 
-      {detailHabit && !form && !progressHabit && (
+      {detailHabit && !form && !progressHabit && !confirmHabit && (
         <HabitDetailSheet
           key={detailHabit.id}
           habit={detailHabit}
@@ -71,8 +93,10 @@ function HabitsPage() {
           }}
           onDuplicate={data.duplicateHabit}
           onDelete={data.deleteHabit}
-          onToggle={data.toggleHabit}
+          onToggle={toggleHabit}
           onAdjust={(habit) => setProgressId(habit.id)}
+          day={dayWords}
+          editable={data.isEditable}
         />
       )}
 
@@ -87,6 +111,18 @@ function HabitsPage() {
           onSave={(amount) => data.setHabitProgress(progressHabit, amount)}
           onUndo={() => data.setHabitProgress(progressHabit, 0)}
           onClose={() => setProgressId(null)}
+          day={dayWords}
+        />
+      )}
+
+      {confirmHabit && (
+        <ConfirmSheet
+          key={confirmHabit.id}
+          question="¿De verdad cumpliste este hábito ese día?"
+          detail={`${confirmHabit.name} · ${dayWords.title.toLowerCase()}`}
+          confirmLabel="Sí, lo cumplí"
+          onConfirm={() => data.toggleHabit(confirmHabit)}
+          onClose={() => setConfirmId(null)}
         />
       )}
 

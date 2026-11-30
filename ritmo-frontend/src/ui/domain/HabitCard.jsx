@@ -27,6 +27,7 @@ function dayClass(value) {
  * tint: color de fondo (con transparencia). Completado = gris con check negro, sin rayas.
  * streak: texto o null ("—"). week: [{ key, label, value (1, 0–1, 0, null = no aplica,
  * undefined = sin datos), today }]; weekNoData muestra "Próximamente" sobre los círculos.
+ * day: el día que se muestra, para los textos ({ label: "hoy" | "el lunes 16" }; ver selectDayWords).
  */
 function HabitCard({
   name,
@@ -41,6 +42,7 @@ function HabitCard({
   weekLabel,
   weekNoData = false,
   disabled = false,
+  day = { label: "hoy" },
   onToggle,
   onIncrement,
   onAdjust,
@@ -55,7 +57,7 @@ function HabitCard({
   if (offDay) {
     button = null;
   } else if (measured && done) {
-    button = { label: "✓ Completo", aria: `Volver a 0 hoy: ${name}`, onClick: onToggle, dark: true, pressed: true };
+    button = { label: "✓ Completo", aria: `Volver a 0 ${day.label}: ${name}`, onClick: onToggle, dark: true, pressed: true };
   } else if (isDuration) {
     button = { label: "Registrar tiempo", aria: `Registrar tiempo: ${name}`, onClick: onAdjust, dark: true };
   } else if (measured) {
@@ -117,7 +119,7 @@ function HabitCard({
 
       <div className={styles.body}>
         {offDay ? (
-          <span className={styles.big}>No toca hoy</span>
+          <span className={styles.big}>{day.label === "hoy" ? "No toca hoy" : "No tocaba"}</span>
         ) : measured ? (
           <>
             {onAdjust ? (

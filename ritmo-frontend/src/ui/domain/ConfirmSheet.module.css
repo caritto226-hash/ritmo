@@ -1,0 +1,44 @@
+/* Hoja de confirmación: sin mockup propio. Texto y acciones de HabitProgressSheet / DetailSheet. */
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.detail {
+  margin: 0;
+  font-size: var(--fs-body);
+  font-weight: 500;
+  color: var(--text-2);
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.textButton {
+  height: 44px;
+  padding: 0 14px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-2);
+  cursor: pointer;
+}
+
+.textButton:hover:not(:disabled) { background: var(--surface-soft); }
+
+.textButton:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+.textButton:disabled {
+  opacity: var(--disabled-opacity);
+  cursor: not-allowed;
+}

@@ -1,4 +1,4 @@
-/* Hábitos web: valores del diseño local */
+/* Hábitos web: valores según su diseño */
 
 .alert {
   margin: 0;
@@ -31,6 +31,19 @@
   display: flex;
   flex-direction: column;
   gap: var(--gap-cards);
+}
+
+/* Calendario de la semana y aviso de solo lectura: fuera del mockup (calendario de Hábitos). */
+.calendar { gap: 0; }
+
+.readonly {
+  margin: 0;
+  padding: 12px 18px;
+  border-radius: 20px;
+  background: var(--surface-soft);
+  color: var(--text-2);
+  font-size: 14px;
+  font-weight: 500;
 }
 
 .cards {
