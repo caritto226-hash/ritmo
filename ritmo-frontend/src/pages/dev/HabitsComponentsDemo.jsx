@@ -4,7 +4,9 @@ import PillButton from "../../ui/primitives/PillButton";
 import HabitCard from "../../ui/domain/HabitCard";
 import HabitRow from "../../ui/domain/HabitRow";
 import HabitProgressSheet from "../../ui/domain/HabitProgressSheet";
+import HabitLogSheet from "../../ui/domain/HabitLogSheet";
 import NextReminderCard from "../../ui/domain/NextReminderCard";
+import ConfirmSheet from "../../ui/domain/ConfirmSheet";
 import ProgressRing from "../../ui/charts/ProgressRing";
 import HeatMap from "../../ui/charts/HeatMap";
 import ReminderLine from "../../ui/charts/ReminderLine";
@@ -59,6 +61,10 @@ function HabitsComponentsDemo() {
   const [state, setState] = useState({ water: 4, read: 1, walk: 15, tea: 3 });
   const [sheet, setSheet] = useState(null);
   const [adjusting, setAdjusting] = useState(null);
+  const [logging, setLogging] = useState(null);
+  const [pickedDay, setPickedDay] = useState("w3");
+  const [weekOffset, setWeekOffset] = useState(0);
+  const [confirming, setConfirming] = useState(false);
 
   const asApi = (habit) => ({ ...habit, todayAmount: state[habit.id], todayTarget: habit.goal ?? 1 });
   const progressOf = (habit) => selectHabitProgress(asApi(habit));
@@ -87,7 +93,23 @@ function HabitsComponentsDemo() {
     return { key: `w${index}`, letter, number: 25 + index, today, value, ariaLabel: `${letter} ${25 + index}, ${Math.round(value * 100)}% cumplido` };
   });
 
+  // Calendario de Hábitos: anillos tocables (hoy = miércoles 28; jueves a sábado bloqueados).
+  const pickableWeek = mobileWeek.map((day, index) => ({
+    ...day,
+    selected: day.key === pickedDay,
+    disabled: index > 3,
+    value: index > 3 ? 0 : day.value,
+    ariaLabel: index > 3 ? `${day.letter} ${day.number}, no disponible` : day.ariaLabel,
+  }));
+  const pickableNav = {
+    label: `${25 + weekOffset * 7} – ${31 + weekOffset * 7} oct`,
+    onPrev: () => setWeekOffset((offset) => offset - 1),
+    onNext: () => setWeekOffset((offset) => Math.min(0, offset + 1)),
+    nextDisabled: weekOffset === 0,
+  };
+
   const adjustingProgress = adjusting ? progressOf(adjusting) : null;
+  const loggingProgress = logging ? progressOf(logging) : null;
 
   return (
     <section className={styles.section} aria-labelledby="sec-habits">
@@ -170,6 +192,19 @@ function HabitsComponentsDemo() {
           <h3 className={styles.h3}>WeekRings, HabitRow (tres tipos y "No toca hoy") y NextReminderCard móvil</h3>
           <WeekRings days={mobileWeek} />
           <WeekRings days={mobileWeek.map((day) => ({ ...day, value: day.today ? day.value : null }))} noData />
+          <h3 className={styles.h3}>WeekRings seleccionable (calendario: elegido en negro, hoy en lima, futuros bloqueados)</h3>
+          <WeekRings days={pickableWeek} onSelect={setPickedDay} nav={pickableNav} />
+          <h3 className={styles.h3}>ConfirmSheet (marcar cumplido un día anterior)</h3>
+          <PillButton onClick={() => setConfirming(true)}>Abrir confirmación</PillButton>
+          {confirming && (
+            <ConfirmSheet
+              question="¿De verdad cumpliste este hábito ese día?"
+              detail="Tomar agua · lunes 26"
+              confirmLabel="Sí, lo cumplí"
+              onConfirm={async () => true}
+              onClose={() => setConfirming(false)}
+            />
+          )}
           {HABITS.map((habit) => {
             const done = isDone(habit);
             const progress = progressOf(habit);
@@ -210,6 +245,8 @@ function HabitsComponentsDemo() {
             <PillButton onClick={() => setSheet("edit")}>HabitFormModal · editar cantidad</PillButton>
             <PillButton onClick={() => setAdjusting(HABITS[0])}>HabitProgressSheet · cantidad</PillButton>
             <PillButton onClick={() => setAdjusting(HABITS[2])}>HabitProgressSheet · tiempo</PillButton>
+            <PillButton onClick={() => setLogging(HABITS[0])}>HabitLogSheet · cantidad (Inicio)</PillButton>
+            <PillButton onClick={() => setLogging(HABITS[2])}>HabitLogSheet · tiempo (Inicio)</PillButton>
           </div>
         </Card>
       </div>
@@ -254,6 +291,26 @@ function HabitsComponentsDemo() {
             return true;
           }}
           onClose={() => setAdjusting(null)}
+        />
+      )}
+      {logging && loggingProgress && (
+        <HabitLogSheet
+          key={logging.id}
+          name={logging.name}
+          progress={loggingProgress}
+          onIncrement={async () => {
+            set(logging, state[logging.id] + 1);
+            return true;
+          }}
+          onComplete={async () => {
+            set(logging, Math.max(state[logging.id], logging.goal));
+            return true;
+          }}
+          onAdjust={() => {
+            setLogging(null);
+            setAdjusting(logging);
+          }}
+          onClose={() => setLogging(null)}
         />
       )}
     </section>

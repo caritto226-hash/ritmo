@@ -15,6 +15,7 @@ import cx from "../../ui/cx";
 import { formatCurrency } from "../../utils/financeFormat";
 import { formatClockWithPeriod } from "../../utils/dates";
 import { getTaskTimeRange, isHabitDone, isTaskDone } from "../../hooks/data/todaySelectors";
+import { describeProgress, selectHabitProgress } from "../../hooks/data/habitSelectors";
 import { formatTaskWhen } from "../../hooks/data/taskSelectors";
 import styles from "./HomeWeb.module.css";
 
@@ -190,17 +191,26 @@ export function HabitsWidget({ habits, summary, onToggle, isPending, preview }) 
         {habits.length === 0 && <p className={styles.empty}>Aún no tienes hábitos.</p>}
         {habits.map((habit) => {
           const done = isHabitDone(habit);
+          // Cantidad o tiempo: con avance parcial, la meta muestra "2 de 8 vasos hoy" y el ✓ abre la
+          // hoja para registrar (+ 1, la meta u otra cantidad) en lugar de dar la meta por cumplida.
+          const progress = selectHabitProgress(habit);
+          let meta = habit.frequency;
+          if (done) meta = "Cumplido hoy";
+          else if (progress?.count > 0) meta = `${describeProgress(progress)} hoy`;
+          let actionLabel = "Marcar cumplido";
+          if (done) actionLabel = progress ? "Volver a 0" : "Desmarcar";
+          else if (progress) actionLabel = progress.type === "duration" ? "Registrar tiempo" : "Registrar avance";
           return (
             <div key={habit.id} className={cx(styles.habitRow, done && styles.habitDone)}>
               <span className={styles.habitCopy}>
                 <span className={styles.habitName}>{habit.name}</span>
-                <span className={styles.habitMeta}>{done ? "Cumplido hoy" : habit.frequency}</span>
+                <span className={styles.habitMeta}>{meta}</span>
               </span>
               <button
                 type="button"
                 className={styles.habitCheck}
                 aria-pressed={done}
-                aria-label={`${done ? "Desmarcar" : "Marcar cumplido"}: ${habit.name}`}
+                aria-label={`${actionLabel}: ${habit.name}`}
                 disabled={isPending("habit", habit.id)}
                 onClick={() => onToggle(habit)}
               >
