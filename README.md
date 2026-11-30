@@ -1,77 +1,221 @@
+# Ritmo · Organizador personal
 
-Readme · MD
-# Ritmo — Organizador Personal
-
-Ritmo es un organizador personal para manejar tareas, hábitos, eventos y finanzas (ingresos y gastos), con un dashboard que busca resumir el día y permitir al usuario organizarse. Está formado por una API REST (backend), una aplicación web en React (frontend) y una app móvil para Android que consume la misma API.
+Ritmo es un organizador personal para manejar en un solo lugar las **tareas**, los **hábitos**, los **eventos** y las **finanzas** (ingresos, gastos y pagos recurrentes), con una pantalla de inicio que resume el día. Está formado por una API REST, una aplicación web y una app móvil para Android que comparten la misma base de datos.
 
 ## Contenido
 
-- [Módulos y funciones](#módulos-y-funciones)
-- [Tecnologías y estructura del repositorio](#tecnologías-y-estructura-del-repositorio)
-  - [Herramientas del backend](#herramientas-del-backend)
-  - [Cómo está organizado el backend](#cómo-está-organizado-el-backend)
+- [Módulos](#módulos)
+- [Tecnologías](#tecnologías)
+- [Estructura del repositorio](#estructura-del-repositorio)
 - [Requisitos](#requisitos)
-- [Instalación y ejecución](#instalación-y-ejecución)
-- [App móvil](#app-móvil)
-- [Base de datos](#base-de-datos)
-- [Autenticación (JWT)](#autenticación-jwt)
+- [Instalación](#instalación)
+- [Pruebas](#pruebas)
+- [Arquitectura del backend](#arquitectura-del-backend)
+- [Autenticación y roles](#autenticación-y-roles)
 - [Endpoints](#endpoints)
-- [Usuarios](#usuarios)
-- [Dashboard y hábitos](#dashboard-y-hábitos)
+- [Hábitos](#hábitos)
 - [Categorías](#categorías)
 - [Finanzas](#finanzas)
 - [Sugerencia de categoría con Machine Learning](#sugerencia-de-categoría-con-machine-learning)
-- [Pruebas con Postman](#pruebas-con-postman)
-- [Requerimientos](#requerimientos)
-  - [Cómo evolucionó el módulo de finanzas](#cómo-evolucionó-el-módulo-de-finanzas)
+- [App móvil](#app-móvil)
+- [Requerimientos del proyecto](#requerimientos-del-proyecto)
 - [Seguridad](#seguridad)
-- [Estado actual](#estado-actual)
+- [Estado y funcionalidades pendientes](#estado-y-funcionalidades-pendientes)
+- [Autora](#autora)
 
-## Módulos y funciones
-
-- Crear una cuenta, iniciar sesión y recuperar la contraseña.
-- Organizar tareas con prioridad, categoría y repetición.
-- Llevar hábitos con seguimiento diario.
-- Programar eventos y marcarlos como completados o cancelados.
-- Registrar ingresos y gastos, clasificarlos por categoría, ver el resumen del mes y manejar pagos que se repiten.
-- Organizar todo con categorías predeterminadas o creadas por la propia persona.
-- Ver un dashboard con el progreso del día.
+## Módulos
 
 | Módulo | Qué permite | Ruta de la API |
 |---|---|---|
 | Cuenta y usuarios | Registro, inicio de sesión, recuperación de contraseña y roles (usuario y soporte) | `/api/auth`, `/api/users` |
-| Tareas | Crear, consultar, actualizar, completar y eliminar tareas, con prioridad, estado, categoría y repetición | `/api/tasks` |
-| Hábitos | Crear y editar hábitos, marcar su cumplimiento por día y guardar una hora de recordatorio | `/api/habits` |
-| Eventos | Programar eventos, consultarlos, completarlos o cancelarlos y repetirlos | `/api/events` |
-| Finanzas | Registrar ingresos y gastos, clasificarlos por categoría, ver el resumen del mes y manejar pagos recurrentes | `/api/expenses` |
-| Categorías | Clasificar la información de finanzas, tareas, hábitos y eventos, con categorías predeterminadas o propias | `/api/categories` |
-| Dashboard | Ver el resumen del día: progreso de tareas y hábitos, agenda del día con filtros y recordatorios de pagos | `/api/dashboard` |
-| Calendario | Marca en el mes los días con tareas, eventos y recordatorios de pago. Ver el detalle de cada día al hacer clic está en desarrollo | Usa `/api/tasks`, `/api/events` y `/api/expenses/recurrences/reminders` |
+| Inicio | Resumen del día: "Tu ritmo de hoy", agenda con filtros, tareas, hábitos, pagos pendientes y finanzas del mes, en widgets que cada persona organiza | `/api/dashboard` y los demás módulos |
+| Tareas | Crear, editar, completar y eliminar tareas con prioridad, horario, categoría y repetición | `/api/tasks` |
+| Hábitos | Hábitos de solo marcar, de cantidad (por ejemplo, 8 vasos) o de tiempo (por ejemplo, 30 minutos), por días de la semana, con avance diario, historial y rachas | `/api/habits` |
+| Eventos | Programar eventos con hora o de todo el día, marcarlos como realizados o cancelados y repetirlos | `/api/events` |
+| Finanzas | Registrar ingresos y gastos por categoría, ver el resumen del mes, manejar pagos e ingresos recurrentes y recibir una sugerencia de categoría | `/api/expenses` |
+| Categorías | Clasificar tareas, hábitos, eventos y movimientos con categorías por defecto o propias | `/api/categories` |
 
-## Tecnologías y estructura del repositorio
+## Tecnologías
 
-| Carpeta | Qué es | Tecnologías |
+| Parte | Tecnología | Versión |
 |---|---|---|
-| `Ritmo - Backend/` | La API, que guarda y entrega los datos | Node.js, Express, MySQL, JWT |
-| `ritmo-frontend/` | La interfaz que usa la persona | React, Vite, Axios |
-| `ritmo-mobile/` | App móvil para Android: inicio de sesión y tareas | React Native, Expo |
-| `docs/` | Documentación de la API y colección de Postman | — |
+| Entorno | Node.js | 24.13.1 (mínimo 22.13) |
+| Backend | Express | 5.2.1 |
+| | mysql2 · jsonwebtoken · bcrypt | 3.24 · 9.0 · 6.0 |
+| | helmet · cors · express-rate-limit | 8.3 · 2.8 · 8.7 |
+| | natural (clasificador Naive Bayes) | 8.2 |
+| Base de datos | MySQL Community Server | 8.0.46 (compatible con 8.0 o superior; recomendado 8.4 LTS) |
+| Frontend | React | 19.3 |
+| | Vite | 8.3 |
+| | React Router · Axios | 7.18 · 1.20 |
+| App móvil | React Native | 0.88 |
+| | Expo SDK | 58 |
+| Pruebas | node:test (backend) · Postman y Newman (API) | — |
+| Calidad | oxlint (frontend) | 1.85 |
 
-### Herramientas del backend
+## Estructura del repositorio
 
-| Herramienta | Para qué se usa |
+```text
+ritmo/
+├── ritmo-backend/              API REST (Express + MySQL)
+│   ├── database/
+│   │   ├── schema.sql          estructura de la base (11 tablas)
+│   │   ├── seed.sql            datos iniciales: roles
+│   │   └── migrations/         cambios posteriores a schema.sql
+│   ├── ml/                     datos y entrenamiento del modelo de categorías
+│   ├── src/
+│   │   ├── app.js              rutas y middlewares
+│   │   ├── server.js           revisa las variables de entorno, conecta a MySQL y arranca
+│   │   ├── config/             conexión a MySQL
+│   │   ├── middlewares/        autenticación, roles, validación de ids, límites y errores
+│   │   ├── modules/            auth, users, tasks, habits, events, expenses, categories, dashboard
+│   │   └── utils/              fechas, recurrencias, días y rachas de hábitos
+│   ├── test/                   pruebas automatizadas (node --test)
+│   └── .env.example
+├── ritmo-frontend/             aplicación web (React + Vite)
+│   ├── src/
+│   │   ├── pages/              una carpeta por módulo, con versión web (≥ 760 px) y móvil
+│   │   ├── ui/                 sistema de diseño: componentes base, gráficas y widgets
+│   │   ├── hooks/data/         carga de datos y cálculos por módulo
+│   │   ├── services/           llamadas a la API
+│   │   └── styles/tokens.css   colores y medidas del diseño
+│   └── .env.example
+├── ritmo-mobile/               app para Android (React Native + Expo)
+│   └── .env.example
+├── docs/
+│   ├── pendientes.md           funcionalidades pendientes
+│   └── postman/                colección de pruebas de la API
+└── tools/postman/              generador de la colección de Postman
+```
+
+## Requisitos
+
+- **Node.js 22.13 o superior** (el proyecto se desarrolla con 24.13.1) y npm.
+- **MySQL 8.0 o superior** (recomendado 8.4 LTS).
+- Opcional: phpMyAdmin, MySQL Workbench u otro cliente para administrar la base de datos.
+- Para la app móvil: Android Studio con un emulador, o un celular Android.
+
+## Instalación
+
+### 1. Clonar el repositorio
+
+```bash
+git clone https://github.com/caritto226-hash/ritmo.git
+cd ritmo
+```
+
+### 2. Crear la base de datos
+
+1. Crear una base de datos vacía, por ejemplo `ritmo_organizadorpersonal`.
+2. Importar `ritmo-backend/database/schema.sql` y después `ritmo-backend/database/seed.sql`, con la opción **Importar** del cliente que se use o desde la terminal (pide la contraseña):
+
+```bash
+mysql --host=localhost --user=USUARIO --password ritmo_organizadorpersonal < ritmo-backend/database/schema.sql
+mysql --host=localhost --user=USUARIO --password ritmo_organizadorpersonal < ritmo-backend/database/seed.sql
+```
+
+Una instalación nueva no necesita migraciones: `schema.sql` ya incluye todos los cambios. Las migraciones de `ritmo-backend/database/migrations/` sirven para actualizar una base que ya existía; su README explica el formato y el orden de aplicación.
+
+### 3. Configurar las variables de entorno
+
+Cada parte tiene un archivo `.env.example`. Se copia como `.env` en la misma carpeta y se cambian los valores. Los archivos `.env` no se suben al repositorio.
+
+**Backend (`ritmo-backend/.env`)**
+
+| Variable | Para qué sirve | ¿Obligatoria? |
+|---|---|---|
+| `PORT` | Puerto de la API | No (usa `3000`) |
+| `DB_HOST` | Servidor de MySQL | Sí |
+| `DB_PORT` | Puerto de MySQL | No (usa `3306`) |
+| `DB_USER` | Usuario de MySQL | Sí |
+| `DB_PASSWORD` | Contraseña de MySQL; no puede ir vacía | Sí |
+| `DB_NAME` | Nombre de la base de datos | Sí |
+| `JWT_SECRET` | Clave para firmar los tokens de sesión; larga y aleatoria | Sí |
+| `JWT_EXPIRES_IN` | Duración de la sesión, por ejemplo `1h` | Sí |
+| `NODE_ENV` | `development` muestra en la consola el token de recuperación de contraseña; en producción, `production` | No |
+| `CORS_ORIGIN` | Orígenes que pueden llamar a la API, separados por comas | No (usa `http://localhost:5173`) |
+
+Si falta una variable obligatoria, el servidor no arranca y muestra `Faltan variables de entorno: ...`.
+
+**Frontend (`ritmo-frontend/.env`)**
+
+| Variable | Para qué sirve |
 |---|---|
-| Node.js y Express | Ejecutar el servidor y crear las rutas |
-| MySQL y mysql2/promise | Base de datos y su conexión |
-| bcrypt | Cifrar las contraseñas antes de guardarlas |
-| jsonwebtoken | Crear y verificar los tokens del inicio de sesión |
-| cors | Permitir que el frontend (`http://localhost:5173`) llame a la API |
-| dotenv | Leer las variables del archivo `.env` |
-| nodemon | Reiniciar el servidor cuando cambia el código |
+| `VITE_API_URL` | Dirección de la API, con `/api` al final (por ejemplo, `http://localhost:3000/api`) |
+| `VITE_DESIGN_PREVIEW` | Solo en desarrollo: `true` llena con datos de ejemplo los componentes que todavía no tienen datos en la API |
 
-### Cómo está organizado el backend
+**App móvil (`ritmo-mobile/.env`)**: `EXPO_PUBLIC_API_URL`, la dirección de la API (ver [App móvil](#app-móvil)).
 
-El código está separado en capas para que cada archivo haga una sola cosa. Cada petición pasa en este orden:
+### 4. Instalar dependencias y arrancar
+
+Se necesita una terminal para cada parte.
+
+**Backend (puerto 3000)**
+
+```bash
+cd ritmo-backend
+npm install
+npm run dev      # desarrollo: se reinicia al cambiar el código
+npm start        # ejecución normal
+```
+
+Para comprobar que funciona, abrir `http://localhost:3000/health`; debe responder `{ "status": "ok" }`.
+
+**Frontend (puerto 5173)**
+
+```bash
+cd ritmo-frontend
+npm install
+npm run dev
+```
+
+La aplicación abre en `http://localhost:5173`. Desde ahí se puede crear una cuenta e iniciar sesión. Otros comandos: `npm run build` (versión de producción en `dist/`) y `npm run lint` (revisión del código con oxlint).
+
+**App móvil**: ver [App móvil](#app-móvil).
+
+## Pruebas
+
+### Pruebas automatizadas del backend
+
+```bash
+cd ritmo-backend
+npm test
+```
+
+Usan el ejecutor de pruebas de Node (`node --test`) y no necesitan la base de datos. Cubren las reglas de hábitos (días de la semana, rachas, metas y fechas que se pueden registrar), sus validaciones, el cálculo de la siguiente fecha de una recurrencia y el cambio de día en la zona horaria de Bogotá.
+
+### Colección de Postman
+
+La colección [`docs/postman/ritmo.postman_collection.json`](docs/postman/ritmo.postman_collection.json) prueba toda la API: 484 peticiones y 1.044 verificaciones.
+
+- **En Postman:** **Import**, revisar que la variable `baseUrl` sea `http://localhost:3000` y, con la API corriendo, usar **Run collection** con todas las carpetas en orden.
+- **Desde la terminal**, con Newman:
+
+```bash
+npx newman run docs/postman/ritmo.postman_collection.json
+```
+
+Cómo está armada:
+
+- Diez carpetas en orden de ejecución: Salud, Autenticación, Tareas, Eventos, Hábitos, Finanzas, Dashboard, Usuarios, Casos de error y Limpieza.
+- Cada módulo prueba el CRUD completo, los cambios de estado, las validaciones (`400`), los recursos inexistentes (`404`) y el aislamiento entre usuarios: nadie ve, edita ni borra datos de otra persona.
+- También cubre las tareas y los eventos repetidos, los tres tipos de hábito con sus reglas de fechas, el historial y las rachas, el resumen del mes, los pagos recurrentes y la sugerencia de categoría.
+- La carpeta Casos de error prueba las rutas sin token (`401`), los tokens inválidos, el JSON mal formado y las rutas de soporte con un usuario normal (`403`).
+- Cada ejecución crea dos usuarios de prueba con correo aleatorio `@ritmo.test` y contraseñas generadas en la ejecución. La carpeta Limpieza elimina lo creado y vacía las variables.
+- La recuperación de contraseña admite 5 solicitudes cada 15 minutos por IP. Si se ejecuta la colección varias veces seguidas, esas pruebas aceptan el `429` y verifican el mensaje del límite.
+- No cubre las acciones de soporte con éxito, porque esa cuenta se asigna directamente en la base de datos.
+
+**Regenerar la colección.** Si cambia la API, se actualiza [`tools/postman/build-collection.js`](tools/postman/build-collection.js) y se ejecuta desde la raíz del repositorio:
+
+```bash
+node tools/postman/build-collection.js
+```
+
+El archivo JSON no se edita a mano.
+
+## Arquitectura del backend
+
+Cada petición pasa por capas, y cada archivo hace una sola cosa:
 
 ```text
 Route → Validator → Controller → Service → Repository → MySQL
@@ -79,154 +223,194 @@ Route → Validator → Controller → Service → Repository → MySQL
 
 | Capa | Qué hace |
 |---|---|
-| Route | Define la ruta y el método HTTP (por ejemplo `POST /api/tasks`) |
-| Validator | Revisa que los datos que llegan estén completos y bien escritos |
-| Controller | Recibe la petición y devuelve la respuesta |
-| Service | Tiene las reglas de negocio (por ejemplo, "el correo no se puede repetir") |
-| Repository | Hace las consultas SQL |
+| Route | Define la ruta y el método HTTP (por ejemplo, `POST /api/tasks`) |
+| Validator | Revisa que los datos estén completos y bien escritos (`400` si no) |
+| Controller | Recibe la petición y devuelve la respuesta (`{ data }`) |
+| Service | Aplica las reglas de negocio (por ejemplo, "el correo no se puede repetir") |
+| Repository | Hace las consultas SQL con parámetros |
 
-También hay **middlewares**, funciones que se ejecutan antes del controlador y pueden dejar pasar o frenar la petición:
+Middlewares:
 
-- `auth.middleware.js`: revisa el token JWT.
-- `role.middleware.js`: revisa el rol del usuario o si el recurso le pertenece.
-- `error.middleware.js`: atrapa los errores y responde siempre con el formato `{ "message": "..." }`.
+- `auth.middleware.js`: revisa el token JWT y que el usuario siga activo.
+- `role.middleware.js`: revisa el rol o si el recurso pertenece al usuario.
+- `id-param.middleware.js`: acepta solo identificadores enteros positivos.
+- `rate-limit.middleware.js`: limita los intentos de inicio de sesión y de recuperación de contraseña.
+- `error.middleware.js`: centraliza los errores y responde siempre `{ "message": "..." }`, sin exponer detalles internos.
 
-Estructura de carpetas del backend:
+Para saber qué día es "hoy", la API usa la zona horaria `America/Bogota`.
 
-```text
-Ritmo - Backend/
-  .env.example
-  package.json
-  database/
-    schema.sql              ← estructura de la base y datos de roles (ver "Base de datos")
-  src/
-    app.js                  ← registra las rutas y los middlewares
-    server.js               ← revisa el .env, conecta a MySQL y arranca el servidor
-    config/
-      mysql.js              ← pool de conexiones a MySQL
-    middlewares/
-      auth.middleware.js
-      error.middleware.js
-      role.middleware.js
-    modules/
-      auth/        users/        tasks/        habits/
-      events/      expenses/     categories/   dashboard/
-        (cada módulo tiene: routes, validator, controller, service, repository e index)
-    utils/
-      recurrence.js         ← calcula la siguiente fecha de algo que se repite
-```
+## Autenticación y roles
 
-## Requisitos
+1. `POST /api/auth/login` recibe el correo y la contraseña y devuelve `{ "token": "..." }`.
+2. Las rutas privadas reciben ese token en el encabezado `Authorization: Bearer <token>`.
+3. Sin token, o con un token inválido o vencido, la API responde `401`. Sin permiso, responde `403`.
 
-- Node.js `^20.19.0` o `>=22.12.0`. El backend funciona desde Node 18, pero Vite (frontend) pide esta versión.
-- MySQL 8 o compatible (phpMyAdmin sirve para verla y administrarla).
-- Una base de datos creada (por ejemplo `ritmo_organizadorpersonal`).
-- Para la app móvil: Android Studio con un emulador, o un celular Android (ver [App móvil](#app-móvil)).
+El token vence según `JWT_EXPIRES_IN` y deja de servir si el usuario se elimina, se desactiva o cambia su contraseña.
 
-## Instalación y ejecución
-
-Se necesitan **dos terminales**, una para cada parte.
-
-```bash
-git clone https://github.com/caritto226-hash/Ritmo---Backend.git
-cd Ritmo---Backend
-```
-
-### 1. Backend (terminal 1)
-
-```bash
-cd "Ritmo - Backend"
-npm install
-```
-
-1. Copiar `.env.example` como `.env` y cambiar los valores por los propios (ver la tabla de abajo).
-2. Crear la base de datos e importar `database/schema.sql` (ver [Base de datos](#base-de-datos)).
-3. Iniciar el servidor:
-
-```bash
-   npm run dev      # modo desarrollo, se reinicia solo
-   npm start        # modo normal
-```
-
-La API queda en `http://localhost:3000`. Para comprobar que funciona, abrir `http://localhost:3000/health`; debe responder `{ "status": "ok" }`. Esa ruta está fuera de `/api`; todas las demás empiezan por `/api`.
-
-**Variables de entorno.** Son datos de configuración que no van dentro del código, como la contraseña de la base de datos. Se guardan en `.env`, que **no se sube a GitHub**; en el repositorio solo está `.env.example`.
-
-```env
-PORT=3000
-DB_HOST=localhost
-DB_PORT=3306
-DB_USER=root
-DB_PASSWORD=your_password
-DB_NAME=ritmo_organizadorpersonal
-
-JWT_SECRET=your_jwt_secret_here
-JWT_EXPIRES_IN=1h
-NODE_ENV=development
-CORS_ORIGIN=http://localhost:5173
-```
-
-| Variable | Para qué sirve | ¿Obligatoria? |
+| idRol | Rol | Puede |
 |---|---|---|
-| `PORT` | Puerto del servidor | No (usa `3000`) |
-| `DB_HOST` | Dirección de MySQL | Sí |
-| `DB_PORT` | Puerto de MySQL | No (usa `3306`) |
-| `DB_USER` | Usuario de MySQL | Sí |
-| `DB_PASSWORD` | Contraseña de MySQL | Sí |
-| `DB_NAME` | Nombre de la base de datos | Sí |
-| `JWT_SECRET` | Clave secreta para firmar los tokens; debe ser larga y difícil de adivinar | Sí, sin ella el login responde con error 500 |
-| `JWT_EXPIRES_IN` | Cuánto dura un token, por ejemplo `1h` | Recomendada |
+| 1 | Usuario | Usar su propia información. Es el único rol que permite el registro público |
+| 2 | Soporte | Además, listar, consultar, editar, desactivar y eliminar usuarios. Se asigna directamente en la base de datos |
 
-Si falta `DB_HOST`, `DB_USER`, `DB_PASSWORD` o `DB_NAME`, el servidor no arranca y muestra `Faltan variables de entorno: ...`.
+## Endpoints
 
-> `npm test` todavía **no tiene pruebas automatizadas**. Por ahora la API se prueba con Postman (ver [Pruebas con Postman](#pruebas-con-postman)).
+Todas las rutas empiezan por `/api`, menos `GET /health`. Las respuestas exitosas tienen la forma `{ "data": ... }` y los errores `{ "message": "..." }`.
 
-### 2. Frontend (terminal 2)
+Cada persona solo puede ver y cambiar sus propios datos: si pide algo de otra persona, la API responde `404`, igual que si no existiera. Eliminar es un **borrado lógico**: el registro se marca con `deleted_at` y la API deja de mostrarlo.
 
-```bash
-cd ritmo-frontend
-npm install
+| Módulo | Método y ruta | Qué hace |
+|---|---|---|
+| Auth (público) | `POST /auth/login` | Inicia sesión |
+| | `POST /auth/forgot-password` | Pide la recuperación de contraseña |
+| | `POST /auth/reset-password` | Cambia la contraseña con el token de recuperación |
+| Usuarios | `POST /users` (público) | Registra un usuario (solo rol 1) |
+| | `GET /users` | Lista los usuarios (soporte) |
+| | `GET`, `PUT`, `DELETE /users/:id` | Consulta, edita o elimina (el mismo usuario o soporte) |
+| | `PATCH /users/:id/status` | Activa o desactiva (soporte) |
+| Tareas | `GET`, `POST /tasks` | Lista y crea |
+| | `GET`, `PUT`, `DELETE /tasks/:id` | Consulta, edita y elimina |
+| | `PATCH /tasks/:id/status` | `pendiente`, `en_proceso` o `completada` |
+| Eventos | `GET`, `POST /events` | Lista y crea |
+| | `GET`, `PUT`, `DELETE /events/:id` | Consulta, edita y elimina |
+| | `PATCH /events/:id/status` | `programado`, `completado` o `cancelado` |
+| Hábitos | `GET`, `POST /habits` | Lista (con el avance de hoy) y crea |
+| | `GET`, `PUT`, `DELETE /habits/:id` | Consulta, edita y elimina |
+| | `PATCH /habits/:id/status` | Marca o desmarca un día |
+| | `PATCH /habits/:id/progress` | Registra el avance de un día (`amount` o `delta`) |
+| | `GET /habits/progress?from&to` | Historial por día (hasta 366 días) |
+| | `GET /habits/stats` | Racha actual y mejor racha |
+| Finanzas | `GET`, `POST /expenses` | Lista (filtro opcional `?categoryId=`) y crea movimientos |
+| | `GET`, `PUT`, `DELETE /expenses/:id` | Consulta, edita y elimina |
+| | `GET /expenses/summary` | Ingresos, gastos y balance del mes |
+| | `POST /expenses/suggest-category` | Sugiere una categoría para un concepto |
+| | `GET`, `POST /expenses/recurrences` | Lista y crea pagos recurrentes |
+| | `PATCH /expenses/recurrences/:id` | Edita concepto, categoría, monto o notas |
+| | `DELETE /expenses/recurrences/:id?scope=future\|all` | Detiene las fechas futuras o elimina la recurrencia |
+| | `GET /expenses/recurrences/reminders` | Recordatorios de pago visibles hoy |
+| | `PATCH /expenses/recurrences/occurrences/:id/confirm` | Confirma un pago (con `paidDate` opcional) |
+| | `PATCH /expenses/recurrences/occurrences/:id/undo` | Deshace la confirmación más reciente |
+| Categorías | `GET /categories?module=` | Lista por módulo (`finance`, `tasks`, `habits`, `events`) |
+| | `POST /categories` | Crea |
+| | `GET`, `PATCH`, `DELETE /categories/:id` | Consulta, edita y desactiva |
+| Dashboard | `GET /dashboard` | Resumen del día |
+
+La colección de Postman tiene un ejemplo de cada petición, con sus cuerpos y respuestas esperadas.
+
+## Hábitos
+
+- **Días de la semana:** cada hábito aplica en los días que se eligen (de lunes a domingo). Los días que no aplican no cuentan como incumplidos.
+- **Tipos de meta:**
+  - **Solo marcar:** se marca como cumplido o pendiente.
+  - **Cantidad:** tiene una meta y una unidad (por ejemplo, 8 vasos). Se suma de a uno o se registra un valor exacto, y se cumple al llegar a la meta.
+  - **Tiempo:** la meta está en minutos.
+- **Avance diario:** se guarda en `habit_completions`, con el avance y la meta de ese día. Cambiar la meta no altera los días anteriores.
+- **Días que se pueden registrar:** hoy y hasta 6 días atrás, nunca días futuros ni anteriores a la creación del hábito.
+- **En el Inicio:** al tocar un hábito de cantidad o tiempo, la app pregunta qué se registra (+ 1, la meta completa u otra cantidad), en lugar de darlo por cumplido.
+- **Historial y rachas:** `GET /habits/progress` y `GET /habits/stats`. El calendario del módulo ya muestra el porcentaje de cada día; mostrar las rachas y la constancia en pantalla está pendiente.
+- **Recordatorio:** se puede guardar una hora si la categoría del hábito lo permite (`isRecurring`). Por ahora la hora se guarda y se muestra; todavía no se envían notificaciones.
+
+## Categorías
+
+Cada usuario tiene sus propias categorías por módulo (`finance`, `tasks`, `habits`, `events`). La primera vez que consulta las de un módulo, la API le crea unas por defecto para `finance`, `tasks` y `habits`; `events` no tiene categorías por defecto.
+
+Cada categoría tiene nombre (único dentro del módulo), icono, color (`#RRGGBB`), una descripción opcional de hasta 250 caracteres e `isRecurring`, que permite que sus tareas, eventos y movimientos se repitan. Eliminar una categoría solo la desactiva y conserva los registros que la usan; si se vuelve a crear con el mismo nombre, se reactiva.
+
+Las categorías de finanzas se organizan por rubro:
+
+| Categoría | Qué incluye | `isRecurring` |
+|---|---|---|
+| Ingresos | Salario, quincena, ventas, pagos de clientes, propinas | Sí |
+| Vivienda y servicios | Arriendo, administración, predial, servicios públicos, internet, celular | Sí |
+| Alimentación | Mercado, almuerzos, restaurantes, domicilios | Sí |
+| Transporte | Bus, TransMilenio, gasolina, taxi, peajes, parqueadero, gastos del vehículo | Sí |
+| Salud y cuidado personal | EPS, farmacia, odontólogo, medicina prepagada, peluquería, seguros | Sí |
+| Educación | Colegio, universidad, cursos, útiles, libros | Sí |
+| Compras y ocio | Ropa, salidas, regalos, viajes, suscripciones, mascotas | Sí |
+| Ahorro | Ahorro programado, fondo de empleados, natillero, CDT | Sí |
+| Deudas y créditos | Cuotas de créditos, tarjeta de crédito, préstamos que se pagan | Sí |
+| Gastos Hormiga | Gastos pequeños y frecuentes: tinto, mecato, chance, fotocopias | No |
+| Cuentas por cobrar | Dinero prestado o que falta por recibir | No |
+
+| Módulo | Categorías por defecto |
+|---|---|
+| Tareas | Top 3 del día (innegociables), Secundarias (se pueden reprogramar), Mantenimiento (tareas mecánicas o repetitivas) |
+| Hábitos | Salud y bienestar, Crecimiento, Administrativo |
+
+## Finanzas
+
+Los ingresos y los gastos se guardan en la misma tabla (`expenses`):
+
+- `amount` positivo es un ingreso y negativo un gasto. No puede ser 0, admite hasta 2 decimales y su valor absoluto llega hasta 99.999.999,99. En la interfaz los montos se escriben en pesos enteros.
+- `categoryId` es obligatorio y debe ser una categoría activa de finanzas del usuario.
+- `expense_date` y `notes` son opcionales; sin fecha se usa la de hoy.
+- `GET /expenses/summary` devuelve `income`, `expenses` y `balance` del mes actual.
+
+```json
+{
+  "concept": "Mercado",
+  "categoryId": 12,
+  "amount": -150000,
+  "expense_date": "2026-11-21",
+  "notes": "Compra semanal"
+}
 ```
 
-1. Copiar `.env.example` como `.env`. Trae `VITE_API_URL=http://localhost:3000/api`, que es la dirección de la API.
-2. Iniciar el frontend:
+### Pagos e ingresos recurrentes
 
-```bash
-   npm run dev
-```
+Se crean con `POST /expenses/recurrences`, con una categoría que permita repetición y una frecuencia (`daily`, `weekly`, `monthly` o `yearly`).
 
-El frontend abre en `http://localhost:5173`, el único origen que el backend acepta por CORS, así que el backend debe estar corriendo al mismo tiempo. Se inicia sesión con un usuario existente. Por ahora no hay pantalla de registro: los usuarios se crean con `POST /api/users` desde Postman.
+- Cada fecha genera un recordatorio. Aparece 2 días antes (el mismo día en los diarios) y sigue visible mientras esté vencido.
+- Al confirmarlo se registra el movimiento y se programa la siguiente fecha. Se puede indicar la fecha real de pago (`paidDate`).
+- Solo se puede deshacer la confirmación más reciente; borrar ese movimiento equivale a deshacerla.
+- Editar una recurrencia cambia los próximos movimientos, no los ya registrados. La frecuencia y la fecha de inicio no se editan.
+- `scope=future` detiene las fechas futuras y `scope=all` elimina la recurrencia y sus recordatorios pendientes. Los movimientos confirmados se conservan.
+
+### Tareas y eventos que se repiten
+
+Si la categoría permite repetición, una tarea o un evento puede tener `recurrenceFrequency` (`daily`, `weekly`, `monthly` o `yearly`). La siguiente repetición se crea cuando la actual se marca como completada o realizada, y solo una vez. Cancelar un evento no crea la siguiente repetición (ver [pendientes](docs/pendientes.md), #25).
+
+## Sugerencia de categoría con Machine Learning
+
+Al registrar un movimiento, Ritmo sugiere la categoría a partir del concepto escrito: por ejemplo, "tinto" → Gastos Hormiga y "gasolina para la moto" → Transporte. La categoría aparece preseleccionada como **"Sugerida"** y se puede cambiar antes de guardar. Es una prueba de concepto.
+
+**Cómo funciona:** un clasificador de texto Naive Bayes (librería [`natural`](https://naturalnode.github.io/natural/bayesian_classifier.html)) entrenado con 1.540 conceptos sintéticos en español colombiano, generados con apoyo de IA y revisados manualmente. El modelo corre dentro del backend, sin servicios externos.
+
+| Archivo (en `ritmo-backend/`) | Para qué sirve |
+|---|---|
+| `ml/data/finance-concepts.json` | Datos de entrenamiento (140 ejemplos por cada una de las 11 categorías) |
+| `ml/train-category-model.js` | Entrena, evalúa y guarda el modelo |
+| `ml/models/finance-category-model.json` | Modelo entrenado que usa la API |
+| `src/utils/category-features.js` | Limpieza del texto, compartida por el entrenamiento y la API |
+
+Para volver a entrenarlo (cuando cambian los datos o la limpieza del texto), ejecutar `npm run ml:train` en `ritmo-backend/` y reiniciar la API. El script separa 80 % para entrenar y 20 % para evaluar y muestra los aciertos por categoría.
+
+- Si el modelo no está seguro (confianza menor que 0,5) o el concepto no tiene palabras conocidas, responde `{ "data": { "suggestion": null } }`.
+- Solo sugiere categorías por defecto que el usuario tenga activas.
+- No guarda nada ni escribe el concepto en los registros.
+- Si falta el archivo del modelo, la API arranca igual y este endpoint responde `503`.
+
+**Limitaciones:** en la prueba interna acierta el 90,9 %, pero con conceptos nuevos escritos a mano sugirió en el 60 % de los casos y acertó el 75 %, porque el vocabulario de los datos sintéticos es limitado. La limpieza del texto quita los números, así que conceptos como "4x1000" no se reconocen.
 
 ## App móvil
 
-Ritmo Móvil es una app para Android que se conecta a la misma API. Permite iniciar sesión, ver las tareas, crear tareas nuevas y marcarlas como completadas. Lo que se hace en la app se guarda en la misma base de datos que usa la web.
+Ritmo Móvil es una app para Android que usa la misma API: inicio de sesión, lista de tareas, creación de tareas y cambio de estado. El token se guarda cifrado en el celular con `expo-secure-store`.
 
-| Pantalla | Endpoint que usa |
+| Pantalla | Endpoint |
 |---|---|
 | Inicio de sesión | `POST /api/auth/login` |
 | Mis tareas | `GET /api/tasks` y `PATCH /api/tasks/:id/status` |
 | Nueva tarea | `POST /api/tasks` |
 
-El token se guarda cifrado en el celular con `expo-secure-store`, y la dirección de la API se lee de una variable de entorno, no del código.
-
-### Configuración
-
-Dentro de `ritmo-mobile/`, copiar `.env.example` como `.env` y ajustar la dirección de la API:
-
-```env
-EXPO_PUBLIC_API_URL=http://10.0.2.2:3000/api
-```
+**Configuración:** copiar `ritmo-mobile/.env.example` como `.env` y ajustar `EXPO_PUBLIC_API_URL`.
 
 | Dónde se prueba | Dirección de la API |
 |---|---|
 | Emulador de Android Studio | `http://10.0.2.2:3000/api` (así el emulador llega al computador) |
 | Celular físico | `http://IP_DEL_COMPUTADOR:3000/api` (la IP se consulta con `ipconfig`) |
 
-Para probar en un celular físico, el celular debe estar en la misma red WiFi que el computador, y el firewall de Windows debe permitir Node.js en redes privadas.
+En un celular físico, el celular y el computador deben estar en la misma red WiFi, y el firewall de Windows debe permitir Node.js en redes privadas.
 
-### Ejecutar en desarrollo
-
-Con el backend corriendo (terminal 1), en otra terminal:
+**Ejecutar en desarrollo** (con la API corriendo):
 
 ```bash
 cd ritmo-mobile
@@ -234,11 +418,9 @@ npm install
 npx expo start --android
 ```
 
-Si se cambia el `.env`, hay que detener Expo y volver a iniciarlo con `npx expo start --android --clear`, porque las variables solo se leen al arrancar.
+Si se cambia el `.env`, hay que reiniciar Expo con `npx expo start --android --clear`, porque las variables se leen al arrancar.
 
-### Generar el APK
-
-El APK se compila con EAS Build, el servicio en la nube de Expo. Se necesita una cuenta gratuita en [expo.dev](https://expo.dev).
+**Generar el APK** con EAS Build (requiere una cuenta gratuita en [expo.dev](https://expo.dev)):
 
 ```bash
 npx eas-cli login
@@ -246,363 +428,75 @@ npx eas-cli env:create --environment preview --name EXPO_PUBLIC_API_URL --value 
 npx eas-cli build -p android --profile preview
 ```
 
-Al terminar, EAS entrega un enlace para descargar el APK. La dirección de la API queda fija dentro del APK, así que si cambia la red o la IP del computador, hay que volver a compilarlo.
+La dirección de la API queda fija dentro del APK: si cambia la red o la IP del computador, hay que volver a compilarlo. El APK no incluye la base de datos; la API debe estar funcionando.
 
-### Instalar el APK
+## Requerimientos del proyecto
 
-- **Emulador:** arrastrar el archivo `.apk` sobre la ventana del emulador.
-- **Celular:** copiar el archivo al celular, abrirlo y permitir "Instalar apps desconocidas" si Android lo pide.
-
-El APK no contiene la base de datos: para usar la app, el backend debe estar funcionando y el celular debe estar en la misma red WiFi que el computador.
-
-## Base de datos
-
-La estructura completa de la base está en `Ritmo - Backend/database/schema.sql`: las 11 tablas con sus índices y claves foráneas, y los datos de la tabla `roles` (`1` usuario y `2` soporte), que la API necesita.
-
-Para instalarla:
-
-1. Crear una base de datos vacía con el mismo nombre de `DB_NAME` (por ejemplo `ritmo_organizadorpersonal`).
-2. Importar `schema.sql` en esa base, con la pestaña **Importar** de phpMyAdmin o desde la terminal (pide la contraseña):
-
-```sh
-mysql --host=DB_HOST --user=DB_USER --password DB_NAME < "Ritmo - Backend/database/schema.sql"
-```
-
-### Cambios durante el desarrollo
-
-Mientras se desarrollaba el proyecto, la base se fue modificando con **migraciones**: archivos `.sql` que cambiaban la estructura sin borrar los datos existentes. Por ejemplo, una de ellas creó la tabla `categories` y pasó a esa tabla las categorías de los gastos, que antes eran un texto dentro de cada gasto.
-
-Al consolidar el esquema, todos esos cambios quedaron incluidos en `schema.sql`, así que una instalación nueva no necesita correr ninguna migración. Los archivos originales se conservan en el historial de Git (carpeta `Ritmo - Backend/database/migrations/`).
-
-## Autenticación (JWT)
-
-Un **JWT** (JSON Web Token) es un texto firmado que la API entrega al iniciar sesión. Funciona como un pase: guarda el `id`, el `correo` y el rol (`idRol`) de la persona, y vence según `JWT_EXPIRES_IN`.
-
-1. Se inicia sesión con `POST /api/auth/login` y se recibe `{ "token": "..." }`.
-2. En las rutas privadas se envía ese token en el header:
-
-```http
-   Authorization: Bearer <token>
-```
-
-3. Si no se envía, la API responde `401`. Si se envía pero no hay permiso, responde `403`.
-
-| idRol | Rol |
-|---|---|
-| 1 | Usuario |
-| 2 | Soporte |
-
-## Endpoints
-
-Un **endpoint** es una dirección de la API que realiza una acción; por ejemplo, `POST /api/tasks` crea una tarea. La lista completa, con los datos que recibe cada uno y sus respuestas, está en [`docs/api.endpoints.md`](docs/api.endpoints.md).
-
-| Módulo | Ruta base | ¿Necesita token? |
-|---|---|---|
-| Auth | `/api/auth` | No |
-| Usuarios | `/api/users` | El registro no; todo lo demás sí |
-| Tareas | `/api/tasks` | Sí |
-| Hábitos | `/api/habits` | Sí |
-| Eventos | `/api/events` | Sí |
-| Finanzas | `/api/expenses` | Sí |
-| Categorías | `/api/categories` | Sí |
-| Dashboard | `/api/dashboard` | Sí |
-
-Cada persona solo puede ver y cambiar **sus propios** datos. Si pide algo de otra persona, la API responde `404`, igual que si no existiera. Al eliminar algo se hace un **soft delete** (borrado lógico): la fila no se borra de MySQL, solo se llena `deleted_at` con la fecha, y desde ahí la API la ignora.
-
-## Usuarios
-
-### Registro
-
-```http
-POST /api/users
-```
-
-```json
-{
-  "nombre": "Ana García",
-  "correo": "ana@ejemplo.com",
-  "password": "123456",
-  "idRol": 1
-}
-```
-
-- El registro es público, pero **solo se permite `idRol: 1`**; si no se envía `idRol`, se asigna 1. Las cuentas de soporte se asignan directamente en la base de datos.
-- El correo no puede estar registrado antes.
-- La contraseña debe tener mínimo 6 caracteres. Se guarda cifrada con bcrypt y nunca se devuelve.
-- La respuesta es `{ id, name, email, roleId }`.
-
-| Código | Cuándo pasa |
-|---|---|
-| 201 | Usuario creado |
-| 400 | Falta un dato o está mal escrito |
-| 403 | Se intentó registrar con un rol distinto de 1 |
-| 404 | El rol no existe |
-| 409 | El correo ya está registrado |
-
-### Rutas protegidas
-
-| Ruta | Quién puede usarla |
-|---|---|
-| `GET /api/users` | Solo soporte |
-| `GET /api/users/:id` | El mismo usuario o soporte |
-| `PUT /api/users/:id` | El mismo usuario o soporte. Un usuario normal no puede cambiarse el rol |
-| `PATCH /api/users/:id/status` | Solo soporte |
-| `DELETE /api/users/:id` | El mismo usuario o soporte |
-
-## Dashboard y hábitos
-
-El dashboard está pensado para que la persona, al entrar, vea de forma rápida lo que tiene pendiente para el día. La **agenda del día** se puede filtrar por módulo y por categoría (por ejemplo, ver solo reuniones y gastos), y esa preferencia se guarda en el navegador. También se pueden acomodar los widgets según lo que cada persona prefiera. Están en desarrollo el **calendario con detalle por día** y un **mensaje motivacional personalizable**, donde la persona anote sus propias frases y se muestren de forma rotativa.
-
-El endpoint del dashboard devuelve el nombre del usuario, un resumen de las tareas y hábitos del día y lo que viene próximo. Para saber qué día es "hoy" usa la zona horaria `America/Bogota`.
-
-Por ahora los hábitos se manejan de forma diaria; el campo `frequency` es texto libre. Está pendiente permitir recordatorios repetidos durante el día (por ejemplo, tomar agua cada 2 o 3 horas).
-
-Los hábitos se marcan por día. Al completar un hábito se guarda una fila en `habit_completions` con la fecha de hoy. Si vuelve a `pendiente`, solo se borra el registro de hoy; los días anteriores no cambian. También se puede guardar una hora de recordatorio (`reminderTime`) si la categoría tiene `isRecurring` activado; por ahora la hora solo se guarda, **todavía no se envían notificaciones**.
-
-## Categorías
-
-Las categorías permiten clasificar la información. Se crearon para las finanzas y después se extendieron a tareas, hábitos y eventos. Cada persona puede usar las categorías predeterminadas o **crear, editar y desactivar las suyas**.
-
-Cada usuario tiene sus propias categorías por módulo (`finance`, `tasks`, `habits`, `events`). La primera vez que pide `GET /api/categories?module=...`, la API le crea unas predeterminadas para `finance`, `tasks` y `habits`. `events` no tiene predeterminadas.
-
-Las categorías de finanzas se organizan **por rubro** (en qué se usa el dinero). Al principio eran Ingresos, Gastos fijos, Gastos variables, Gastos Hormiga y Cuentas por cobrar, pero esa lista mezclaba la naturaleza del gasto (fijo, variable, hormiga) con su uso. Lo que se repite cada periodo ahora se maneja con `isRecurring` y los pagos recurrentes.
-
-| Categoría de finanzas | Qué incluye | `isRecurring` |
-|---|---|---|
-| Ingresos | Salario, quincena, ventas, pagos de clientes, propinas | Sí |
-| Vivienda y servicios | Arriendo, administración, predial, seguro de hogar, luz, agua, gas, internet, plan o recarga del celular | Sí |
-| Alimentación | Mercado, almuerzos, corrientazo, restaurantes, domicilios de comida | Sí |
-| Transporte | Bus, TransMilenio, gasolina, taxi, peajes, parqueadero y gastos del vehículo (SOAT, seguro, impuesto, mantenimiento) | Sí |
-| Salud y cuidado personal | EPS, farmacia, odontólogo, medicina prepagada, peluquería, seguros de vida y exequiales | Sí |
-| Educación | Colegio, universidad, cursos, útiles, libros | Sí |
-| Compras y ocio | Ropa, salidas, regalos, viajes, suscripciones, cine, mascotas | Sí |
-| Ahorro | Ahorro programado, fondo de empleados, natillero, CDT | Sí |
-| Deudas y créditos | Lo que yo debo: cuotas de créditos, tarjeta de crédito, préstamos que pago | Sí |
-| Gastos Hormiga | Gastos pequeños, frecuentes y prescindibles: tinto, mecato, chance, gaseosa, fotocopias | No |
-| Cuentas por cobrar | Lo que me deben: dinero prestado o que falta por recibir | No |
-
-| Módulo | Categoría | Descripción inicial |
-|---|---|---|
-| `tasks` | Top 3 del día | Innegociables del día |
-| `tasks` | Secundarias | Puede reprogramarse |
-| `tasks` | Mantenimiento | Tareas mecánicas o repetitivas |
-| `habits` | Salud y bienestar | Hábitos para cuidar la salud física y emocional |
-| `habits` | Crecimiento | Hábitos de aprendizaje y desarrollo personal |
-| `habits` | Administrativo | Gestiones y organización personal |
-
-Cada categoría tiene icono, color hexadecimal (`#RRGGBB`), una descripción opcional de hasta 250 caracteres e `isRecurring`, que permite que las tareas, eventos y movimientos de esa categoría se repitan. Borrar una categoría solo la desactiva; los registros que la usan se conservan.
-
-## Finanzas
-
-Este módulo nació como un registro de gastos y creció hasta cubrir también los ingresos (ver [Cómo evolucionó el módulo de finanzas](#cómo-evolucionó-el-módulo-de-finanzas)). Los ingresos y gastos se guardan en la misma tabla `expenses`:
-
-- `amount` positivo = ingreso; negativo = gasto. No puede ser 0 y acepta máximo 2 decimales.
-- `categoryId` es obligatorio y debe ser una categoría del módulo `finance` del usuario.
-- `expense_date` y `notes` son opcionales (sin fecha, usa la de hoy).
-- En la interfaz los montos se escriben en pesos enteros, porque en COP los decimales casi no se usan. La API acepta hasta 2 decimales.
-- `GET /api/expenses/summary` devuelve `income`, `expenses` y `balance` del mes actual.
-
-```json
-{
-  "concept": "Supermercado",
-  "categoryId": 12,
-  "amount": -150.50,
-  "expense_date": "2026-09-21",
-  "notes": "Compra mensual"
-}
-```
-
-### Pagos e ingresos recurrentes
-
-Se crean con `POST /api/expenses/recurrences`, usando una categoría con `isRecurring: true` y una frecuencia (`daily`, `weekly`, `monthly` o `yearly`).
-
-- La API deja un recordatorio pendiente que sigue vencido hasta que se confirma o se cancela.
-- Al confirmarlo (`PATCH /api/expenses/recurrences/occurrences/:occurrenceId/confirm`) se registra el movimiento y se crea el siguiente recordatorio. Se puede enviar `paidDate` (`YYYY-MM-DD`); si no, usa hoy.
-- Al cancelar (`DELETE /api/expenses/recurrences/:id?scope=future|all`): `future` detiene las fechas futuras; `all` elimina la recurrencia y sus recordatorios pendientes. En ambos casos los movimientos ya confirmados se conservan.
-
-### Tareas y eventos que se repiten
-
-Si la categoría tiene `isRecurring`, una tarea o un evento puede tener `recurrenceFrequency` (`daily`, `weekly`, `monthly` o `yearly`). La siguiente tarea se crea cuando la actual se marca como `completada`, y el siguiente evento cuando el actual se marca como `completado`. Un evento puede estar `programado`, `completado` o `cancelado`, y se puede devolver a `programado`; cancelar no genera la siguiente repetición. Si no se completa, queda vencida; no se crean copias solas.
-
-## Sugerencia de categoría con Machine Learning
-
-Al crear un movimiento en Finanzas, Ritmo sugiere la categoría a partir del concepto que se escribe. Por ejemplo, "tinto" → Gastos Hormiga y "gasolina para la moto" → Transporte. La categoría aparece preseleccionada como **"Sugerida"** y la persona puede cambiarla antes de guardar. Es una prueba de concepto.
-
-**Cómo funciona:** un clasificador de texto Naive Bayes (librería [`natural`](https://naturalnode.github.io/natural/bayesian_classifier.html)) entrenado con 1.540 conceptos sintéticos en español colombiano, generados con apoyo de IA y revisados manualmente. El modelo corre dentro del backend; no se usan servicios externos.
-
-| Archivo | Para qué sirve |
-|---|---|
-| `ml/data/finance-concepts.json` | Datos de entrenamiento (140 ejemplos por cada una de las 11 categorías) |
-| `ml/train-category-model.js` | Entrena, evalúa y guarda el modelo |
-| `ml/models/finance-category-model.json` | Modelo entrenado que usa la API |
-| `src/utils/category-features.js` | Limpieza del texto, compartida por el entrenamiento y la API |
-
-### Volver a entrenar el modelo
-
-Hay que hacerlo cada vez que cambien los datos o `category-features.js`:
-
-```bash
-cd "Ritmo - Backend"
-npm run ml:train
-```
-
-El script separa 80 % para entrenar y 20 % para evaluar, muestra los aciertos por categoría y guarda el modelo entrenado con todos los datos. Después hay que reiniciar el backend para que cargue el modelo nuevo.
-
-### Endpoint
-
-```http
-POST /api/expenses/suggest-category
-Authorization: Bearer <token>
-```
-
-```json
-{ "concept": "tinto" }
-```
-
-Respuesta:
-
-```json
-{ "data": { "suggestion": { "categoryId": 10, "name": "Gastos Hormiga", "confidence": 0.79 } } }
-```
-
-- Si el modelo no está seguro (confianza menor que 0.5) o el concepto no tiene palabras conocidas, responde `{ "data": { "suggestion": null } }`.
-- Solo sugiere categorías activas del usuario. Si la categoría fue desactivada o renombrada, responde `null`.
-- `confidence` es la confianza del modelo, no una probabilidad real.
-- No guarda nada en la base de datos ni escribe el concepto en los registros.
-- Si falta el archivo del modelo, el servidor arranca igual y este endpoint responde `503`.
-
-### Limitaciones
-
-- En la prueba interna acierta el 90,9 %, pero con conceptos nuevos escritos a mano sugirió en el 60 % de los casos y acertó el 75 %: el vocabulario de los datos sintéticos es limitado.
-- Solo sugiere las 11 categorías predeterminadas de finanzas, no las categorías propias.
-- La limpieza del texto quita los números, así que conceptos como "4x1000" no se reconocen.
-- Mejoras posibles: aprender de las correcciones de los usuarios (con su autorización) y ampliar el vocabulario con la canasta del IPC del DANE.
-
-## Pruebas con Postman
-
-La colección está en [`docs/postman/ritmo.postman_collection.json`](docs/postman/ritmo.postman_collection.json).
-
-1. En Postman: **Import** y seleccionar el archivo.
-2. Revisar que la variable `baseUrl` sea `http://localhost:3000`.
-3. Con el backend corriendo, abrir la colección y usar **Run collection** (Collection Runner).
-
-**Cómo está armada:**
-
-- Siete carpetas: Usuarios y autenticación, Tareas, Finanzas, Seguridad, Recurrencias, Editar y deshacer recurrencias, y Sugerencia de categoría.
-- En total, 89 peticiones y 155 verificaciones. Se puede ejecutar desde la terminal con Newman: `npx newman run docs/postman/ritmo.postman_collection.json`.
-- Cubre el registro, el correo duplicado (`409`), el inicio de sesión, crear, actualizar y eliminar una tarea, un error de validación (`400`), un gasto con categoría, la ruta sin token (`401`) y el acceso sin permiso (`403`).
-- Al iniciar sesión, el token se guarda solo en la variable `{{token}}`, y todas las peticiones privadas lo usan.
-- Cada ejecución crea un usuario nuevo con un correo distinto, para no chocar con datos anteriores.
-- Cada petición tiene tests que revisan el código de respuesta y el mensaje.
-- La prueba de acceso sin permiso (`403`) usa un usuario normal. Las pruebas de una cuenta de soporte no están en el Runner, porque esa cuenta se crea directamente en la base de datos.
-
-## Requerimientos
-
-Ritmo se construyó a partir de los requisitos funcionales (RF), los requisitos no funcionales (RNF), los casos de uso (CU) y las historias de usuario (HU) del documento del proyecto. Esta sección resume cómo los cubre la aplicación y qué mejoras se hicieron después.
-
-### Requisitos funcionales
+Ritmo se construyó a partir de los requisitos funcionales (RF), los requisitos no funcionales (RNF), los casos de uso (CU) y las historias de usuario (HU) del documento del proyecto.
 
 | ID | Requisito | Dónde se cumple | Estado |
 |---|---|---|---|
-| RF-01 | Registro de usuarios mediante formulario | API: `POST /api/users` | API completa; la pantalla de registro está pendiente |
-| RF-02 | Inicio de sesión con correo y contraseña | API: `POST /api/auth/login`; pantalla de login en la web y en la app móvil | Completo |
-| RF-03 | Validar los campos obligatorios | Validators de cada módulo (respuesta `400`) | Completo |
-| RF-04 | Mostrar mensajes de error cuando hay campos inválidos | Middleware de errores (`{ "message": "..." }`) y mensajes en las pantallas | Completo |
-| RF-05 | Dashboard principal con resumen de actividades | API: `GET /api/dashboard`; pantalla del dashboard | Completo |
-| RF-06 | Visualizar tareas pendientes | API: `GET /api/tasks` (devuelve las tareas con su estado); pantallas de tareas en la web y en la app móvil | Completo |
-| RF-07 | Visualizar hábitos registrados | API: `/api/habits` | Completo |
-| RF-08 | Registrar gastos personales | API: `/api/expenses` y `/api/categories` | Completo, ampliado a finanzas |
-| RF-09 | Visualizar eventos programados | API: `/api/events` | Completo |
-| RF-10 | Navegación entre secciones principales | Frontend | Completo |
-| RF-11 | Adaptarse a diferentes tamaños de pantalla | Frontend (diseño responsive) | Completo |
+| RF-01 | Registro de usuarios mediante formulario | API `POST /api/users`; pantalla de registro en la web | Completo |
+| RF-02 | Inicio de sesión con correo y contraseña | API `POST /api/auth/login`; pantallas en la web y en la app móvil | Completo |
+| RF-03 | Validar los campos obligatorios | Validadores de cada módulo (`400`) y formularios | Completo |
+| RF-04 | Mostrar mensajes de error cuando hay campos inválidos | Middleware de errores y mensajes en las pantallas | Completo |
+| RF-05 | Dashboard principal con resumen de actividades | API `GET /api/dashboard`; pantalla de Inicio | Completo |
+| RF-06 | Visualizar tareas pendientes | Módulo de Tareas en la web y en la app móvil | Completo |
+| RF-07 | Visualizar hábitos registrados | Módulo de Hábitos | Completo |
+| RF-08 | Registrar gastos personales | Módulo de Finanzas | Completo, ampliado a ingresos y pagos recurrentes |
+| RF-09 | Visualizar eventos programados | Módulo de Eventos | Completo |
+| RF-10 | Navegación entre secciones principales | Menú de la aplicación web | Completo |
+| RF-11 | Adaptarse a diferentes tamaños de pantalla | Versión web (≥ 760 px) y móvil de cada pantalla | Completo |
 
-### Requisitos no funcionales
-
-| ID | Requisito |
-|---|---|
-| RNF-01 | Diseño responsive para móviles, tablets y escritorio |
-| RNF-02 | Consistencia visual en todas las pantallas |
-| RNF-03 | Principios de accesibilidad web |
-| RNF-04 | Formularios con retroalimentación al usuario *(completar el texto según el documento del proyecto)* |
-
-Estos requisitos corresponden sobre todo al frontend. En la API se cumplen además dos criterios técnicos: el JWT se valida en cada ruta privada y las consultas a MySQL usan parámetros.
+| ID | Requisito no funcional | Cómo se aborda |
+|---|---|---|
+| RNF-01 | Diseño responsive para móviles, tablets y escritorio | Cada pantalla tiene versión web y móvil |
+| RNF-02 | Consistencia visual en todas las pantallas | Sistema de diseño propio con tokens de color y componentes reutilizables |
+| RNF-03 | Principios de accesibilidad web | Áreas táctiles de al menos 44 px, etiquetas para lectores de pantalla y contraste mínimo de 4,5:1 |
+| RNF-04 | Formularios con retroalimentación al usuario | Mensajes de error por campo y avisos de confirmación |
 
 ### Mejoras sobre el planteamiento inicial
 
-Además de lo planteado en el documento, durante el desarrollo se agregó:
-
-- **Finanzas con categorías:** los gastos pasaron a ser ingresos y gastos clasificados por categoría (detalle en la siguiente sección).
+- **Finanzas:** el registro de gastos (RF-08, HU-16 a HU-18) pasó a manejar ingresos y gastos clasificados por categoría, con resumen del mes y pagos recurrentes. Por eso la regla "el valor debe ser mayor que cero" (CU-07) cambió: el valor no puede ser 0 y su signo indica si es ingreso o gasto.
 - **Categorías propias** en finanzas, tareas, hábitos y eventos.
-- **Pagos recurrentes** con recordatorios que se confirman o se cancelan.
-- **Tareas y eventos que se repiten** (diario, semanal, mensual o anual).
-- **Seguimiento diario de hábitos:** cada hábito se marca por día, sin afectar los días anteriores, y puede guardar una hora de recordatorio.
-- **Dashboard personalizable:** progreso del día, agenda con filtros por módulo y categoría, widgets que la persona acomoda y calendario con los días que tienen compromisos.
-- **Roles:** usuario y soporte, con rutas de administración solo para soporte.
-- **Recuperación de contraseña** con token.
-- **App móvil para Android** que consume la API: inicio de sesión, lista de tareas, creación de tareas y cambio de estado.
-
-### Cómo evolucionó el módulo de finanzas
-
-El requisito inicial (RF-08, HU-16 a HU-18) planteaba solo el **registro de gastos personales**, con concepto, valor, categoría y fecha, donde la categoría era un texto dentro del gasto.
-
-Al desarrollar el módulo se vio que ese enfoque era limitado: la persona necesita también registrar sus **ingresos** y poder **clasificar** sus movimientos para entender en qué se le va el dinero. Por eso se hicieron estos ajustes:
-
-- Se creó una **tabla de categorías** (`categories`) y cada movimiento se asocia a una categoría con `categoryId`. Una migración pasó las categorías de texto de los gastos a esa tabla y eliminó la columna vieja `expenses.category`; hoy ese cambio ya está incluido en `schema.sql` (ver [Base de datos](#base-de-datos)).
-- El módulo pasó de "gastos" a **finanzas**: ingresos y gastos en la misma tabla, diferenciados por el signo del valor (positivo = ingreso, negativo = gasto).
-- Cada persona recibe **categorías predeterminadas** por rubro para clasificar sus movimientos (Ingresos, Vivienda y servicios, Alimentación, Transporte, Salud y cuidado personal, Educación, Compras y ocio, Ahorro, Deudas y créditos, Gastos Hormiga y Cuentas por cobrar) y también puede **crear sus propias categorías**, con nombre, ícono y color. Al principio eran Ingresos, Gastos fijos, Gastos variables, Gastos Hormiga y Cuentas por cobrar, pero esa lista mezclaba la naturaleza del gasto (fijo, variable, hormiga) con su uso; lo fijo ahora se maneja con categorías que se repiten (`isRecurring`) y con los pagos recurrentes (ver [Categorías](#categorías)).
-- Los movimientos se pueden **filtrar por categoría** (`GET /api/expenses?categoryId=`), y `GET /api/expenses/summary` entrega el resumen del mes (ingresos, gastos y balance).
-- Se agregaron los **pagos recurrentes**, para cosas que se repiten, como el arriendo.
-
-Como consecuencia, la regla "el valor debe ser mayor que cero" del caso de uso original (CU-07) cambió: ahora el valor **no puede ser 0**, y su signo indica si es ingreso o gasto.
-
-El mismo sistema de categorías se reutiliza en **tareas, hábitos y eventos**, para que la persona organice todo con el mismo criterio.
+- **Tareas y eventos que se repiten.**
+- **Hábitos con días de la semana, metas de cantidad o tiempo, avance diario e historial.**
+- **Inicio personalizable**, con widgets que cada persona organiza y una agenda del día con filtros.
+- **Roles** usuario y soporte, y **recuperación de contraseña**.
+- **App móvil para Android.**
+- **Sugerencia de categoría con Machine Learning.**
 
 ## Seguridad
 
-- Las contraseñas se guardan cifradas con bcrypt, nunca en texto plano.
-- Las consultas SQL usan parámetros (`?`), que evitan la inyección SQL.
-- Los archivos `.env` del backend, del frontend y de la app móvil están en `.gitignore`. En GitHub solo están los `.env.example`.
+- Contraseñas cifradas con bcrypt; nunca se devuelven.
+- Consultas SQL con parámetros, que evitan la inyección SQL.
+- Encabezados de seguridad con helmet y CORS limitado a los orígenes configurados.
+- Inicio de sesión: 5 intentos fallidos cada 15 minutos por IP y correo. Recuperación de contraseña: 5 solicitudes cada 15 minutos por IP. Después la API responde `429`.
+- El token de recuperación nunca viaja en la respuesta, vence a los 15 minutos y se guarda con hash. Mientras no haya envío de correos, con `NODE_ENV=development` solo se muestra en la consola del servidor.
+- Los archivos `.env` no se versionan; en el repositorio solo están los `.env.example`.
 - En la app móvil, el token se guarda cifrado con `expo-secure-store`.
-- La recuperación de contraseña (`/api/auth/forgot-password`) **nunca devuelve el token en la respuesta**. Mientras no haya envío de correos, con `NODE_ENV=development` el token se muestra solo en la consola del servidor para poder probar `/api/auth/reset-password`.
-- Los JWT dejan de servir (401) si el usuario se elimina, se desactiva o cambia su contraseña.
-- `/api/auth/login` admite 5 intentos fallidos cada 15 minutos por IP y correo; después responde 429.
 
-## Estado actual
+## Estado y funcionalidades pendientes
 
-| Estado | Qué |
+| Estado | Funcionalidad |
 |---|---|
-| ✅ | Arquitectura por capas, conexión a MySQL y manejo de errores centralizado |
-| ✅ | Registro de usuarios (solo rol usuario) e inicio de sesión con JWT |
-| ✅ | Roles usuario y soporte; rutas de usuarios protegidas por token, dueño o rol |
-| ✅ | Recuperación de contraseña con token (sin envío de correo) |
-| ✅ | Tareas: CRUD, estados, prioridad, categoría y repetición |
-| ✅ | Hábitos: CRUD y seguimiento por día |
-| ✅ | Eventos: CRUD, completar, cancelar y repetición |
-| ✅ | Finanzas: ingresos y gastos, resumen del mes y pagos recurrentes |
-| ✅ | Categorías por módulo |
-| ✅ | Dashboard con el resumen del día |
-| ✅ | Frontend en React que consume la API (login, dashboard, tareas, hábitos, eventos, finanzas y categorías) |
-| ✅ | Colección de Postman en `docs/postman/` |
-| ✅ | App móvil para Android (inicio de sesión, lista, creación y cambio de estado de tareas) y APK compilado con EAS |
-| ✅ | Script del esquema de la base de datos en el repositorio (`database/schema.sql`) |
-| ✅ | Sugerencia de categoría con Machine Learning en el formulario de movimientos (prueba de concepto) |
-| ❌ | Calendario con detalle del día al hacer clic (en desarrollo) |
-| ❌ | Mensaje motivacional personalizable en el dashboard (en desarrollo) |
-| ❌ | Hábitos con recordatorios repetidos durante el día (por ejemplo, cada 2 o 3 horas) |
-| ❌ | Pruebas automatizadas (`npm test` todavía no tiene pruebas) |
-| ❌ | Pantallas de registro, recuperación de contraseña y administración de usuarios en el frontend |
-| ❌ | Envío de correos y notificaciones (los recordatorios solo se guardan y se muestran dentro de la app) |
-| ❌ | Una categoría desactivada no deja crear otra con el mismo nombre |
-| ❌ | El login todavía no revisa el campo `status`: un usuario desactivado (pero no eliminado) puede iniciar sesión |
+| ✅ | Registro, inicio de sesión y recuperación de contraseña (API y pantallas web) |
+| ✅ | Roles usuario y soporte, con rutas de administración protegidas |
+| ✅ | Tareas, eventos, hábitos, finanzas y categorías: CRUD completo |
+| ✅ | Tareas, eventos y pagos que se repiten |
+| ✅ | Hábitos con días de la semana, metas de cantidad o tiempo, avance diario e historial |
+| ✅ | Inicio con resumen del día y widgets personalizables |
+| ✅ | App móvil para Android y APK compilado con EAS |
+| ✅ | Sugerencia de categoría con Machine Learning (prueba de concepto) |
+| ✅ | Pruebas automatizadas del backend y colección de Postman de toda la API |
+| ⏳ | Rachas, constancia y estadísticas de hábitos en pantalla |
+| ⏳ | Envío del correo de recuperación de contraseña (necesario antes de producción) |
+| ⏳ | Notificaciones, búsqueda global, journal y reportes financieros |
+| ⏳ | Pantalla de administración de usuarios para el rol soporte |
 
-## Verificación de navegación entre módulos
+El detalle de cada pendiente, con su propuesta técnica y prioridad, está en [`docs/pendientes.md`](docs/pendientes.md).
 
-Se definió una prueba de navegación para comprobar el funcionamiento de las vistas de Tareas, Hábitos, Finanzas y Eventos.
+## Autora
 
-**Aspectos por verificar:**
-- Navegación entre los módulos.
-- Ausencia de recargas completas durante los cambios de vista.
-- Funcionamiento de las URL internas, si la aplicación utiliza rutas.
-- Ausencia de errores durante la navegación.
-
-**Estado:** Pruebas pendientes de ejecución y documentación de resultados.
+**Betty Carolina Rojas Vargas**
+Tecnología en Análisis y Desarrollo de Software (ADSO) · SENA · Ficha 3235886
