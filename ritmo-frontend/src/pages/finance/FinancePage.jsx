@@ -55,7 +55,7 @@ function saveHideBalance(hidden) {
  * y Recurrentes (Recurrentes.dc.html) en /expenses/recurrences, con los mismos datos (useFinance)
  * y manejadores. La hoja de confirmar (Confirmar.dc.html) sirve a las dos vistas.
  * El mes elegido, su comparación con el anterior, la semana y "En qué gastas" se calculan con
- * GET /expenses (BACKEND_PENDIENTE #3); el mes actual usa /expenses/summary.
+ * GET /expenses (docs/pendientes.md #3); el mes actual usa /expenses/summary.
  */
 function FinancePage({ view = "summary" }) {
   const { isWeb, notify, comingSoon } = useShell();

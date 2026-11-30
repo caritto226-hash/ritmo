@@ -1,7 +1,7 @@
 import { DESIGN_PREVIEW } from "../../ui/designPreview";
 
 // Datos de ejemplo de Inicio.dc.html y Hoy.dc.html para los componentes que la API todavía no
-// respalda (BACKEND_PENDIENTE #1, #2 y #5). Solo existen con VITE_DESIGN_PREVIEW=true en
+// respalda (docs/pendientes.md #1, #2 y #5). Solo existen con VITE_DESIGN_PREVIEW=true en
 // desarrollo; en producción es null y esos componentes muestran su estado sin datos.
 export const HOME_PREVIEW = DESIGN_PREVIEW
   ? { streakDays: 5, water: { count: 4, goal: 8 } }

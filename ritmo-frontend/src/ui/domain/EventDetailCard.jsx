@@ -9,7 +9,7 @@ import styles from "./EventDetailCard.module.css";
 /**
  * Detalle del evento elegido en la tarjeta negra (EventosWeb.dc.html).
  * category: { label, color } (el color guardado; si es oscuro, la etiqueta va en blanco).
- * reminder: texto del recordatorio o null si no existe en la API (BACKEND_PENDIENTE #9): se
+ * reminder: texto del recordatorio o null si no existe en la API (docs/pendientes.md #9): se
  * muestra "—" con "Próximamente". done cambia el botón entre "Marcar realizado" (lima) y
  * "Volver a programado" (blanco). Sin evento (empty) la tarjeta conserva su forma.
  * Cancelar (onCancel) es un tercer botón circular igual al lápiz y pide confirmación dentro de la

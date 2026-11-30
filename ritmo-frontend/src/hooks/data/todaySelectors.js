@@ -44,7 +44,7 @@ export function selectDayEvents(events, dateKey) {
 
 /**
  * "Tu ritmo de hoy": (tareas hechas + hábitos cumplidos + eventos realizados) / total del día.
- * /dashboard.todayRitmo no cuenta eventos, por eso se calcula aquí (BACKEND_PENDIENTE #4).
+ * /dashboard.todayRitmo no cuenta eventos, por eso se calcula aquí (docs/pendientes.md #4).
  */
 export function selectRitmo({ tasks, habits, events }, todayKey) {
   const dayTasks = selectDayTasks(tasks, todayKey);

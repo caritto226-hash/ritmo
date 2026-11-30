@@ -21,7 +21,7 @@ export const EVENT_STATUS_LABELS = {
   cancelado: "Cancelado",
 };
 
-// Eventos no tiene categorías por defecto (BACKEND_PENDIENTE #14): sin categoría se usa un
+// Eventos no tiene categorías por defecto (docs/pendientes.md #14): sin categoría se usa un
 // pastel de la paleta del selector.
 export function getEventColor(event) {
   return event.category?.color || DEFAULT_CATEGORY_COLOR;
