@@ -1,4 +1,4 @@
--- Consultas de verificación de 2026-11-08-habits-v2.sql (solo lectura).
+-- Consultas de verificación de 2026-11-08_habits-v2.sql (solo lectura).
 -- Correr la parte ANTES, guardar los resultados, migrar y correr la parte DESPUÉS.
 
 -- =====================================================================

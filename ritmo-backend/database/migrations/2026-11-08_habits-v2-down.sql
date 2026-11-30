@@ -1,4 +1,4 @@
--- Reversa de 2026-11-08-habits-v2.sql. Solo si hay que volver a la versión anterior.
+-- Reversa de 2026-11-08_habits-v2.sql. Solo si hay que volver a la versión anterior.
 --
 -- Se pierde: el avance parcial (días sin llegar a la meta se borran, porque antes una fila
 -- significaba "cumplido"), el tipo de meta, la unidad, los días de la semana y la fecha de inicio.

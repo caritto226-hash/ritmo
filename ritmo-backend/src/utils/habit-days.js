@@ -28,7 +28,7 @@ function frequencyLabel(mask) {
 	return maskToDays(mask).map((day) => DAY_LETTERS[day - 1]).join(', ');
 }
 
-// Misma lectura que la migración 2026-11-08-habits-v2.sql: "Diario" o vacío, "Lunes a viernes" y
+// Misma lectura que la migración 2026-11-08_habits-v2.sql: "Diario" o vacío, "Lunes a viernes" y
 // "Fines de semana", sin importar mayúsculas, tildes ni espacios repetidos. Cualquier otro texto
 // pasa a todos los días.
 function parseLegacyFrequency(text) {
