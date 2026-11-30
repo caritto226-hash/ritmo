@@ -2,9 +2,10 @@
 -- Base de datos: ritmo_organizadorpersonal (MySQL 8).
 --
 -- Antes de ejecutarla: hacer el respaldo con mysqldump y correr la parte "ANTES" de
--- 2026-11-08-habits-v2-verify.sql. Se ejecuta una sola vez: MySQL 8 no admite
+-- 2026-11-08_habits-v2-verify.sql. Se ejecuta una sola vez: MySQL 8 no admite
 -- ADD COLUMN IF NOT EXISTS. Las sentencias ALTER confirman por sí solas (no hay transacción
--- que deshacer); para volver atrás está 2026-11-08-habits-v2-down.sql.
+-- que deshacer); para volver atrás está 2026-11-08_habits-v2-down.sql.
+-- Migración histórica: schema.sql ya incluye estos cambios; solo se aplica a una base anterior.
 
 -- Workbench y phpMyAdmin pueden tener activo el modo de actualizaciones seguras.
 SET @OLD_SQL_SAFE_UPDATES = @@SQL_SAFE_UPDATES;

@@ -1,11 +1,11 @@
--- phpMyAdmin SQL Dump
--- version 5.2.1
--- https://www.phpmyadmin.net/
+-- Ritmo · Estructura de la base de datos (solo estructura, sin datos).
 --
--- Servidor: 127.0.0.1
--- Tiempo de generación: 28-10-2026 a las 10:20:24
--- Versión del servidor: 8.0.46
--- Versión de PHP: 8.2.12
+-- Orden de instalación en una base vacía:
+--   1. schema.sql  (este archivo: tablas, índices y llaves foráneas)
+--   2. seed.sql    (datos iniciales: los roles)
+-- Los cambios posteriores van en migrations/ (ver migrations/README.md).
+--
+-- Verificado el 29-11-2026 contra la exportación de la base real (MySQL 8.0.46): misma estructura.
 
 SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
 START TRANSACTION;
@@ -221,15 +221,9 @@ CREATE TABLE IF NOT EXISTS `roles` (
   `id` int NOT NULL AUTO_INCREMENT,
   `name` varchar(50) NOT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb3;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3;
 
---
--- Volcado de datos para la tabla `roles`
---
-
-INSERT INTO `roles` (`id`, `name`) VALUES
-(1, 'usuario'),
-(2, 'soporte');
+-- Los roles iniciales están en seed.sql.
 
 -- --------------------------------------------------------
 
