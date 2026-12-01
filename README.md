@@ -420,6 +420,15 @@ npx expo start --android
 
 Si se cambia el `.env`, hay que reiniciar Expo con `npx expo start --android --clear`, porque las variables se leen al arrancar.
 
+> **Nota de desarrollo · Android 17 (API 37).** Android 17 exige el permiso **red local** (`ACCESS_LOCAL_NETWORK`) para que una app se conecte a direcciones de la red local, como `10.0.2.2` (el computador visto desde el emulador) o la IP del computador en el WiFi. Sin ese permiso, las peticiones a la API local se quedan esperando y la app muestra un error de conexión, aunque la API funcione y el navegador del emulador sí llegue a ella. Para probar en un emulador con Android 17 contra la API local, hay que otorgar el permiso a la app que se esté usando, desde **Ajustes → Apps → (la app) → Permisos → Red local**, o con `adb`:
+>
+> ```bash
+> adb shell pm grant host.exp.exponent android.permission.ACCESS_LOCAL_NETWORK   # Expo Go
+> adb shell pm grant com.rojasdev.ritmo android.permission.ACCESS_LOCAL_NETWORK  # APK de desarrollo de Ritmo
+> ```
+>
+> El permiso se pierde al reinstalar la app o crear otro emulador. Solo hace falta en desarrollo: con la API publicada en internet (HTTPS), la app no usa la red local.
+
 **Generar el APK** con EAS Build (requiere una cuenta gratuita en [expo.dev](https://expo.dev)):
 
 ```bash

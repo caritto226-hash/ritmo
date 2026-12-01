@@ -45,6 +45,7 @@ Estados: **Pendiente** · **Parcial** (una parte funciona) · **Resuelto**.
 | 25 | Eventos | Cancelar o eliminar un evento repetido: "solo este" o "de aquí en adelante" | Parámetro `scope` en `PATCH /events/:id/status` y `DELETE /events/:id`, como ya existe en los pagos recurrentes. Hoy cancelar corta la serie, porque la siguiente repetición solo se crea al completar la actual | Media | Pendiente |
 | 26 | Eventos | Formato de fecha distinto al de tareas y movimientos | Ver sección 5 | Baja | Pendiente |
 | 27 | Autenticación | Recuperación de contraseña sin envío de correo | Ver sección 5 | Alta antes de producción | Pendiente |
+| 28 | App móvil (AA6) | CORS de la API implantada para la app Capacitor | Agregar el origen `https://localhost` a `CORS_ORIGIN` del ambiente de implantación. Ver sección 5 | Alta antes de publicar la app | Pendiente |
 
 ## 2. Botones "Próximamente" de la interfaz
 
@@ -126,3 +127,9 @@ La API devuelve la fecha de los eventos con hora y la de las tareas y los movimi
 - **Qué pasa:** `POST /api/auth/forgot-password` crea el token de recuperación, pero no lo envía a ninguna parte. Solo se imprime en la consola del servidor cuando `NODE_ENV=development` (`src/modules/auth/auth.service.js`). En producción el token no llega al usuario, así que la recuperación de contraseña no funciona.
 - **Lo que ya está bien:** el token no viaja en la respuesta HTTP, vence a los 15 minutos, se guarda con hash, invalida los anteriores y la respuesta es la misma exista o no el correo. Las rutas tienen límite de 5 solicitudes cada 15 minutos por IP.
 - **Propuesta:** enviar un correo con el enlace de restablecimiento (por ejemplo, `https://<dominio>/reset-password?token=...`) con un servicio SMTP o una API de correo transaccional. Las credenciales del servicio van en variables de entorno, nunca en el código. Hasta que exista, conviene ocultar el enlace "Olvidé mi contraseña" en producción o indicar que se pida el cambio a soporte.
+
+### #28 · CORS de la API implantada para la app móvil (AA6)
+
+- **Qué pasa:** la app móvil de Android (Capacitor, `com.rojasdev.ritmo`) es la misma app web dentro de una APK. El WebView la sirve desde el origen `https://localhost`, y la API solo acepta los orígenes de `CORS_ORIGIN` (por defecto `http://localhost:5173`). Si ese origen no está permitido, la app no puede llamar a la API.
+- **Qué hacer en la implantación (AA6):** en las variables de entorno del ambiente de implantación, `CORS_ORIGIN` debe incluir, separados por comas, el dominio público del frontend web y `https://localhost` para la app móvil. Es solo configuración: no cambia el código de la API.
+- **En desarrollo** pasa lo mismo con la API local: hay que agregar `https://localhost` al `CORS_ORIGIN` del `.env` del backend para probar la APK de debug.
