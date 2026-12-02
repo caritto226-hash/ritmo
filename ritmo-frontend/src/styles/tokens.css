@@ -104,8 +104,14 @@
   --danger: #7c66b7;
   --danger-strong: #7c66b7;
   --danger-border: #7c66b7;
-  --danger-bg: #020202;
+  /* Fondo de lo vencido (píldora de tarea vencida): lavanda claro del tema, con el morado. */
+  --danger-bg: color-mix(in srgb, var(--accent) 12%, var(--surface));
   --danger-chip: #FBE3E4;
+  /* Avisos de error: naranjas del logo de Ritmo (Ritmo-logo.png). Texto 5,3:1 sobre el fondo. */
+  --brand-orange: #D06040;
+  --alert-bg: #FDEEE4;
+  --alert-border: var(--brand-orange);
+  --alert-text: #A8432A;
   --warning: #D9A21B;
   --notify: #E5484D;
 
@@ -292,6 +298,10 @@
   --danger-border: rgba(224, 105, 126, 0.4);
   --danger-bg: #2A1A1C;
   --danger-chip: #3A1F22;
+  /* Avisos de error en oscuro: coral claro del logo sobre fondo tostado (9,2:1). */
+  --alert-bg: #2B1D17;
+  --alert-border: rgba(208, 96, 64, 0.55);
+  --alert-text: #F4B49A;
 
   --ritmo-gradient: linear-gradient(165deg, #1C1E24 0%, #191B21 55%, #161920 100%);
   --dark-card: #1F2024;
