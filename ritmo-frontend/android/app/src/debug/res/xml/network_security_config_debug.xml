@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Solo debug: permite HTTP sin cifrar para probar contra la API local (10.0.2.2 desde el emulador
+  o la IP del computador desde un celular en el mismo WiFi). La APK de release no incluye este
+  archivo y usa la configuración por defecto de Android, que prohíbe HTTP sin cifrar.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

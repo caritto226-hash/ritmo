@@ -1,0 +1,42 @@
+/* Widget "Semana": una fila de píldoras, sin tarjeta (separación de 10 px como la barra del Inicio). */
+.week {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+/* Los días ocupan el espacio libre; si no caben, se desplazan de lado con encaje por día. */
+.days {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  /* Deja ver el anillo de foco y el área táctil de 44 px sin recortarlos. */
+  padding: 4px 2px;
+  margin: -4px -2px;
+}
+
+.days::-webkit-scrollbar { display: none; }
+
+.day {
+  flex: 1 0 auto;
+  scroll-snap-align: center;
+  gap: 6px;
+}
+
+/* El área táctil ya es la píldora (44–46 px): sin el ::after que se saldría del desplazamiento. */
+.day::after { content: none; }
+
+.dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 3px;
+  background: transparent;
+}
+
+.dotOn { background: currentColor; }

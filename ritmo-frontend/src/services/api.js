@@ -1,4 +1,5 @@
 import axios from "axios";
+import { themeCategoryColors } from "../utils/categoryTheme";
 
 export const TOKEN_KEY = "ritmoToken";
 export const USER_EMAIL_KEY = "ritmoUserEmail";
@@ -23,10 +24,11 @@ api.interceptors.request.use(
   (error) => Promise.reject(error),
 );
 
-// Un 401 fuera de /auth significa que la sesión venció o fue revocada:
-// se borra el token y se vuelve al login en lugar de mostrar pantallas vacías.
+// Las categorías por defecto llegan con los colores antiguos del backend: se muestran con los del
+// tema (utils/categoryTheme.js). Un 401 fuera de /auth significa que la sesión venció o fue
+// revocada: se borra el token y se vuelve al login en lugar de mostrar pantallas vacías.
 api.interceptors.response.use(
-  (response) => response,
+  (response) => ({ ...response, data: themeCategoryColors(response.data) }),
   (error) => {
     const isAuthRequest = error.config?.url?.startsWith("/auth/");
 
