@@ -7,11 +7,13 @@ import WidgetGrid, { AddWidgetButton, EditBanner } from "../../ui/widgets/Widget
 import { selectAgendaItems } from "../../hooks/data/todaySelectors";
 import { addDays, formatAgendaDay, formatClockWithPeriod, formatDayPill, parseDateKey } from "../../utils/dates";
 import { WEB_WIDGETS } from "./homeWidgets";
-import { HOME_PREVIEW } from "./homePreview";
+import { isHabitDone } from "../../hooks/data/todaySelectors";
 import useQuote from "./useQuote";
+import HomeWeekWidget from "./HomeWeekWidget";
 import {
   AgendaWidget,
   CalendarWidget,
+  EventsWidget,
   FinanceWidget,
   HabitsWidget,
   PagosWidget,
@@ -21,7 +23,12 @@ import {
 } from "./HomeWebWidgets";
 import styles from "./HomeWeb.module.css";
 
-// Inicio web (Inicio.dc.html). La Agenda y el Calendario comparten el día elegido.
+const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
+
+/**
+ * Inicio web (Inicio.dc.html). Semana, la Agenda y el Calendario comparten el día elegido
+ * (selectedKey, en HomePage), que también cambia lo que muestran Tareas y Eventos.
+ */
 function HomeWeb({
   model,
   data,
@@ -31,21 +38,26 @@ function HomeWeb({
   error,
   editing,
   onToggleEditing,
+  selectedKey,
+  onSelectDay,
   onToggleTask,
+  onToggleEvent,
   onToggleHabit,
+  onIncrementHabit,
+  onAdjustHabit,
+  onOpenStreak,
   isPending,
   onSettle,
   comingSoon,
   layout,
 }) {
-  const { todayKey } = model;
-  const [selectedKey, setSelectedKey] = usePageState("web.selectedKey", todayKey);
+  const { todayKey, summaries } = model;
   const [viewMonth, setViewMonth] = usePageState("web.viewMonth", () => parseDateKey(todayKey));
   const [filter, setFilter] = usePageState("web.filter", "all");
   const { quote, next: nextQuote } = useQuote();
 
   function selectDay(dateKey) {
-    setSelectedKey(dateKey);
+    onSelectDay(dateKey);
     setViewMonth(parseDateKey(dateKey));
   }
 
@@ -74,20 +86,28 @@ function HomeWeb({
     }));
 
   const pendingOut = model.reminders.out.length;
+  // Cifra junto al título: cuántos pendientes tiene lo que el widget muestra.
+  const pendingMeta = (summary, one, many) => (summary.mode === "empty" ? "" : plural(summary.items.length, one, many));
   const metaFor = {
     pagos: `${pendingOut} por pagar`,
-    tareas: `${model.ritmo.tasks.done}/${model.ritmo.tasks.total}`,
+    tareas: pendingMeta(summaries.tasks, "pendiente", "pendientes"),
+    eventos: pendingMeta(summaries.events, "pendiente", "pendientes"),
     habitos: `${model.ritmo.habits.done}/${model.ritmo.habits.total} hoy`,
+    fin: pendingMeta(summaries.payments, "por confirmar", "por confirmar"),
   };
 
   const contentFor = {
+    semana: () => (
+      <HomeWeekWidget selectedKey={selectedKey} todayKey={todayKey} markedDates={model.markedDates} onSelect={selectDay} />
+    ),
+    eventos: () => <EventsWidget summary={summaries.events} todayKey={todayKey} onToggle={onToggleEvent} isPending={isPending} />,
     ritmo: () => (
       <RitmoWidget
         ritmo={model.ritmo}
         quote={quote}
         onNextQuote={nextQuote}
         onEditQuotes={() => comingSoon("Editar tus frases")}
-        streakDays={HOME_PREVIEW?.streakDays}
+        streakDays={model.streak?.current}
       />
     ),
     agenda: () => (
@@ -114,11 +134,21 @@ function HomeWeb({
         onNext={() => shiftMonth(1)}
       />
     ),
-    tareas: () => <TasksWidget tasks={model.tasks} overdue={model.overdueTasks} todayKey={todayKey} onToggle={onToggleTask} isPending={isPending} />,
+    tareas: () => <TasksWidget summary={summaries.tasks} todayKey={todayKey} onToggle={onToggleTask} isPending={isPending} />,
     habitos: () => (
-      <HabitsWidget habits={model.habits} summary={model.ritmo.habits} onToggle={onToggleHabit} isPending={isPending} preview={HOME_PREVIEW} />
+      <HabitsWidget
+        pending={summaries.habits}
+        ritmo={model.ritmo.habits}
+        todayKey={todayKey}
+        onToggle={onToggleHabit}
+        isPending={isPending}
+        streak={model.streak}
+        counterHabit={model.counterHabit}
+        onOpenStreak={onOpenStreak}
+        onCounter={(habit) => (isHabitDone(habit) ? onAdjustHabit(habit) : onIncrementHabit(habit))}
+      />
     ),
-    fin: () => <FinanceWidget finance={model.finance} />,
+    fin: () => <FinanceWidget summary={summaries.payments} finance={model.finance} todayKey={todayKey} onSettle={onSettle} />,
     gastos: () => <WeekExpensesWidget week={model.week} />,
   };
 
@@ -129,6 +159,7 @@ function HomeWeb({
       span,
       title: meta.title,
       tall: meta.tall,
+      bare: meta.bare,
       canResize: meta.sizes.length > 1,
       meta: metaFor[id],
       href: meta.href,

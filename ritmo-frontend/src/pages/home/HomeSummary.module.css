@@ -1,0 +1,77 @@
+/* Estado del resumen: tamaños y colores de las metas del Inicio (12–13 px, --text-2). */
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.note {
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.more {
+  min-height: var(--touch-min);
+  display: flex;
+  align-items: center;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.more:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+/* Líneas de texto del mosaico móvil: 12 px, --text-2, como la meta de los mosaicos. */
+.lines {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.lineNote,
+.line {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lineLabel {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.lineList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* Vencido: morado del tema (--text-late), 600. En el Inicio reemplaza al rojo de DESIGN_SPEC
+   (decisión de la usuaria). */
+.lineLate { color: var(--text-late); font-weight: 600; }
+
+/* Misma lista que "Pagos y cobros" de Hoy móvil. */
+.payments {
+  display: flex;
+  flex-direction: column;
+}

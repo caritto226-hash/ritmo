@@ -11,7 +11,10 @@ import BubbleStats from "../../ui/charts/BubbleStats";
 import HorizontalTimeline from "../../ui/charts/HorizontalTimeline";
 import LollipopTimeline from "../../ui/charts/LollipopTimeline";
 import MonthMini from "../../ui/charts/MonthMini";
+import WeekStrip from "../../ui/charts/WeekStrip";
 import MoneyCard from "../../ui/domain/MoneyCard";
+import CheckRow from "../../ui/domain/CheckRow";
+import { selectWeekDays } from "../../hooks/data/taskSelectors";
 import ConfirmPaymentSheet from "../../ui/domain/ConfirmPaymentSheet";
 import MobileDrawer from "../../ui/shell/MobileDrawer";
 import WidgetGrid, { EditBanner } from "../../ui/widgets/WidgetGrid";
@@ -71,6 +74,27 @@ function HomeComponentsDemo({ theme, onToggleTheme }) {
         </Card>
         <Card radius="bento" padding="sm" style={{ width: 170, height: 200 }}>
           <HourBars />
+        </Card>
+      </div>
+
+      <h3 className={styles.h3}>CheckRow · WeekStrip compacta (resúmenes y widget Semana)</h3>
+      <div className={styles.grid}>
+        <Card>
+          <CheckRow title="Pagar la tarjeta" meta="Venció ayer · Alta · Finanzas" metaLate onToggle={() => {}} toggleLabel="Completar: Pagar la tarjeta" />
+          <CheckRow title="Rediseño Finanzas" meta="9:00 a. m. · Trabajo" onToggle={() => {}} toggleLabel="Completar: Rediseño Finanzas" />
+          <CheckRow title="Lavar ropa" meta="Sin hora" done onToggle={() => {}} toggleLabel="Marcar pendiente: Lavar ropa" />
+          <CheckRow title="Leer 20 minutos" meta="Diario · solo lectura (mañana)" />
+        </Card>
+        <Card>
+          <WeekStrip
+            compact
+            days={selectWeekDays(selected)}
+            selectedKey={selected}
+            todayKey={today}
+            markedDates={new Set([today, addDays(today, 1)])}
+            markedLabel="con actividades"
+            onSelect={setSelected}
+          />
         </Card>
       </div>
 
@@ -167,6 +191,7 @@ function HomeComponentsDemo({ theme, onToggleTheme }) {
         <MobileWidgetGrid
           editing={editing}
           onMove={() => {}}
+          onMoveTo={() => {}}
           onRemove={() => {}}
           widgets={[
             { id: "a", title: "Tu ritmo de hoy", size: "full", tone: "ritmo", content: demoWidget("full") },

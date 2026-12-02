@@ -1,0 +1,94 @@
+// Resúmenes de los widgets del Inicio (web) y Hoy (móvil): lo pendiente de un día, lo más urgente
+// primero y, si hoy ya no queda nada, lo de mañana. Todo en el cliente con los datos de useToday.
+import { addDays, toDateKey } from "../../utils/dates";
+import { getTaskTimeRange, isEventDone, isHabitDone, isTaskDone, selectDayEvents, selectDayTasks } from "./todaySelectors";
+import { isTaskOverdue } from "./taskSelectors";
+import { appliesOnDate, appliesToday, selectDayWords } from "./habitSelectors";
+
+// Cuántos elementos muestra cada widget (los demás se ven en su módulo).
+export const SUMMARY_LIMIT = 3;
+
+const PRIORITY_RANK = { alta: 0, media: 1, baja: 2 };
+const startOf = (range) => range?.start ?? Infinity;
+
+// Tareas: primero las vencidas (de la más antigua), luego por prioridad (alta → baja) y por hora;
+// las que no tienen hora van al final de su prioridad.
+function compareTasks(a, b) {
+  const byDate = (toDateKey(a.dueDate) || "").localeCompare(toDateKey(b.dueDate) || "");
+  if (byDate !== 0) return byDate;
+  const byPriority = (PRIORITY_RANK[a.priority?.toLowerCase()] ?? 1) - (PRIORITY_RANK[b.priority?.toLowerCase()] ?? 1);
+  if (byPriority !== 0) return byPriority;
+  return startOf(getTaskTimeRange(a)) - startOf(getTaskTimeRange(b));
+}
+
+// Pendientes de un día; si es hoy, también las vencidas de días anteriores.
+export function selectPendingTasks(tasks, dateKey, todayKey) {
+  const day = selectDayTasks(tasks, dateKey).filter((task) => !isTaskDone(task));
+  const overdue = dateKey === todayKey ? tasks.filter((task) => isTaskOverdue(task, todayKey)) : [];
+  return [...overdue, ...day].sort(compareTasks);
+}
+
+// Eventos del día sin realizar (los cancelados no cuentan), por hora; los de todo el día primero.
+export function selectPendingEvents(events, dateKey) {
+  return selectDayEvents(events, dateKey).filter((event) => !isEventDone(event));
+}
+
+// Hábitos: los de hoy sin cumplir. Para mañana, los que tocan ese día (todavía sin avance).
+export function selectPendingHabits(habits, dateKey, todayKey) {
+  if (dateKey === todayKey) return habits.filter((habit) => appliesToday(habit) && !isHabitDone(habit));
+  return habits.filter((habit) => appliesOnDate(habit, dateKey));
+}
+
+// Pagos y cobros por confirmar: hoy incluye los vencidos; otro día, solo los de esa fecha.
+export function selectDuePayments(reminders, dateKey, todayKey) {
+  return reminders
+    .filter((reminder) => {
+      const key = toDateKey(reminder.scheduledDate);
+      return key !== null && (dateKey === todayKey ? key <= todayKey : key === dateKey);
+    })
+    .sort((a, b) => a.scheduledDate.localeCompare(b.scheduledDate));
+}
+
+/**
+ * Resumen de un widget. getPending(dateKey) devuelve los pendientes de ese día, ya ordenados.
+ * mode: "day" (hay pendientes el día mostrado), "tomorrow" (hoy no queda nada y se muestra
+ * mañana) o "empty" (nada pendiente: hoy ni mañana, o el día elegido).
+ * top: los primeros SUMMARY_LIMIT; more: cuántos quedan fuera.
+ */
+export function summarizeDay(getPending, dateKey, todayKey) {
+  let shownKey = dateKey;
+  let items = getPending(dateKey);
+  let mode = items.length > 0 ? "day" : "empty";
+
+  if (items.length === 0 && dateKey === todayKey) {
+    const tomorrow = addDays(todayKey, 1);
+    const next = getPending(tomorrow);
+    if (next.length > 0) {
+      shownKey = tomorrow;
+      items = next;
+      mode = "tomorrow";
+    }
+  }
+
+  return {
+    mode,
+    dateKey: shownKey,
+    isToday: shownKey === todayKey,
+    items,
+    top: items.slice(0, SUMMARY_LIMIT),
+    more: Math.max(0, items.length - SUMMARY_LIMIT),
+  };
+}
+
+/**
+ * Textos del resumen: label es el día que se muestra ("Hoy", "Mañana", "Martes 2") y note la frase
+ * de estado cuando no hay pendientes del día ("Hoy está todo listo", "Nada pendiente hoy ni mañana").
+ */
+export function describeSummary(summary, todayKey) {
+  if (summary.mode === "tomorrow") return { label: "Mañana", note: "Hoy está todo listo" };
+  const words = selectDayWords(summary.dateKey, todayKey);
+  if (summary.mode === "empty") {
+    return { label: words.title, note: summary.isToday ? "Nada pendiente hoy ni mañana" : `Nada pendiente ${words.label}` };
+  }
+  return { label: words.title, note: null };
+}

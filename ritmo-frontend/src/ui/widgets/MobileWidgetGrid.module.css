@@ -1,14 +1,17 @@
 /* Bento de Hoy móvil (Hoy.dc.html) */
+/* El alto mínimo (150 px; dos filas en tall) va en cada widget y no en la fila, para que el
+   tamaño bare (como "Semana") mida solo su contenido. */
 .grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-auto-rows: minmax(150px, auto);
+  grid-auto-rows: auto;
   grid-auto-flow: row dense;
   gap: var(--gap-bento);
 }
 
 .widget {
   position: relative;
+  min-height: 150px;
   overflow: hidden;
   min-width: 0;
   box-sizing: border-box;
@@ -23,11 +26,54 @@
 
 .full { grid-column: span 2; grid-row: span 1; }
 .half { grid-column: span 1; grid-row: span 1; }
-.tall { grid-column: span 1; grid-row: span 2; }
+.tall { grid-column: span 1; grid-row: span 2; min-height: calc(300px + var(--gap-bento)); }
+/* Sin tarjeta (bare, como "Semana"): solo su contenido, a todo el ancho. En Personalizar vuelve la
+   tarjeta con espacio abajo para las flechas y la X. */
+.bare {
+  grid-column: span 2;
+  grid-row: span 1;
+  min-height: 0;
+  padding: 0;
+  overflow: visible;
+  border-radius: 0;
+  background: transparent;
+}
+
+.bare.editing {
+  padding: 12px 12px 64px;
+  border-radius: var(--radius-card-bento);
+  background: var(--surface);
+}
 
 .ritmo { background: var(--ritmo-gradient); }
 
-.editing { box-shadow: 0 0 0 2px var(--text); }
+/* Sin selección de texto ni menú al mantener presionado (arrastre táctil). */
+.editing {
+  box-shadow: 0 0 0 2px var(--text);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* Mismo aspecto que el widget que se arrastra en la web. */
+.dragging { opacity: 0.5; }
+
+/* Toque en todo el mosaico: abre su hoja. Invisible; el ↗ va después y queda encima. */
+.activate {
+  position: absolute;
+  inset: 0;
+  border: none;
+  border-radius: inherit;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.activate:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: -2px;
+}
 
 .open {
   position: absolute;

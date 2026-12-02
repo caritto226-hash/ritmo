@@ -82,6 +82,18 @@ export function selectHabitProgress(habit) {
   };
 }
 
+/**
+ * Hábito de conteo para la burbuja "agua" del Inicio (Inicio.dc.html la pensó para los vasos de
+ * agua): entre los de cantidad que tocan hoy, primero el de agua (unidad "vasos" o nombre con
+ * "agua"), luego el que siga sin cumplir. null si no hay ninguno.
+ */
+export function selectCounterHabit(habits) {
+  const counters = habits.filter((habit) => getGoalType(habit) === "count" && appliesToday(habit));
+  const isWater = (habit) => habit.unit === "vasos" || /agua/i.test(habit.name);
+  const rank = (habit) => (isWater(habit) ? 0 : 2) + (isHabitDone(habit) ? 1 : 0);
+  return [...counters].sort((a, b) => rank(a) - rank(b))[0] || null;
+}
+
 // "8 vasos", "8" o "30 min".
 export function formatGoal(habit) {
   const type = getGoalType(habit);

@@ -40,4 +40,12 @@ async function getProgress(from, to) {
   return response.data.data;
 }
 
-export default { getAll, create, update, changeStatus, updateProgress, getProgress, remove };
+// Rachas (GET /habits/stats): { streak: { current, best }, habits: [{ habitId, streak: { current, best } }] }.
+// La global cuenta los días en que se cumplieron todos los hábitos que aplicaban; hoy sin cumplir
+// no la corta (el día no ha terminado).
+async function getStats() {
+  const response = await api.get("/habits/stats");
+  return response.data.data;
+}
+
+export default { getAll, create, update, changeStatus, updateProgress, getProgress, getStats, remove };
