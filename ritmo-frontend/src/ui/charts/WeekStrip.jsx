@@ -7,10 +7,12 @@ const LETTERS = ["D", "L", "M", "M", "J", "V", "S"];
 /**
  * Tira de 7 días (Tareas móvil). days: claves "YYYY-MM-DD" de domingo a sábado.
  * El día elegido va en negro, hoy en lima y un punto marca los días con actividad (markedDates: Set).
+ * compact: círculos de 36 px para el widget "Semana" del Inicio; cada día sigue midiendo más de
+ * 44 px de alto como área táctil.
  */
-function WeekStrip({ days, selectedKey, todayKey, markedDates, onSelect, markedLabel = "con tareas" }) {
+function WeekStrip({ days, selectedKey, todayKey, markedDates, onSelect, markedLabel = "con tareas", compact = false }) {
   return (
-    <div className={styles.strip}>
+    <div className={cx(styles.strip, compact && styles.compact)}>
       {days.map((key) => {
         const selected = key === selectedKey;
         const marked = markedDates.has(key);

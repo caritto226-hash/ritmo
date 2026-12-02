@@ -94,6 +94,7 @@ ritmo/
 - **MySQL 8.0 o superior** (recomendado 8.4 LTS).
 - Opcional: phpMyAdmin, MySQL Workbench u otro cliente para administrar la base de datos.
 - Para la app móvil: Android Studio con un emulador, o un celular Android.
+- JDK 21 para compilar la app Android.
 
 ## Instalación
 

@@ -1,8 +1,10 @@
 /* Rejilla y modo Personalizar del Inicio web (Inicio.dc.html) */
+/* El alto mínimo (320 px, dos filas en los altos) va en cada widget y no en la fila, para que un
+   widget delgado (slim, como "Semana") mida solo su contenido. */
 .grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  grid-auto-rows: minmax(320px, auto);
+  grid-auto-rows: auto;
   grid-auto-flow: row dense;
   gap: var(--gap-cards);
 }
@@ -10,6 +12,7 @@
 .widget {
   position: relative;
   min-width: 0;
+  min-height: 320px;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
@@ -30,9 +33,31 @@
 .span2 { grid-column: span 2; }
 .span3 { grid-column: span 3; }
 .span4 { grid-column: span 4; }
-.rows2 { grid-row: span 2; }
+.rows2 { grid-row: span 2; min-height: calc(640px + var(--gap-cards)); }
+/* Sin tarjeta (bare, como "Semana"): solo su contenido. En Personalizar vuelve la tarjeta para
+   que se vean sus controles. */
+.bare {
+  min-height: 0;
+  padding: 0;
+  overflow: visible;
+  border-radius: 0;
+  background: transparent;
+}
 
-.editing { box-shadow: var(--ring-edit); cursor: grab; }
+.bare.editing {
+  padding: var(--pad-widget);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+/* Sin selección de texto ni menú al mantener presionado (arrastre táctil). */
+.editing {
+  box-shadow: var(--ring-edit);
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
 
 /* En una columna los controles de edición no caben junto al título: bajan a otra línea. */
 .editing .header { flex-wrap: wrap; }

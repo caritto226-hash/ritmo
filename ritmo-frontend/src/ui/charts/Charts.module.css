@@ -180,6 +180,23 @@
   white-space: nowrap;
 }
 
+/* Satélite tocable: mismo aspecto, sin estilos de botón del navegador. */
+.bubbleButton {
+  padding: 0;
+  font-family: inherit;
+  cursor: pointer;
+  transition: transform var(--motion-fast);
+}
+
+.bubbleButton:hover:not(:disabled) { transform: scale(1.05); }
+.bubbleButton:active:not(:disabled) { transform: scale(0.97); }
+.bubbleButton:disabled { cursor: progress; }
+
+.bubbleButton:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
 .bubbleGlassValue { line-height: 1; }
 .bubbleGlassCaption { font-weight: 600; }
 

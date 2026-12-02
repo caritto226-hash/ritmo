@@ -46,8 +46,13 @@
   /* ── Acentos y pasteles ── */
   --accent: #a99ec7;
   --on-accent: #121212;
-  --accent-strong: #5b4af0;
-  --glow-accent: 0 0 16px #ca7054;
+  --accent-strong: #7c66b7;
+  /* Texto de "vencido" en los resúmenes del Inicio: el morado del tema (5,7:1 sobre blanco). */
+  --text-late: var(--accent-strong);
+  /* Tarjeta de pago o cobro vencido: lavanda del tema al 22 % (#a99ec738) con borde blanco. */
+  --late-card-bg: color-mix(in srgb, var(--accent) 22%, transparent);
+  --late-card-border: var(--surface);
+  --glow-accent: 0 0 16px #7c66b7;
   --mint: #B9DECD;
   --mint-soft: #DDEFE6;
   --teal: #8ED0CD;
@@ -96,10 +101,10 @@
   --income: #2E7D4F;
   --income-on-dark: #9EE6B8;
   --expense-on-dark: #F5B5A3;
-  --danger: #B42F36;
-  --danger-strong: #C2353C;
-  --danger-border: rgba(194, 53, 60, 0.35);
-  --danger-bg: #FFF7F6;
+  --danger: #7c66b7;
+  --danger-strong: #7c66b7;
+  --danger-border: #7c66b7;
+  --danger-bg: #020202;
   --danger-chip: #FBE3E4;
   --warning: #D9A21B;
   --notify: #E5484D;
@@ -239,6 +244,9 @@
   --surface-soft: #222327;
   --surface-subtle: #1F2023;
   --surface-row: #1F2023;
+
+  /* Morado claro: 7,2:1 sobre --surface (el #5b4af0 de modo claro no llega a 4,5:1 aquí). */
+  --text-late: #A99BFF;
 
   --line: #2A2B30;
   --line-ring: #2E2F34;

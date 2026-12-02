@@ -3,7 +3,7 @@ import tasksService from "../../services/tasks.service";
 import eventsService from "../../services/events.service";
 import habitsService from "../../services/habits.service";
 import expensesService from "../../services/expenses.service";
-import { isHabitDone, isTaskDone } from "./todaySelectors";
+import { isEventDone, isHabitDone, isTaskDone } from "./todaySelectors";
 import { usePageState } from "../../ui/shell/ShellContext";
 
 // Fuentes del Inicio. Ningún GET acepta filtro de fechas: el día, la semana y el mes
@@ -12,6 +12,7 @@ const SOURCES = {
   tasks: { load: tasksService.getAll, label: "tareas", empty: [] },
   events: { load: eventsService.getAll, label: "eventos", empty: [] },
   habits: { load: habitsService.getAll, label: "hábitos", empty: [] },
+  habitStats: { load: habitsService.getStats, label: "racha de hábitos", empty: null },
   expenses: { load: () => expensesService.getAll(), label: "movimientos", empty: [] },
   reminders: { load: expensesService.getRecurrenceReminders, label: "pagos pendientes", empty: [] },
   recurrences: { load: expensesService.getRecurrences, label: "pagos recurrentes", empty: [] },
@@ -117,6 +118,25 @@ export default function useToday({ notify } = {}) {
     }
   }
 
+  // Programado ↔ realizado, como en Eventos. Un evento repetido crea el siguiente al marcarse
+  // realizado: se vuelve a pedir la lista.
+  async function toggleEvent(event) {
+    const key = `event-${event.id}`;
+    if (pending[key]) return;
+    const nextStatus = isEventDone(event) ? "programado" : "completado";
+    setPendingKey(key, true);
+    patchItem("events", event.id, { status: nextStatus });
+    try {
+      await eventsService.changeStatus(event.id, nextStatus);
+      await load(["events"]);
+    } catch (error) {
+      patchItem("events", event.id, { status: event.status });
+      notifyRef.current?.(apiMessage(error, `No se pudo actualizar "${event.title}".`), "error");
+    } finally {
+      setPendingKey(key, false);
+    }
+  }
+
   // Avance de hoy de un hábito: lo muestra al instante y luego vuelve a pedir los hábitos.
   // request() hace la llamada a la API. Devuelve true si salió bien (para cerrar las hojas).
   async function saveHabit(habit, local, request) {
@@ -126,7 +146,8 @@ export default function useToday({ notify } = {}) {
     patchItem("habits", habit.id, local);
     try {
       await request();
-      await load(["habits"]);
+      // La racha cambia al cumplir (o desmarcar) un hábito: se vuelve a pedir con los hábitos.
+      await load(["habits", "habitStats"]);
       return true;
     } catch (error) {
       patchItem("habits", habit.id, { status: habit.status, todayAmount: habit.todayAmount });
@@ -203,6 +224,7 @@ export default function useToday({ notify } = {}) {
     isPending: (kind, id) => Boolean(pending[`${kind}-${id}`]),
     reload: load,
     toggleTask,
+    toggleEvent,
     toggleHabit,
     incrementHabit,
     setHabitProgress,

@@ -4,36 +4,18 @@ import Icon from "../icons/Icon";
 import IconButton from "../primitives/IconButton";
 import PillButton from "../primitives/PillButton";
 import cx from "../cx";
+import usePointerReorder from "./usePointerReorder";
 import styles from "./WidgetGrid.module.css";
 
 /**
  * Rejilla de widgets del Inicio web (Inicio.dc.html): 4 columnas (2 entre 760 y 1180 px).
- * widgets: [{ id, title, span, tall, canResize, meta, href, openLabel, tone: "white" | "ritmo", content }].
- * En modo Personalizar: arrastrar para reordenar, flechas antes/después, ancho y quitar.
+ * widgets: [{ id, title, span, tall, bare, canResize, meta, href, openLabel, tone: "white" | "ritmo", content }].
+ * bare: sin tarjeta, título ni alto mínimo (como "Semana"); en Personalizar vuelve la tarjeta.
+ * En modo Personalizar: arrastrar para reordenar (mouse, o mantener presionado con el dedo en una
+ * pantalla táctil), flechas antes/después, ancho y quitar.
  */
 function WidgetGrid({ widgets, editing, onMoveTo, onMove, onResize, onRemove }) {
-  const dragId = useRef(null);
-  const [dragging, setDragging] = useState(null);
-
-  function handleDragStart(event, id) {
-    if (!editing) return;
-    dragId.current = id;
-    setDragging(id);
-    try {
-      event.dataTransfer.effectAllowed = "move";
-      event.dataTransfer.setData("text/plain", id);
-    } catch {
-      // Algunos navegadores no permiten escribir en dataTransfer; el arrastre sigue con dragId.
-    }
-  }
-
-  function handleDrop(event, id) {
-    if (!editing) return;
-    event.preventDefault();
-    if (dragId.current) onMoveTo(dragId.current, id);
-    dragId.current = null;
-    setDragging(null);
-  }
+  const { draggingId: dragging, getItemProps } = usePointerReorder({ enabled: editing, onMoveTo });
 
   return (
     <div className={styles.grid}>
@@ -41,20 +23,18 @@ function WidgetGrid({ widgets, editing, onMoveTo, onMove, onResize, onRemove }) 
         <section
           key={widget.id}
           aria-label={widget.title}
-          draggable={editing}
-          onDragStart={(event) => handleDragStart(event, widget.id)}
-          onDragOver={(event) => editing && event.preventDefault()}
-          onDrop={(event) => handleDrop(event, widget.id)}
-          onDragEnd={() => setDragging(null)}
+          {...getItemProps(widget.id)}
           className={cx(
             styles.widget,
             styles[`span${widget.span}`],
             widget.tall && styles.rows2,
+            widget.bare && styles.bare,
             widget.tone === "ritmo" && styles.ritmo,
             editing && styles.editing,
             dragging === widget.id && styles.dragging,
           )}
         >
+          {(!widget.bare || editing) && (
           <div className={styles.header}>
             <h2 className={styles.title}>
               {editing && (
@@ -96,6 +76,7 @@ function WidgetGrid({ widgets, editing, onMoveTo, onMove, onResize, onRemove }) 
               </div>
             )}
           </div>
+          )}
           {widget.content}
         </section>
       ))}
