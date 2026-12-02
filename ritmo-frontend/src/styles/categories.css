@@ -102,10 +102,10 @@
 .modal-form-error {
   margin: 0 0 14px;
   padding: 10px 14px;
-  border: 1px solid var(--danger-border);
+  border: 1px solid var(--alert-border);
   border-radius: var(--radius-box-sm);
-  background: var(--danger-bg);
-  color: var(--danger);
+  background: var(--alert-bg);
+  color: var(--alert-text);
   font-size: 14px;
   font-weight: 600;
 }

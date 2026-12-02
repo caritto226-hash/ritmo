@@ -132,9 +132,9 @@
   margin: 0;
   padding: 10px 14px;
   border-radius: var(--radius-box-sm);
-  border: 1px solid var(--danger-border);
-  background: var(--danger-bg);
-  color: var(--danger);
+  border: 1px solid var(--alert-border);
+  background: var(--alert-bg);
+  color: var(--alert-text);
   font-size: 14px;
   font-weight: 600;
 }
