@@ -13,6 +13,7 @@ const expensesRouter = require('./modules/expenses');
 const habitsRouter = require('./modules/habits');
 const dashboardRouter = require('./modules/dashboard');
 const categoriesRouter = require('./modules/categories');
+const { pool } = require('./config/mysql');
 const app = express();
 
 // Orígenes permitidos separados por comas en CORS_ORIGIN; por defecto, el servidor de Vite.
@@ -31,8 +32,14 @@ app.use(
   })
 );
 
-app.get('/health', (req, res) => {
-	res.json({ status: 'ok' });
+// Estado de la API y de la base de datos (SELECT 1). No expone el error ni datos de conexión.
+app.get('/health', async (req, res) => {
+	try {
+		await pool.query('SELECT 1');
+		res.json({ status: 'ok', api: 'ok', database: 'ok' });
+	} catch {
+		res.status(503).json({ status: 'error', api: 'ok', database: 'error' });
+	}
 });
 
 app.use('/api/users', usersRouter);
