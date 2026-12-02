@@ -3,18 +3,18 @@
 import { Link } from "react-router-dom";
 import Icon from "../../ui/icons/Icon";
 import IconButton from "../../ui/primitives/IconButton";
-import SplitAmount from "../../ui/primitives/SplitAmount";
 import LiquidOrb from "../../ui/charts/LiquidOrb";
-import HourBars from "../../ui/charts/HourBars";
 import HalfGauge from "../../ui/charts/HalfGauge";
-import Sparkline from "../../ui/charts/Sparkline";
 import LollipopTimeline from "../../ui/charts/LollipopTimeline";
 import MoneyCard from "../../ui/domain/MoneyCard";
 import { NO_DATA } from "../../ui/designPreview";
 import cx from "../../ui/cx";
 import { formatCurrency } from "../../utils/financeFormat";
-import { formatClock, formatClockWithPeriod } from "../../utils/dates";
+import { formatClock } from "../../utils/dates";
 import { getEventTimeRange, getTaskTimeRange, isEventDone, isTaskDone } from "../../hooks/data/todaySelectors";
+import { isTaskOverdue } from "../../hooks/data/taskSelectors";
+import { SummaryLines } from "./HomeSummary";
+import { eventLine, habitLine, paymentLine, taskLine } from "./summaryText";
 import styles from "./HomeMobile.module.css";
 
 const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
@@ -60,50 +60,28 @@ export function SummaryWidget({ ritmo, summaryLine }) {
   );
 }
 
-export function ActivityWidget({ ritmo, bars }) {
-  return (
-    <>
-      <WidgetHead icon="pulse" iconClass={styles.iconTeal} title="Actividad" />
-      <div className={cx(styles.activityCount, styles.countGap)}>
-        <span className={styles.bigNumber}>{ritmo.done}</span>
-        <span className={styles.bigUnit}>hechas</span>
-      </div>
-      <span className={styles.meta}>de {ritmo.total} actividades del día</span>
-      <HourBars bars={bars} ariaLabel={`Avance del día ${ritmo.pct}%: ${ritmo.done} de ${ritmo.total} actividades`} />
-      <div className={styles.activityAxis} aria-hidden="true">
-        <span>7 a. m.</span>
-        <span className={styles.activityNow}>Ahora</span>
-        <span>6 p. m.</span>
-      </div>
-    </>
-  );
-}
+// Los mosaicos de Tareas, Eventos, Hábitos y Finanzas muestran su cifra y, debajo, los 3 primeros
+// pendientes como texto (SummaryLines). Tocar el mosaico abre la hoja con todos los del día.
 
-export function EventsWidget({ events, nowHours }) {
-  const scheduled = events.filter((event) => event.status === "programado");
-  const next = scheduled.find((event) => (getEventTimeRange(event)?.start ?? 24) > nowHours) || null;
-  const nextRange = next && getEventTimeRange(next);
-
+// Eventos sin realizar del día elegido (o de mañana si hoy ya no queda ninguno).
+export function EventsWidget({ summary, todayKey }) {
   return (
     <>
       <WidgetHead icon="calendar" iconClass={styles.iconDark} title="Eventos" />
-      <span className={styles.flex} />
       <div className={styles.bigRow}>
-        <span className={styles.midNumber}>{scheduled.length}</span>
-        <span className={styles.midUnit}>por asistir</span>
+        <span className={styles.midNumber}>{summary.items.length}</span>
+        <span className={styles.midUnit}>{summary.mode === "tomorrow" ? "mañana" : "por asistir"}</span>
       </div>
-      <span className={styles.metaClip}>
-        {next ? `Próximo: ${next.title}${nextRange ? ` · ${formatClockWithPeriod(nextRange.start)}` : ""}` : "Sin eventos pendientes"}
-      </span>
+      <SummaryLines summary={summary} todayKey={todayKey} lineFor={eventLine} />
     </>
   );
 }
 
-export function HabitsWidget({ summary }) {
+// Cumplidos hoy (ritmo) y los que faltan (pending; con todos cumplidos, los de mañana).
+export function HabitsWidget({ summary, pending, todayKey }) {
   return (
     <>
       <WidgetHead icon="flameSolid" iconClass={styles.iconLime} title="Hábitos" filled />
-      <span className={styles.flex} />
       <div className={styles.activityCount}>
         <span className={styles.midNumber}>{summary.done}</span>
         <span className={styles.bigUnit}>/{summary.total} hoy</span>
@@ -113,52 +91,50 @@ export function HabitsWidget({ summary }) {
           <span key={index} className={cx(styles.pip, index < summary.done && styles.pipOn)} />
         ))}
       </div>
+      {summary.total > 0 && <SummaryLines summary={pending} todayKey={todayKey} lineFor={habitLine} />}
     </>
   );
 }
 
-// "Por hacer" = pendientes de hoy + vencidas de días anteriores (como Pagos y cobros con los vencidos).
-export function TasksWidget({ tasks, overdue = [], summary, nowHours }) {
-  const pending = tasks.filter((task) => !isTaskDone(task));
-  const nextToday = pending.find((task) => (getTaskTimeRange(task)?.start ?? -1) > nowHours) || pending[0];
-  const next = nextToday || overdue[0];
-  const total = summary.total + overdue.length;
-  const left = total - summary.done;
-  const nextLabel = total === 0 ? "Sin tareas para hoy" : next ? `Sigue: ${next.title}` : "¡Todo listo!";
-  const lateLabel = overdue.length > 0 ? plural(overdue.length, "vencida", "vencidas") : null;
+/**
+ * Tareas pendientes del día elegido; si es hoy, también las vencidas (en rojo). Si hoy ya no queda
+ * nada, las de mañana. doneCount: hechas ese día, para el medidor.
+ */
+export function TasksWidget({ summary, doneCount, todayKey }) {
+  const left = summary.items.length;
+  const tomorrow = summary.mode === "tomorrow";
+  const lateCount = summary.mode === "day" && summary.isToday ? summary.items.filter((task) => isTaskOverdue(task, todayKey)).length : 0;
+  const done = tomorrow ? 0 : doneCount;
+  const total = done + left;
 
   return (
     <>
       <WidgetHead icon="taskCircle" iconClass={styles.iconMuted} title="Tareas" />
       <HalfGauge
-        ratio={total === 0 ? 0 : summary.done / total}
+        ratio={total === 0 ? 0 : done / total}
         value={left}
-        caption="por hacer"
-        ariaLabel={`${summary.done} de ${total} tareas hechas, ${left} por hacer${lateLabel ? `, ${lateLabel}` : ""}`}
+        caption={tomorrow ? "mañana" : "por hacer"}
+        ariaLabel={tomorrow
+          ? `Hoy está todo listo; mañana tienes ${plural(left, "tarea", "tareas")}`
+          : `${done} de ${total} tareas hechas, ${left} por hacer${lateCount ? `, ${plural(lateCount, "vencida", "vencidas")}` : ""}`}
       />
-      {/* En el mockup la cifra va en la cabecera, debajo del botón de abrir; aquí queda visible. */}
-      <div className={styles.footRow}>
-        <span className={styles.metaClip}>
-          {lateLabel && <><span className={styles.lateText}>{lateLabel}</span> · </>}
-          {nextLabel}
-        </span>
-        <span className={styles.meta}>{summary.done}/{total}</span>
-      </div>
+      <SummaryLines summary={summary} todayKey={todayKey} lineFor={taskLine(todayKey)} />
     </>
   );
 }
 
-export function FinanceWidget({ finance, monthBalance }) {
-  const rising = monthBalance[monthBalance.length - 1] >= monthBalance[0];
-
+// Finanzas: pagos y cobros por confirmar de hoy y vencidos (o los de mañana) y el saldo del mes.
+export function FinanceWidget({ summary, finance, todayKey }) {
   return (
     <>
-      <WidgetHead icon="wallet" iconClass={styles.iconMint} title="Disponible" />
-      <Sparkline values={monthBalance} ariaLabel={`Saldo del mes ${rising ? "en aumento" : "en descenso"}`} />
-      <SplitAmount size="md" value={finance ? finance.balance : null} />
-      <span className={styles.meta}>
-        {finance ? `Ingresos ${finance.incomePct} % · Gastos ${finance.expensePct} %` : `Ingresos ${NO_DATA} · Gastos ${NO_DATA}`}
-      </span>
+      <WidgetHead icon="wallet" iconClass={styles.iconMint} title="Finanzas" />
+      <div className={styles.bigRow}>
+        <span className={styles.midNumber}>{summary.items.length}</span>
+        <span className={styles.midUnit}>{summary.mode === "tomorrow" ? "mañana" : "por confirmar"}</span>
+      </div>
+      <SummaryLines summary={summary} todayKey={todayKey} lineFor={paymentLine(todayKey)} />
+      <span className={styles.flex} />
+      <span className={styles.meta}>Disponible {finance ? formatCurrency(finance.balance) : NO_DATA}</span>
     </>
   );
 }

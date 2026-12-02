@@ -12,8 +12,8 @@
 }
 
 .late {
-  background: var(--danger-bg);
-  border-color: var(--danger-border);
+  background: var(--late-card-bg);
+  border-color: var(--late-card-border);
 }
 
 .card .lead {
@@ -188,8 +188,8 @@
 .pendingMobile .amount { font-size: 17px; }
 
 .pending.late {
-  background: var(--danger-bg);
-  border-color: var(--danger-border);
+  background: var(--late-card-bg);
+  border-color: var(--late-card-border);
 }
 
 .settlePill {

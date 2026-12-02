@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { useShell } from "../../ui/shell/ShellContext";
+import { usePageState, useShell } from "../../ui/shell/ShellContext";
 import useToday from "../../hooks/data/useToday";
 import useNow from "../../hooks/useNow";
 import useWidgetLayout from "../../ui/widgets/useWidgetLayout";
 import ConfirmPaymentSheet from "../../ui/domain/ConfirmPaymentSheet";
 import HabitLogSheet from "../../ui/domain/HabitLogSheet";
 import HabitProgressSheet from "../../ui/domain/HabitProgressSheet";
-import { isCounterHabit, isHabitDone, selectHabitProgress } from "../../hooks/data/habitSelectors";
+import { isCounterHabit, isHabitDone, selectCounterHabit, selectHabitProgress } from "../../hooks/data/habitSelectors";
+import StreakSheet from "./StreakSheet";
 import {
   selectDayEvents,
   selectDayTasks,
@@ -19,8 +20,23 @@ import {
   selectWeekExpenses,
 } from "../../hooks/data/todaySelectors";
 import { isTaskOverdue } from "../../hooks/data/taskSelectors";
+import {
+  selectDuePayments,
+  selectPendingEvents,
+  selectPendingHabits,
+  selectPendingTasks,
+  summarizeDay,
+} from "../../hooks/data/homeSummarySelectors";
 import { toDateKey } from "../../utils/dates";
-import { HOME_LAYOUT_KEY, MOBILE_DEFAULT, MOBILE_WIDGETS, WEB_DEFAULT, WEB_WIDGETS } from "./homeWidgets";
+import {
+  HOME_LAYOUT_KEY,
+  MOBILE_DEFAULT,
+  MOBILE_INTRODUCED,
+  MOBILE_WIDGETS,
+  WEB_DEFAULT,
+  WEB_INTRODUCED,
+  WEB_WIDGETS,
+} from "./homeWidgets";
 import HomeWeb from "./HomeWeb";
 import HomeMobile from "./HomeMobile";
 
@@ -43,6 +59,7 @@ function HomePage() {
   const [confirming, setConfirming] = useState(null);
   const [loggingId, setLoggingId] = useState(null);
   const [adjustingId, setAdjustingId] = useState(null);
+  const [streakOpen, setStreakOpen] = useState(false);
 
   // "Personalizar el inicio" desde Ajustes llega con state { customize: true }: entra al modo
   // Personalizar una vez por navegación y luego se limpia el state.
@@ -58,11 +75,13 @@ function HomePage() {
 
   const notifyError = useCallback((message) => notify(message, "error"), [notify]);
   const storageKey = profile?.id ? HOME_LAYOUT_KEY(profile.id) : null;
-  const webLayout = useWidgetLayout({ storageKey, platform: "web", catalog: WEB_WIDGETS, defaults: WEB_DEFAULT, onError: notifyError });
-  const mobileLayout = useWidgetLayout({ storageKey, platform: "mobile", catalog: MOBILE_WIDGETS, defaults: MOBILE_DEFAULT, onError: notifyError });
+  const webLayout = useWidgetLayout({ storageKey, platform: "web", catalog: WEB_WIDGETS, defaults: WEB_DEFAULT, introduced: WEB_INTRODUCED, onError: notifyError });
+  const mobileLayout = useWidgetLayout({ storageKey, platform: "mobile", catalog: MOBILE_WIDGETS, defaults: MOBILE_DEFAULT, introduced: MOBILE_INTRODUCED, onError: notifyError });
 
   const { data } = today;
   const todayKey = now.dateKey;
+  // Día elegido en "Semana" (y en la Agenda y el Calendario web): cambia Tareas y Eventos.
+  const [selectedKey, setSelectedKey] = usePageState("home.selectedKey", todayKey);
   const model = useMemo(() => ({
     todayKey,
     ritmo: selectRitmo(data, todayKey),
@@ -79,7 +98,18 @@ function HomePage() {
     week: selectWeekExpenses(data.expenses, todayKey),
     monthBalance: selectMonthBalance(data.expenses, todayKey),
     markedDates: selectMarkedDates(data),
-  }), [data, todayKey, today.failed]);
+    // Racha global (GET /habits/stats; null si no cargó) y el hábito de conteo de la burbuja "agua".
+    streak: data.habitStats?.streak ?? null,
+    counterHabit: selectCounterHabit(data.habits),
+    // Resúmenes de los widgets: lo pendiente (lo más urgente primero) o, si hoy no queda nada,
+    // lo de mañana. Tareas y Eventos siguen el día elegido; Hábitos y Finanzas son siempre de hoy.
+    summaries: {
+      tasks: summarizeDay((key) => selectPendingTasks(data.tasks, key, todayKey), selectedKey, todayKey),
+      events: summarizeDay((key) => selectPendingEvents(data.events, key), selectedKey, todayKey),
+      habits: summarizeDay((key) => selectPendingHabits(data.habits, key, todayKey), todayKey, todayKey),
+      payments: summarizeDay((key) => selectDuePayments(data.reminders, key, todayKey), todayKey, todayKey),
+    },
+  }), [data, todayKey, selectedKey, today.failed]);
 
   // Las hojas buscan el hábito en los datos actuales para mostrar el avance ya guardado.
   const loggingHabit = data.habits.find((habit) => habit.id === loggingId) || null;
@@ -104,8 +134,17 @@ function HomePage() {
     error: today.error,
     editing,
     onToggleEditing: () => setEditing((value) => !value),
+    selectedKey,
+    onSelectDay: setSelectedKey,
     onToggleTask: today.toggleTask,
+    onToggleEvent: today.toggleEvent,
     onToggleHabit: toggleHabit,
+    // Hoja de Hábitos (móvil): + suma uno y la cifra o el reloj abren HabitProgressSheet.
+    onIncrementHabit: today.incrementHabit,
+    onAdjustHabit: (habit) => setAdjustingId(habit.id),
+    onOpenStreak: () => setStreakOpen(true),
+    // Una hoja de HomePage (registrar un hábito o confirmar un pago) está sobre la de pendientes.
+    sheetOnTop: Boolean(loggingHabit || adjustingHabit || confirming),
     isPending: today.isPending,
     onSettle: setConfirming,
     comingSoon,
@@ -114,6 +153,7 @@ function HomePage() {
   return (
     <>
       {isWeb ? <HomeWeb {...shared} layout={webLayout} /> : <HomeMobile {...shared} layout={mobileLayout} />}
+      <StreakSheet open={streakOpen} stats={data.habitStats} habits={data.habits} onClose={() => setStreakOpen(false)} />
       {confirming && (
         <ConfirmPaymentSheet
           key={confirming.occurrenceId}

@@ -60,3 +60,14 @@
 }
 
 .dotOn { background: var(--text); }
+
+/* Widget "Semana" del Inicio: la misma tira, más pequeña. */
+.compact .day { gap: 4px; }
+.compact .letter { font-size: 12px; }
+
+.compact .number {
+  width: 36px;
+  height: 36px;
+  border-radius: 18px;
+  font-size: 14px;
+}

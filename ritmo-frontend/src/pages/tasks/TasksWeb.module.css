@@ -4,9 +4,9 @@
   margin: 0;
   padding: 12px 18px;
   border-radius: 20px;
-  background: var(--danger-bg);
-  border: 1px solid var(--danger-border);
-  color: var(--danger);
+  background: var(--alert-bg);
+  border: 1px solid var(--alert-border);
+  color: var(--alert-text);
   font-size: 14px;
   font-weight: 600;
 }
