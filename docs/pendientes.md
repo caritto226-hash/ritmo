@@ -133,3 +133,12 @@ La API devuelve la fecha de los eventos con hora y la de las tareas y los movimi
 - **Qué pasa:** la app móvil de Android (Capacitor, `com.rojasdev.ritmo`) es la misma app web dentro de una APK. El WebView la sirve desde el origen `https://localhost`, y la API solo acepta los orígenes de `CORS_ORIGIN` (por defecto `http://localhost:5173`). Si ese origen no está permitido, la app no puede llamar a la API.
 - **Qué hacer en la implantación (AA6):** en las variables de entorno del ambiente de implantación, `CORS_ORIGIN` debe incluir, separados por comas, el dominio público del frontend web y `https://localhost` para la app móvil. Es solo configuración: no cambia el código de la API.
 - **En desarrollo** pasa lo mismo con la API local: hay que agregar `https://localhost` al `CORS_ORIGIN` del `.env` del backend para probar la APK de debug.
+
+## 29. Quitar el override de tar en el frontend
+`ritmo-frontend/package.json` fuerza `tar ^8.1.1` porque `@capacitor/cli` (8 y 9) aún pide `tar ^7.5.3`, que tiene una vulnerabilidad alta (GHSA-9hmx-4f52-v64x). Quitar el override cuando Capacitor dependa de tar 8 y `npm audit` siga en 0.
+
+## 30. Quitar el override de minimatch en el backend
+`ritmo-backend/package.json` fuerza `minimatch ^11.0.10` dentro de nodemon por 2 vulnerabilidades moderadas. Quitarlo cuando nodemon use minimatch 11.0.8 o superior.
+
+## 31. Avisos de Gradle 9
+La compilación Android avisa que usa funciones obsoletas, incompatibles con Gradle 9. Revisarlo al migrar Capacitor.
