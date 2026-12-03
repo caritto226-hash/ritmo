@@ -1,11 +1,11 @@
 // Convierte un concepto financiero en las características que usa el sugeridor de categorías.
 // La usan el script de entrenamiento (ml/train-category-model.js) y la API, así que cualquier
 // cambio aquí obliga a volver a entrenar con npm run ml:train.
-const natural = require('natural');
+// Se cargan solo los módulos usados, no el index de natural: el index carga el analizador de
+// sentimiento, que requiere afinn-165 (solo ESM) y falla con ERR_REQUIRE_ESM en Vercel.
+const stemmer = require('natural/lib/natural/stemmers/porter_stemmer_es');
 const spanishStopwords = require('natural/lib/natural/util/stopwords_es').words;
 const { normalizeText } = require('./text-normalizer');
-
-const stemmer = natural.PorterStemmerEs;
 // Los pronombres separan "me debe" (Cuentas por cobrar) de "le debo" (Deudas y créditos),
 // así que no se descartan aunque estén en la lista de palabras vacías.
 const KEPT_PRONOUNS = new Set(['me', 'le', 'les', 'te', 'nos', 'mi', 'mis']);
