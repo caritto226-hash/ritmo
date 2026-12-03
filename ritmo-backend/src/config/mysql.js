@@ -11,6 +11,13 @@ function buildSslConfig(env = process.env) {
   };
 }
 
+// Conexiones por instancia. En serverless cada instancia abre su propio pool: en Vercel
+// conviene un valor bajo (2 o 3) para no agotar las conexiones de TiDB. Por defecto, 10.
+function parseConnectionLimit(value) {
+  const limit = Number(value);
+  return Number.isInteger(limit) && limit > 0 ? limit : 10;
+}
+
 const pool = mysql.createPool({
   host: process.env.DB_HOST,
   user: process.env.DB_USER,
@@ -19,8 +26,10 @@ const pool = mysql.createPool({
   port: Number(process.env.DB_PORT) || 3306,
   ssl: buildSslConfig(),
   waitForConnections: true,
-  connectionLimit: 10,
+  connectionLimit: parseConnectionLimit(process.env.DB_CONNECTION_LIMIT),
   queueLimit: 0,
+  // Mantiene vivas las conexiones inactivas para que el servidor no las corte sin aviso.
+  enableKeepAlive: true,
   // DATE llega como "YYYY-MM-DD" y DATETIME como "YYYY-MM-DD HH:mm:ss", tal como están guardados.
   // Así no se corre la hora (09:00 ya no se muestra como 14:00) ni el día.
   dateStrings: true,
@@ -35,4 +44,5 @@ module.exports = {
   pool,
   connectMySQL,
   buildSslConfig,
+  parseConnectionLimit,
 };

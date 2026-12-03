@@ -1,12 +1,10 @@
-const fs = require('fs');
-const path = require('path');
 const natural = require('natural');
 const categorySuggestionRepository = require('./category-suggestion.repository');
 const { stemmer, toFeatures } = require('../../utils/category-features');
 const { normalizeText } = require('../../utils/text-normalizer');
 
 // El modelo lo genera "npm run ml:train". Es un archivo de datos: no se importa código de ml/.
-const MODEL_PATH = path.join(__dirname, '..', '..', '..', 'ml', 'models', 'finance-category-model.json');
+// Se carga con require (ruta literal) para que Vercel lo incluya en el paquete de la función.
 // Va de la mano con el suavizado 0.1 del entrenamiento: todavía deja sin sugerencia los casos dudosos.
 const MIN_CONFIDENCE = 0.5;
 
@@ -17,7 +15,8 @@ const model = loadModel();
 function loadModel() {
 	try {
 		const classifier = natural.BayesClassifier.restore(
-			JSON.parse(fs.readFileSync(MODEL_PATH, 'utf8')),
+			// require falla igual que antes si el archivo falta o no es JSON válido.
+			require('../../../ml/models/finance-category-model.json'),
 			stemmer,
 		);
 		const classTotals = classifier.classifier && classifier.classifier.classTotals;
