@@ -14,7 +14,19 @@ const habitsRouter = require('./modules/habits');
 const dashboardRouter = require('./modules/dashboard');
 const categoriesRouter = require('./modules/categories');
 const { pool } = require('./config/mysql');
+const { validateEnv } = require('./config/env');
+
+// En Vercel este archivo es la entrada de la función (server.js no se ejecuta):
+// sin las variables obligatorias el arranque falla con un mensaje claro en los registros.
+const isVercel = Boolean(process.env.VERCEL);
+if (isVercel) validateEnv();
+
 const app = express();
+
+// Detrás del proxy de Vercel, req.ip sería la IP del proxy y todos compartirían el límite
+// de intentos. Vercel reescribe X-Forwarded-For, así que se confía en un salto. En local
+// no se activa: ahí cualquiera podría falsificar esa cabecera.
+if (isVercel) app.set('trust proxy', 1);
 
 // Orígenes permitidos separados por comas en CORS_ORIGIN; por defecto, el servidor de Vite.
 const allowedOrigins = (process.env.CORS_ORIGIN || 'http://localhost:5173')
