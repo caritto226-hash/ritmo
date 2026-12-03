@@ -1,5 +1,24 @@
 apply plugin: 'com.android.application'
 
+// Firma de la release. El keystore vive FUERA del repositorio; su ruta y contraseñas se leen de
+// android/keystore.properties (ignorado por Git, plantilla en keystore.properties.example) o, si
+// ese archivo no existe, de las variables de entorno RITMO_KEYSTORE_FILE, RITMO_KEYSTORE_PASSWORD,
+// RITMO_KEY_ALIAS y RITMO_KEY_PASSWORD. Sin estos datos la release sale sin firmar.
+def keystoreProps = new Properties()
+def keystorePropsFile = rootProject.file('keystore.properties')
+if (keystorePropsFile.exists()) {
+    keystorePropsFile.withInputStream { keystoreProps.load(it) }
+}
+def signingValue = { String key, String envName ->
+    def value = keystoreProps.getProperty(key) ?: System.getenv(envName)
+    return value?.trim() ? value.trim() : null
+}
+def releaseStoreFile = signingValue('storeFile', 'RITMO_KEYSTORE_FILE')
+def releaseStorePassword = signingValue('storePassword', 'RITMO_KEYSTORE_PASSWORD')
+def releaseKeyAlias = signingValue('keyAlias', 'RITMO_KEY_ALIAS')
+def releaseKeyPassword = signingValue('keyPassword', 'RITMO_KEY_PASSWORD')
+def hasReleaseSigning = releaseStoreFile && releaseStorePassword && releaseKeyAlias && releaseKeyPassword
+
 android {
     namespace = "com.rojasdev.ritmo"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -16,8 +35,21 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        if (hasReleaseSigning) {
+            release {
+                storeFile file(releaseStoreFile)
+                storePassword releaseStorePassword
+                keyAlias releaseKeyAlias
+                keyPassword releaseKeyPassword
+            }
+        }
+    }
     buildTypes {
         release {
+            if (hasReleaseSigning) {
+                signingConfig signingConfigs.release
+            }
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
