@@ -1,4 +1,5 @@
-const natural = require('natural');
+// Solo el clasificador, no el index de natural (ver utils/category-features.js).
+const BayesClassifier = require('natural/lib/natural/classifiers/bayes_classifier');
 const categorySuggestionRepository = require('./category-suggestion.repository');
 const { stemmer, toFeatures } = require('../../utils/category-features');
 const { normalizeText } = require('../../utils/text-normalizer');
@@ -14,7 +15,7 @@ const model = loadModel();
 
 function loadModel() {
 	try {
-		const classifier = natural.BayesClassifier.restore(
+		const classifier = BayesClassifier.restore(
 			// require falla igual que antes si el archivo falta o no es JSON válido.
 			require('../../../ml/models/finance-category-model.json'),
 			stemmer,

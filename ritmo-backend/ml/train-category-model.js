@@ -2,7 +2,8 @@
 // Uso: npm run ml:train
 const fs = require('fs');
 const path = require('path');
-const natural = require('natural');
+// Solo el clasificador, no el index de natural (ver src/utils/category-features.js).
+const BayesClassifier = require('natural/lib/natural/classifiers/bayes_classifier');
 const { normalizeText } = require('../src/utils/text-normalizer');
 const { stemmer, toFeatures } = require('../src/utils/category-features');
 
@@ -82,7 +83,7 @@ function splitByCategory(examples, categories, random) {
 }
 
 function trainClassifier(examples) {
-	const classifier = new natural.BayesClassifier(stemmer, SMOOTHING);
+	const classifier = new BayesClassifier(stemmer, SMOOTHING);
 
 	for (const { text, category } of examples) {
 		classifier.addDocument(toFeatures(text), category);
