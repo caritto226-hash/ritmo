@@ -1,17 +1,14 @@
 require('dotenv').config();
 
+const { validateEnv } = require('./config/env');
 const { connectMySQL } = require('./config/mysql');
 
 const PORT = process.env.PORT || 3000;
 
+// Arranque local (npm run dev / npm start). En Vercel no se usa: la entrada es src/app.js.
 async function startServer() {
   try {
-    const requiredEnv = ['DB_HOST', 'DB_USER', 'DB_PASSWORD', 'DB_NAME', 'JWT_SECRET', 'JWT_EXPIRES_IN'];
-    const missing = requiredEnv.filter((key) => !process.env[key]);
-
-    if (missing.length > 0) {
-      throw new Error(`Faltan variables de entorno: ${missing.join(', ')}`);
-    }
+    validateEnv();
 
     await connectMySQL();
     console.log('MySQL connection established');
