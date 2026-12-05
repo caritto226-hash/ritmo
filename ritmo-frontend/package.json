@@ -10,6 +10,7 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "oxlint",
+    "test": "node --import ./test/support/register.mjs --test \"test/**/*.test.mjs\"",
     "preview": "vite preview",
     "android:dev": "node scripts/android.mjs dev",
     "android:release": "node scripts/android.mjs release"
