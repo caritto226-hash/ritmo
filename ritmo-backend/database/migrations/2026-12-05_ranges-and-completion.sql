@@ -9,6 +9,9 @@
 -- Solo agrega columnas que admiten NULL o tienen valor por defecto y una tabla nueva: no cambia
 -- ni borra datos existentes, y la API actual sigue funcionando igual antes de desplegar el código
 -- nuevo.
+--
+-- Un ALTER TABLE por columna: TiDB no admite AFTER con una columna que se agrega en el mismo
+-- ALTER ("Unknown column 'end_date' in 'tasks'").
 
 -- 1) Tareas.
 --    end_date: último día del rango (NULL = tarea de un solo día, la de due_date).
@@ -18,8 +21,12 @@
 --    completed_at: cuándo se completó (hora de Bogotá); se llena al completar y se borra al
 --                  reabrir. Las tareas ya completadas quedan en NULL: no se sabe cuándo fue.
 ALTER TABLE `tasks`
-  ADD COLUMN `end_date` DATE NULL DEFAULT NULL AFTER `due_date`,
-  ADD COLUMN `completion_mode` ENUM('once','daily') CHARACTER SET ascii COLLATE ascii_bin NOT NULL DEFAULT 'once' AFTER `end_date`,
+  ADD COLUMN `end_date` DATE NULL DEFAULT NULL AFTER `due_date`;
+
+ALTER TABLE `tasks`
+  ADD COLUMN `completion_mode` ENUM('once','daily') CHARACTER SET ascii COLLATE ascii_bin NOT NULL DEFAULT 'once' AFTER `end_date`;
+
+ALTER TABLE `tasks`
   ADD COLUMN `completed_at` DATETIME NULL DEFAULT NULL AFTER `status`;
 
 -- 2) Eventos.
