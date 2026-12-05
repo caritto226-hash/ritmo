@@ -134,5 +134,7 @@ export function formatClockWithPeriod(hours) {
 
 // 7 → "7 a. m."; 12 → "12 p. m."
 export function formatHourLabel(hour) {
-  return `${hour % 12 || 12} ${hour < 12 ? "a. m." : "p. m."}`;
+  // 24 (fin de una línea de tiempo ampliada) es la medianoche: "12 a. m.".
+  const clock = hour % 24;
+  return `${clock % 12 || 12} ${clock < 12 ? "a. m." : "p. m."}`;
 }
