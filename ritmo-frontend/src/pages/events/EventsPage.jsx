@@ -1,9 +1,11 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { usePageState, useShell, useShellRail } from "../../ui/shell/ShellContext";
 import useEvents from "../../hooks/data/useEvents";
 import useNow from "../../hooks/useNow";
 import useCreateIntent from "../../hooks/useCreateIntent";
-import { selectEventDates } from "../../hooks/data/eventSelectors";
+import usePreferences from "../../hooks/usePreferences";
+import { markPastUnmarked, selectEventDates } from "../../hooks/data/eventSelectors";
+import { FEATURES, whenEnabled } from "../../constants/features";
 import DatePickerSheet from "../../ui/domain/DatePickerSheet";
 import EventFormModal from "./EventFormModal";
 import EventDetailSheet from "./EventDetailSheet";
@@ -13,7 +15,8 @@ import EventsMobile from "./EventsMobile";
 /**
  * Eventos: web (EventosWeb.dc.html, ≥ 760 px) y móvil (Eventos.dc.html, < 760 px) con los mismos
  * datos (GET /events) y manejadores. "Reuniones" y "Lugares" del rail no tienen respaldo en la
- * API: avisan "Próximamente".
+ * API: ocultos con su bandera (constants/features.js).
+ * Cada evento lleva isPastUnmarked (pasó y sigue programado) para mostrarlo "Pasó · sin marcar".
  */
 function EventsPage() {
   const { isWeb, notify, comingSoon } = useShell();
@@ -21,6 +24,7 @@ function EventsPage() {
   const now = useNow();
   const data = useEvents({ notify });
   const todayKey = now.dateKey;
+  const events = useMemo(() => markPastUnmarked(data.events, todayKey, now.hours), [data.events, todayKey, now.hours]);
   const [selectedKey, setSelectedKey] = usePageState("selectedKey", todayKey);
   const [form, setForm] = useState(null);
   const [detailId, setDetailId] = useState(null);
@@ -36,10 +40,11 @@ function EventsPage() {
   ]);
 
   // El detalle se lee de la lista actual: si el evento cambia o desaparece, la hoja lo refleja.
-  const detailEvent = data.events.find((event) => event.id === detailId) || null;
+  const detailEvent = events.find((event) => event.id === detailId) || null;
 
   const shared = {
-    events: data.events,
+    events,
+    weekStart,
     loading: data.loading,
     error: data.error,
     todayKey,
@@ -89,7 +94,8 @@ function EventsPage() {
         <DatePickerSheet
           value={selectedKey}
           todayKey={todayKey}
-          markedDates={selectEventDates(data.events)}
+          weekStart={weekStart}
+          markedDates={selectEventDates(events)}
           onSelect={setSelectedKey}
           onClose={() => setPickingDate(false)}
         />
