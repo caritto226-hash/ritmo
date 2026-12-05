@@ -55,8 +55,37 @@ export function NewActivitySheet({ open, onClose, onPick }) {
   );
 }
 
-// Ajustes: cuenta, tema, personalizar el inicio y categorías.
-export function SettingsSheet({ open, onClose, userName, email, theme, onThemeChange, onCustomize, onCategories, onLogout }) {
+// Preferencias de Ajustes con su texto y opciones (valores guardados en inglés).
+const PREFERENCE_FIELDS = [
+  {
+    name: "theme",
+    label: "Tema",
+    options: [
+      { value: "light", label: "Claro" },
+      { value: "dark", label: "Oscuro" },
+    ],
+  },
+  {
+    name: "weekStart",
+    label: "La semana empieza el",
+    options: [
+      { value: "monday", label: "Lunes" },
+      { value: "sunday", label: "Domingo" },
+    ],
+  },
+  {
+    name: "paymentsVisibleFrom",
+    label: "Mostrar pagos pendientes desde",
+    options: [
+      { value: "reminder", label: "El aviso" },
+      { value: "dueDate", label: "El día del pago" },
+    ],
+  },
+];
+
+// Ajustes: cuenta, preferencias (tema, inicio de semana y pagos pendientes), personalizar el
+// inicio y categorías. preferences / onPreferenceChange(name, value): hooks/usePreferences.js.
+export function SettingsSheet({ open, onClose, userName, email, preferences, onPreferenceChange, onCustomize, onCategories, onLogout }) {
   return (
     <BottomSheet open={open} onClose={onClose} title="Ajustes" className={styles.sheet}>
       <div className={styles.account}>
@@ -69,19 +98,18 @@ export function SettingsSheet({ open, onClose, userName, email, theme, onThemeCh
         </span>
       </div>
 
-      <div className={styles.field}>
-        <span className={styles.fieldLabel}>Tema</span>
-        <SegmentedControl
-          label="Tema"
-          variant="mobile"
-          value={theme}
-          onChange={onThemeChange}
-          options={[
-            { value: "light", label: "Claro" },
-            { value: "dark", label: "Oscuro" },
-          ]}
-        />
-      </div>
+      {PREFERENCE_FIELDS.map((field) => (
+        <div key={field.name} className={styles.field}>
+          <span className={styles.fieldLabel}>{field.label}</span>
+          <SegmentedControl
+            label={field.label}
+            variant="mobile"
+            value={preferences[field.name]}
+            onChange={(value) => onPreferenceChange(field.name, value)}
+            options={field.options}
+          />
+        </div>
+      ))}
 
       <SheetRow icon="layout" title="Personalizar el inicio" description="Ordena, cambia el tamaño o quita widgets" onClick={onCustomize} />
       <SheetRow icon="tag" title="Categorías" description="Nombres, íconos y colores" onClick={onCategories} />

@@ -3,6 +3,7 @@ import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { AuthContext } from "../contexts/AuthContext";
 import dashboardService from "../services/dashboard.service";
 import useIsWeb from "../hooks/useIsWeb";
+import { PreferencesContext, usePreferencesStore } from "../hooks/usePreferences";
 import AppShellWeb from "../ui/shell/AppShellWeb";
 import MobileShell, { MobileTopBar } from "../ui/shell/MobileShell";
 import MobileDrawer from "../ui/shell/MobileDrawer";
@@ -10,9 +11,8 @@ import { ShellContext } from "../ui/shell/ShellContext";
 import PillButton from "../ui/primitives/PillButton";
 import Toast from "../ui/primitives/Toast";
 import { CategoriesSheet, NewActivitySheet, SettingsSheet } from "./ShellSheets";
+import { FEATURES, whenEnabled } from "../constants/features";
 import styles from "./MainLayout.module.css";
-
-const THEME_KEY = "ritmo-theme";
 
 // En móvil, el + de la pantalla de un módulo abre directo su formulario (Tareas.dc.html: "Nueva tarea",
 // Eventos.dc.html: "Nuevo evento", Habitos.dc.html: "Nuevo hábito").
@@ -28,25 +28,21 @@ const CREATE_SHORTCUTS = {
 const NO_ADD_PATHS = ["/expenses"];
 const SUB_SCREENS = ["/expenses/recurrences"];
 
-function readTheme() {
-  try {
-    return localStorage.getItem(THEME_KEY) === "dark" ? "dark" : "light";
-  } catch {
-    return "light";
-  }
-}
-
 /**
  * Shell de las pantallas con sesión: AppShellWeb (≥ 760 px) o MobileShell (< 760 px).
  * El nombre del usuario sale de GET /dashboard (user.name); el resto de cada pantalla lo carga la página.
+ * Las preferencias (tema incluido) son del usuario: usePreferencesStore con su id, compartidas
+ * con PreferencesContext.
  */
 function MainLayout() {
   const { user, logout } = useContext(AuthContext);
   const isWeb = useIsWeb();
   const location = useLocation();
   const navigate = useNavigate();
-  const [theme, setTheme] = useState(readTheme);
   const [profile, setProfile] = useState(null);
+  const preferencesStore = usePreferencesStore(profile?.id ?? null);
+  const { preferences, setPreference } = preferencesStore;
+  const theme = preferences.theme;
   const [titleSlot, setTitleSlot] = useState(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [sheet, setSheet] = useState(null);
@@ -58,11 +54,6 @@ function MainLayout() {
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
-    try {
-      localStorage.setItem(THEME_KEY, theme);
-    } catch {
-      // Sin almacenamiento el tema dura lo que dure la sesión del navegador.
-    }
   }, [theme]);
 
   useEffect(() => {
@@ -99,8 +90,8 @@ function MainLayout() {
   }, [notify]);
 
   const toggleTheme = useCallback(() => {
-    setTheme((current) => (current === "dark" ? "light" : "dark"));
-  }, []);
+    setPreference("theme", theme === "dark" ? "light" : "dark");
+  }, [setPreference, theme]);
 
   const shell = useMemo(() => ({
     profile,
@@ -144,8 +135,8 @@ function MainLayout() {
         onClose={() => setSheet(null)}
         userName={userName}
         email={email}
-        theme={theme}
-        onThemeChange={setTheme}
+        preferences={preferences}
+        onPreferenceChange={setPreference}
         onCustomize={() => {
           setSheet(null);
           navigate("/dashboard", { state: { customize: true } });
@@ -158,9 +149,16 @@ function MainLayout() {
     </>
   );
 
+  // Preferencias y shell para todo lo que está debajo (páginas, hojas y cajón).
+  const provide = (children) => (
+    <PreferencesContext.Provider value={preferencesStore}>
+      <ShellContext.Provider value={shell}>{children}</ShellContext.Provider>
+    </PreferencesContext.Provider>
+  );
+
   if (isWeb) {
-    return (
-      <ShellContext.Provider value={shell}>
+    return provide(
+      <>
         <AppShellWeb
           userName={userName || email}
           theme={theme}
@@ -178,12 +176,12 @@ function MainLayout() {
           <Suspense fallback={null}><Outlet /></Suspense>
         </AppShellWeb>
         {sheets}
-      </ShellContext.Provider>
+      </>,
     );
   }
 
-  return (
-    <ShellContext.Provider value={shell}>
+  return provide(
+    <>
       <MobileShell layout={isHome ? "home" : "default"} showTabBar={!isSubScreen}>
         {!isSubScreen && (
           <MobileTopBar
@@ -210,7 +208,7 @@ function MainLayout() {
         onLogout={logout}
       />
       {sheets}
-    </ShellContext.Provider>
+    </>,
   );
 }
 

@@ -6,8 +6,9 @@ import './styles/base.css'
 import App from './App.jsx'
 import { AuthProvider } from './contexts/AuthContext.jsx'
 
-// Tema guardado antes del primer render: las pantallas públicas (login, registro, recuperación)
-// no pasan por MainLayout, que es el que lo mantiene al día con el botón de la luna.
+// Tema del dispositivo antes del primer render: las pantallas públicas (login, registro,
+// recuperación) no pasan por MainLayout. Con sesión manda la preferencia del usuario
+// (utils/preferences.js), que mantiene esta clave igual a su tema.
 try {
   if (localStorage.getItem('ritmo-theme') === 'dark') document.documentElement.dataset.theme = 'dark'
 } catch {
