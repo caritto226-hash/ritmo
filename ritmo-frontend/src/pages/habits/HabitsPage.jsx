@@ -60,6 +60,8 @@ function HabitsPage() {
     habits: data.habits,
     todayHabits: data.todayHabits,
     log: data.log,
+    history: data.history,
+    stats: data.stats,
     selectedDate: data.selectedDate,
     isToday: data.isToday,
     isEditable: data.isEditable,

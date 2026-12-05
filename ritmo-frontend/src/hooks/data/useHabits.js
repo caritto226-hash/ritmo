@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import habitsService from "../../services/habits.service";
 import categoriesService from "../../services/categories.service";
 import { isHabitDone } from "./todaySelectors";
-import { getGoalType, HABIT_LOG_WINDOW_DAYS, isEditableDate, withDayProgress } from "./habitSelectors";
+import { getGoalType, HABIT_LOG_WINDOW_DAYS, isEditableDate, selectHeatKeys, withDayProgress } from "./habitSelectors";
 import { selectWeekDays } from "./taskSelectors";
 import { toDateKey } from "../../utils/dates";
 import { usePageState } from "../../ui/shell/ShellContext";
@@ -37,6 +37,10 @@ export default function useHabits({ notify, todayKey } = {}) {
   // null = hoy, así el día elegido sigue a la medianoche sin quedarse en el día anterior.
   const [selectedDate, setSelectedDate] = usePageState("data:habits-date", null);
   const [log, setLog] = usePageState("data:habits-log", []);
+  // Historial de las 5 semanas del mapa de constancia (también la semana de cada tarjeta y
+  // "Esta semana") y las rachas de GET /habits/stats.
+  const [history, setHistory] = usePageState("data:habits-history", []);
+  const [stats, setStats] = usePageState("data:habits-stats", null);
   // Ya cargado en esta visita a la ruta: la página se volvió a montar al cruzar los 760 px.
   const restoredRef = useRef(!loading);
   const [pending, setPending] = useState({});
@@ -111,7 +115,28 @@ export default function useHabits({ notify, todayKey } = {}) {
     loadProgress();
   }, [loadProgress, rangeFrom, rangeTo]);
 
-  const refresh = useCallback(() => Promise.all([loadHabits(), loadProgress()]), [loadHabits, loadProgress]);
+  // Historial (desde el inicio de la semana de hace 4 semanas hasta hoy) y rachas. Si fallan, la
+  // pantalla sigue con lo que tenía: son cifras de apoyo, no la lista de hábitos.
+  const historyFrom = todayKey ? selectHeatKeys(todayKey, weekStart)[0] : null;
+  const loadInsights = useCallback(async () => {
+    if (!historyFrom) return;
+    const [historyResult, statsResult] = await Promise.allSettled([
+      habitsService.getProgress(historyFrom, todayKey),
+      habitsService.getStats(),
+    ]);
+    if (!activeRef.current) return;
+    if (historyResult.status === "fulfilled") setHistory(historyResult.value ?? []);
+    if (statsResult.status === "fulfilled") setStats(statsResult.value ?? null);
+  }, [historyFrom, todayKey, setHistory, setStats]);
+
+  useEffect(() => {
+    loadInsights();
+  }, [loadInsights]);
+
+  const refresh = useCallback(
+    () => Promise.all([loadHabits(), loadProgress(), loadInsights()]),
+    [loadHabits, loadProgress, loadInsights],
+  );
 
   useEffect(() => {
     activeRef.current = true;
@@ -308,6 +333,8 @@ export default function useHabits({ notify, todayKey } = {}) {
     habits: dayHabits,
     todayHabits: habits,
     log,
+    history,
+    stats,
     selectedDate: day,
     isToday,
     isEditable,

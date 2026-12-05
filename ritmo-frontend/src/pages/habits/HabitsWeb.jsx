@@ -8,21 +8,22 @@ import ProgressRing from "../../ui/charts/ProgressRing";
 import HeatMap from "../../ui/charts/HeatMap";
 import ReminderLine from "../../ui/charts/ReminderLine";
 import {
-  DAY_LETTERS as LETTERS,
   HABIT_LOG_WINDOW_DAYS,
   appliesToday as appliesTodayOf,
   formatHabitMeta,
   getHabitTint,
-  getHeatLevel,
   getTodayMessage,
   isHabitDone,
   selectCardWeek,
   selectHabitProgress,
   selectHabitWeekKeys,
+  selectHabitWeekRate,
+  selectHeatCells,
   selectHeatKeys,
   selectNextReminder,
   selectReminderLine,
   selectTodaySummary,
+  selectWeekLetters,
   splitByToday,
 } from "../../hooks/data/habitSelectors";
 import { formatHourLabel } from "../../utils/dates";
@@ -31,6 +32,15 @@ import { HABITS_PREVIEW } from "./habitsPreview";
 import styles from "./HabitsWeb.module.css";
 
 const HABIT_ICON_FALLBACK = "heart-pulse";
+
+const days = (count) => `${count} ${count === 1 ? "día" : "días"}`;
+
+// "+8%", "−3%" o "=" contra los mismos días de la semana pasada (undefined: sin semana para comparar).
+function formatRateDelta(delta) {
+  if (delta === null) return undefined;
+  if (delta === 0) return "=";
+  return `${delta > 0 ? "+" : "−"}${Math.abs(delta)}%`;
+}
 
 // "Recordatorios cada 3 horas" del mockup (vista previa): ya tomados según el conteo real del
 // primer hábito de cantidad (0 si no hay ninguno).
@@ -62,6 +72,8 @@ function HabitsWeb({
   habits,
   todayHabits,
   log,
+  history,
+  stats,
   selectedDate,
   isToday,
   isEditable,
@@ -87,14 +99,18 @@ function HabitsWeb({
   const next = selectNextReminder(todayHabits, now.hours);
   const groups = splitByToday(habits);
 
+  // Rachas de GET /habits/stats: la de hoy ya cuenta si el día está cumplido.
+  const streakById = new Map((stats?.habits ?? []).map((entry) => [entry.habitId, entry.streak]));
+
   function renderCard(habit) {
-    const index = habits.indexOf(habit);
     const done = isHabitDone(habit);
     const offDay = groups.offDay.includes(habit);
     // La semana de la tarjeta es la de hoy: sale del hábito con el avance de hoy.
     const todayHabit = todayHabits.find((item) => item.id === habit.id) || habit;
-    const week = selectCardWeek(todayHabit, weekKeys, todayKey, P?.weeks[index % P.weeks.length]);
+    const week = selectCardWeek(todayHabit, weekKeys, todayKey, history);
     const doneDays = week.filter((day) => day.value >= 1).length;
+    const applicableDays = week.filter((day) => day.value !== null && day.key <= todayKey).length;
+    const habitStreak = streakById.get(habit.id);
     return (
       <HabitCard
         key={habit.id}
@@ -105,12 +121,9 @@ function HabitsWeb({
         done={done}
         progress={selectHabitProgress(habit)}
         offDay={offDay}
-        streak={P ? `${P.streaks[index % P.streaks.length] + (done ? 1 : 0)} días` : null}
+        streak={habitStreak ? days(habitStreak.current) : null}
         week={week}
-        weekNoData={!P}
-        weekLabel={P
-          ? `Esta semana: ${doneDays} de 7 días cumplidos`
-          : `Esta semana: hoy ${!appliesTodayOf(todayHabit) ? "no toca" : isHabitDone(todayHabit) ? "cumplido" : "pendiente"}; los días anteriores, próximamente`}
+        weekLabel={`Esta semana: ${doneDays} de ${applicableDays} ${applicableDays === 1 ? "día cumplido" : "días cumplidos"}; hoy ${!appliesTodayOf(todayHabit) ? "no toca" : isHabitDone(todayHabit) ? "cumplido" : "pendiente"}`}
         disabled={isPending(habit.id) || !isEditable}
         day={dayWords}
         onToggle={() => onToggle(habit)}
@@ -121,11 +134,30 @@ function HabitsWeb({
     );
   }
 
+  // Cifras de la semana y las rachas: siempre de hoy. Los deltas solo salen cuando hay con qué
+  // compararlos ("+1": hoy ya sumó a la racha; "récord": la racha actual es la mejor).
+  const streak = stats?.streak ?? null;
+  const todayComplete = todaySummary.total > 0 && todaySummary.done === todaySummary.total;
+  const weekRate = selectHabitWeekRate(todayHabits, history, todayKey, weekStart);
   const titleStats = [
-    { value: P?.stats.streak ?? null, delta: P?.stats.streakDelta ?? null, deltaTone: "positive", label: "Días de racha" },
+    {
+      value: streak ? streak.current : null,
+      delta: streak && todayComplete && streak.current > 0 ? "+1" : undefined,
+      deltaTone: "positive",
+      label: "Días de racha",
+    },
     { value: `${summary.done}/${summary.total}`, delta: isToday ? "hoy" : dayWords.title.toLowerCase(), label: "Cumplidos" },
-    { value: P?.stats.week ?? null, delta: P?.stats.weekDelta ?? null, deltaTone: "positive", label: "Esta semana" },
-    { value: P?.stats.best ?? null, delta: P?.stats.bestDelta ?? null, label: "Mejor racha" },
+    {
+      value: weekRate.pct === null ? "0%" : `${weekRate.pct}%`,
+      delta: formatRateDelta(weekRate.delta),
+      deltaTone: weekRate.delta < 0 ? "negative" : "positive",
+      label: "Esta semana",
+    },
+    {
+      value: streak ? streak.best : null,
+      delta: streak && streak.best > 0 && streak.current === streak.best ? "récord" : undefined,
+      label: "Mejor racha",
+    },
   ];
 
   const firstCount = todayHabits.map(selectHabitProgress).find((progress) => progress?.type === "count");
@@ -137,13 +169,8 @@ function HabitsWeb({
       ? "Sin recordatorios"
       : `${reminderCount} ${reminderCount === 1 ? "hora" : "horas"} con recordatorio`;
 
-  const heatKeys = selectHeatKeys(todayKey);
-  const pastCount = heatKeys.filter((key) => key < todayKey).length;
-  const heatCells = heatKeys.map((key, index) => {
-    if (key < todayKey) return { key, level: P ? P.heat[P.heat.length - pastCount + index] ?? 0 : null };
-    if (key === todayKey) return { key, level: getHeatLevel(todaySummary), today: true };
-    return { key, future: true };
-  });
+  const heatCells = selectHeatCells(todayHabits, history, selectHeatKeys(todayKey, weekStart), todayKey);
+  const activeDays = heatCells.filter((cell) => !cell.future && cell.level > 0).length;
 
   return (
     <>
@@ -235,12 +262,9 @@ function HabitsWeb({
             <Card aria-labelledby="h-const" className={styles.const}>
               <CardHeader titleId="h-const" title="Constancia" meta="Últimas 5 semanas" className={styles.cardHeader} />
               <HeatMap
-                letters={LETTERS}
+                letters={selectWeekLetters(weekStart)}
                 cells={heatCells}
-                noData={!P}
-                ariaLabel={P
-                  ? "Mapa de constancia: la mayoría de días con 3 o 4 hábitos cumplidos"
-                  : `Mapa de constancia: hoy ${todaySummary.done} de ${todaySummary.total} hábitos cumplidos; los días anteriores, próximamente`}
+                ariaLabel={`Mapa de constancia de las últimas 5 semanas: ${activeDays} ${activeDays === 1 ? "día" : "días"} con hábitos cumplidos; hoy ${todaySummary.done} de ${todaySummary.total}`}
               />
             </Card>
 

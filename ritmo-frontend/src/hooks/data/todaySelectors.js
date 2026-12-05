@@ -49,9 +49,11 @@ export function selectDayEvents(events, dateKey) {
 export function selectRitmo({ tasks, habits, events }, todayKey) {
   const dayTasks = selectDayTasks(tasks, todayKey);
   const dayEvents = selectDayEvents(events, todayKey);
+  // Solo los hábitos que tocan hoy (misma regla que habitSelectors → appliesToday y el backend).
+  const dayHabits = habits.filter((habit) => habit.appliesToday !== false);
   const parts = {
     tasks: { done: dayTasks.filter(isTaskDone).length, total: dayTasks.length },
-    habits: { done: habits.filter(isHabitDone).length, total: habits.length },
+    habits: { done: dayHabits.filter(isHabitDone).length, total: dayHabits.length },
     events: { done: dayEvents.filter(isEventDone).length, total: dayEvents.length },
   };
   const done = parts.tasks.done + parts.habits.done + parts.events.done;
