@@ -125,15 +125,19 @@ export function TasksWidget({ summary, doneCount, todayKey }) {
 }
 
 // Finanzas: pagos y cobros por confirmar de hoy y vencidos (o los de mañana) y el saldo del mes.
-export function FinanceWidget({ summary, finance, todayKey }) {
+// message: selectFinanceMessage (saldo negativo → por confirmar → próximos → nada pendiente).
+export function FinanceWidget({ summary, finance, message, todayKey }) {
+  const hasDue = summary.items.some((item) => item.scheduledDate.slice(0, 10) <= todayKey);
+  let unit = "por confirmar";
+  if (!hasDue && summary.items.length > 0) unit = summary.mode === "tomorrow" ? "mañana" : "próximos";
   return (
     <>
       <WidgetHead icon="wallet" iconClass={styles.iconMint} title="Finanzas" />
       <div className={styles.bigRow}>
         <span className={styles.midNumber}>{summary.items.length}</span>
-        <span className={styles.midUnit}>{summary.mode === "tomorrow" ? "mañana" : "por confirmar"}</span>
+        <span className={styles.midUnit}>{unit}</span>
       </div>
-      <SummaryLines summary={summary} todayKey={todayKey} lineFor={paymentLine(todayKey)} />
+      <SummaryLines summary={summary} todayKey={todayKey} lineFor={paymentLine(todayKey)} note={message.text} />
       <span className={styles.flex} />
       <span className={styles.meta}>Disponible {finance ? formatCurrency(finance.balance) : NO_DATA}</span>
     </>

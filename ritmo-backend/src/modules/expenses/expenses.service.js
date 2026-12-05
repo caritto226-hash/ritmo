@@ -51,13 +51,8 @@ async function getMonthlySummary(userId) {
 		throw error;
 	}
 
-	const summary = await expensesRepository.getMonthlySummaryByUser(userId, getTodayInBogota());
-
-	return {
-		income: Number(summary.income),
-		expenses: Number(summary.expenses),
-		balance: Number(summary.balance),
-	};
+	// { income, expenses, balance } hasta hoy y scheduledThisMonth { total, income, expenses, items }.
+	return expensesRepository.getMonthlySummaryByUser(userId, getTodayInBogota());
 }
 
 async function getExpenseById(expenseId, userId) {

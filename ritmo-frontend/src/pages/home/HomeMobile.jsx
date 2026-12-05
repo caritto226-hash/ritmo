@@ -82,7 +82,7 @@ function HomeMobile({
     eventos: () => <EventsWidget summary={summaries.events} todayKey={todayKey} />,
     habitos: () => <HabitsWidget summary={ritmo.habits} pending={summaries.habits} todayKey={todayKey} />,
     tareas: () => <TasksWidget summary={summaries.tasks} doneCount={tasksDone} todayKey={todayKey} />,
-    fin: () => <FinanceWidget summary={summaries.payments} finance={model.finance} todayKey={todayKey} />,
+    fin: () => <FinanceWidget summary={summaries.payments} finance={model.finance} message={model.financeMessage} todayKey={todayKey} />,
     pagos: () => <PaymentsWidget groups={reminders} today={todayKey} onSettle={onSettle} />,
     dia: () => <DayWidget tasks={model.tasks} events={model.events} nowHours={now.hours} />,
   };

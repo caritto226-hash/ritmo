@@ -149,7 +149,9 @@ function HomeWeb({
         onCounter={(habit) => (isHabitDone(habit) ? onAdjustHabit(habit) : onIncrementHabit(habit))}
       />
     ),
-    fin: () => <FinanceWidget summary={summaries.payments} finance={model.finance} todayKey={todayKey} onSettle={onSettle} />,
+    fin: () => (
+      <FinanceWidget summary={summaries.payments} finance={model.finance} message={model.financeMessage} todayKey={todayKey} onSettle={onSettle} />
+    ),
     gastos: () => <WeekExpensesWidget week={model.week} />,
   };
 

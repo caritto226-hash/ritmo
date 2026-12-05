@@ -1,4 +1,5 @@
 const { pool } = require('../../config/mysql');
+const { summarizeMonth } = require('../../utils/month-summary');
 
 const expenseSelect = `SELECT
 	expense.id,
@@ -77,21 +78,12 @@ async function findAllByUser(userId, categoryId) {
 	return rows.map(mapExpense);
 }
 
+// Resumen del mes de today: ingresos, gastos y saldo solo hasta hoy; lo que tiene fecha futura
+// dentro del mes va aparte en scheduledThisMonth (utils/month-summary.js, misma regla que el
+// frontend). Se leen los movimientos del mes para devolver también la lista de lo programado.
 async function getMonthlySummaryByUser(userId, today) {
-	const [rows] = await pool.query(
-		`SELECT
-			COALESCE(SUM(CASE WHEN amount > 0 THEN amount ELSE 0 END), 0) AS income,
-			COALESCE(SUM(CASE WHEN amount < 0 THEN ABS(amount) ELSE 0 END), 0) AS expenses,
-			COALESCE(SUM(amount), 0) AS balance
-		FROM expenses
-		WHERE user_id = ?
-			AND deleted_at IS NULL
-			AND expense_date >= DATE_FORMAT(?, '%Y-%m-01')
-			AND expense_date < DATE_ADD(DATE_FORMAT(?, '%Y-%m-01'), INTERVAL 1 MONTH)`,
-		[userId, today, today],
-	);
-
-	return rows[0];
+	const monthExpenses = await findRecentByUser(userId, today);
+	return summarizeMonth(monthExpenses, today);
 }
 
 async function findRecentByUser(userId, today) {
