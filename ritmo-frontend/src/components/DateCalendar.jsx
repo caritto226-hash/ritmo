@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import usePreferences from "../hooks/usePreferences";
-import { getWeekdayOrder, weekdayIndex } from "../utils/dates";
+import { getWeekdayOrder } from "../utils/dates";
+import { selectMonthCells } from "../hooks/data/calendarSelectors";
 import "../styles/date-calendar.css";
 
 const monthFormatter = new Intl.DateTimeFormat("es-CO", { month: "long" });
@@ -54,22 +55,12 @@ function DateCalendar({ name, value, onChange, label, required = false, onClear 
 
   const year = visibleMonth.getFullYear();
   const month = visibleMonth.getMonth();
-  const firstWeekday = weekdayIndex(new Date(year, month, 1).getDay(), weekStart);
   const weekdayLabels = getWeekdayOrder(weekStart).map((weekday) => WEEKDAY_LABELS[weekday]);
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
   const today = formatDate(new Date());
-  const days = [
-    ...Array.from({ length: firstWeekday }, (_, index) => ({ key: `empty-${index}` })),
-    ...Array.from({ length: daysInMonth }, (_, index) => {
-      const day = index + 1;
-      const date = new Date(year, month, day);
-      return {
-        key: formatDate(date),
-        date,
-        day,
-      };
-    }),
-  ];
+  // Celdas del mes según weekStart (regla compartida con RangeCalendar).
+  const days = selectMonthCells(year, month, weekStart).map((cell) => (
+    cell.key ? { ...cell, date: new Date(year, month, cell.day) } : { key: cell.id }
+  ));
 
   function changeMonth(offset) {
     setVisibleMonth((current) => new Date(current.getFullYear(), current.getMonth() + offset, 1));

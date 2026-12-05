@@ -53,12 +53,13 @@ button.pill:disabled,
   color: var(--text-3);
 }
 
+/* Vencida: lavanda (ENTREGA_FASE3 §1, nunca rojo). */
 .overdue {
-  border: 1px solid var(--danger-border);
-  background: var(--danger-bg);
-  color: var(--danger);
+  border: 1px solid var(--text-late);
+  background: var(--late-bg);
+  color: var(--text-late);
   font-weight: 600;
-  --pill-line: var(--danger-border);
+  --pill-line: var(--text-late);
 }
 
 .check {

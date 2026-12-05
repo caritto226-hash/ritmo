@@ -90,6 +90,6 @@
 }
 
 .overdue {
-  color: var(--danger);
+  color: var(--text-late);
   font-weight: 600;
 }

@@ -7,6 +7,7 @@ import { PreferencesContext, usePreferencesStore } from "../hooks/usePreferences
 import AppShellWeb from "../ui/shell/AppShellWeb";
 import MobileShell, { MobileTopBar } from "../ui/shell/MobileShell";
 import MobileDrawer from "../ui/shell/MobileDrawer";
+import Fab from "../ui/shell/Fab";
 import { ShellContext } from "../ui/shell/ShellContext";
 import PillButton from "../ui/primitives/PillButton";
 import Toast from "../ui/primitives/Toast";
@@ -14,17 +15,17 @@ import { CategoriesSheet, NewActivitySheet, SettingsSheet } from "./ShellSheets"
 import { FEATURES, whenEnabled } from "../constants/features";
 import styles from "./MainLayout.module.css";
 
-// En móvil, el + de la pantalla de un módulo abre directo su formulario (Tareas.dc.html: "Nueva tarea",
-// Eventos.dc.html: "Nuevo evento", Habitos.dc.html: "Nuevo hábito").
+// En móvil, el Fab "+" de la pantalla de un módulo abre directo su formulario ("Nueva tarea",
+// "Nuevo evento", "Nuevo hábito"); en las demás, "Nueva actividad" (ENTREGA_FASE3 §2).
 const CREATE_SHORTCUTS = {
   "/tasks": "Nueva tarea",
   "/events": "Nuevo evento",
   "/habits": "Nuevo hábito",
 };
 
-// Finanzas.dc.html: barra con menú y campana, sin "+" (los accesos rápidos de la pantalla crean
-// ingresos, gastos y recurrentes). Recurrentes.dc.html es una subpantalla con "Volver" propio:
-// sin barra superior ni barra inferior.
+// Finanzas: por ahora sin "+" (los accesos rápidos de la pantalla crean ingresos, gastos y
+// recurrentes); en la Parte B su Fab abrirá "Nuevo movimiento". Recurrentes es una subpantalla
+// con "Volver" propio: sin barra superior, barra inferior ni Fab.
 const NO_ADD_PATHS = ["/expenses"];
 const SUB_SCREENS = ["/expenses/recurrences"];
 
@@ -112,6 +113,7 @@ function MainLayout() {
   const createLabel = CREATE_SHORTCUTS[location.pathname];
   const hideAdd = NO_ADD_PATHS.includes(location.pathname);
   const isSubScreen = SUB_SCREENS.includes(location.pathname);
+  const showFab = !isWeb && !hideAdd && !isSubScreen;
 
   // Campana: oculta mientras no existan notificaciones (constants/features.js).
   const onNotifications = FEATURES.notifications ? () => comingSoon("Notificaciones") : undefined;
@@ -148,7 +150,7 @@ function MainLayout() {
         onLogout={logout}
       />
       {sheet === "categories" && <CategoriesSheet open onClose={() => setSheet(null)} notify={notify} />}
-      <Toast toast={toast} onDone={() => setToast(null)} />
+      <Toast toast={toast} onDone={() => setToast(null)} aboveFab={showFab} />
     </>
   );
 
@@ -185,18 +187,22 @@ function MainLayout() {
 
   return provide(
     <>
-      <MobileShell layout={isHome ? "home" : "default"} showTabBar={!isSubScreen}>
+      <MobileShell layout={isHome ? "home" : "default"} showTabBar={!isSubScreen} withFab={showFab}>
         {!isSubScreen && (
           <MobileTopBar
             elevated={Boolean(createLabel) || hideAdd}
-            addLabel={createLabel}
             onMenu={() => setDrawerOpen(true)}
-            onAdd={hideAdd ? undefined : () => (createLabel ? startActivity(location.pathname) : setSheet("new"))}
             onNotifications={onNotifications}
           />
         )}
         <Suspense fallback={null}><Outlet /></Suspense>
       </MobileShell>
+      {showFab && (
+        <Fab
+          label={createLabel || "Nueva actividad"}
+          onClick={() => (createLabel ? startActivity(location.pathname) : setSheet("new"))}
+        />
+      )}
       <MobileDrawer
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}

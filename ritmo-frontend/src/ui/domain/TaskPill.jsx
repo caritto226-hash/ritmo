@@ -8,7 +8,7 @@ import styles from "./TaskPill.module.css";
  * variant "web" (TareasWeb.dc.html): gris claro; toda la píldora completa la tarea.
  * variant "mobile" (Tareas.dc.html): color de la categoría con vidrio; el círculo completa la
  * tarea y el título abre el detalle (onOpen).
- * tone "overdue": borde y texto --danger (tareas vencidas en móvil).
+ * tone "overdue": borde y texto --text-late sobre --late-bg (tareas vencidas en móvil).
  * tone "canceled": evento cancelado (borde punteado, texto --text-done, sin check).
  * toggleLabel reemplaza la etiqueta del check (Eventos: "Marcar realizado: …").
  */

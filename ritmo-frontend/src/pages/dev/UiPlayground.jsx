@@ -14,6 +14,8 @@ import AppShellWeb from "../../ui/shell/AppShellWeb";
 import BrandLogo from "../../ui/shell/BrandLogo";
 import PageTitle from "../../ui/shell/PageTitle";
 import MobileShell, { CirclePill, MobilePageTitle, MobileTopBar } from "../../ui/shell/MobileShell";
+import Fab from "../../ui/shell/Fab";
+import Phase3ComponentsDemo from "./Phase3ComponentsDemo";
 import HomeComponentsDemo from "./HomeComponentsDemo";
 import TasksComponentsDemo from "./TasksComponentsDemo";
 import EventsComponentsDemo from "./EventsComponentsDemo";
@@ -29,6 +31,7 @@ const COLOR_TOKENS = [
   "--accent", "--accent-strong", "--mint", "--mint-soft", "--teal", "--teal-soft", "--lav-grey",
   "--lav-grey-2", "--lime-soft", "--lilac", "--income", "--danger", "--danger-strong", "--danger-bg",
   "--danger-chip", "--warning", "--notify", "--ritmo-gradient", "--dark-card", "--bubble-gradient",
+  "--text-late", "--late-bg", "--late-on-dark-bg", "--late-on-dark-text", "--range-band",
 ];
 
 const RAIL_DEMO = [
@@ -280,8 +283,8 @@ function UiPlayground() {
         <section className={styles.section} aria-labelledby="sec-shell-mobile">
           <h2 id="sec-shell-mobile" className={styles.h2}>MobileShell y BottomTabBar</h2>
           <div className={styles.frames}>
-            <MobileShell layout="home" contained>
-              <MobileTopBar onAdd={() => {}} />
+            <MobileShell layout="home" contained withFab fab={<Fab contained label="Nueva actividad" onClick={() => {}} />}>
+              <MobileTopBar />
               <MobilePageTitle
                 title="Hola, Ana"
                 subtitle="Domingo 1 de noviembre"
@@ -291,8 +294,8 @@ function UiPlayground() {
                 <Card radius="bento" padding="sm"><CardHeader title="Widget" /></Card>
               </div>
             </MobileShell>
-            <MobileShell contained>
-              <MobileTopBar elevated onAdd={() => {}} addLabel="Nueva tarea" />
+            <MobileShell contained withFab fab={<Fab contained label="Nueva tarea" onClick={() => {}} />}>
+              <MobileTopBar elevated />
               <MobilePageTitle title="Mis tareas" subtitle="Miércoles 28 de octubre" action={<CirclePill icon="calendar">Calendario</CirclePill>} />
               <div className={styles.mobileBody}>
                 <Card radius="list" padding="sm"><span className={styles.caption}>Lista</span></Card>
@@ -301,6 +304,7 @@ function UiPlayground() {
           </div>
         </section>
 
+        <Phase3ComponentsDemo />
         <HomeComponentsDemo theme={theme} onToggleTheme={toggleTheme} />
         <TasksComponentsDemo />
         <EventsComponentsDemo />

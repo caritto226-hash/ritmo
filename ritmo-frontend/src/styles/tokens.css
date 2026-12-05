@@ -52,6 +52,11 @@
   /* Tarjeta de pago o cobro vencido: lavanda del tema al 22 % (#a99ec738) con borde blanco. */
   --late-card-bg: color-mix(in srgb, var(--accent) 22%, transparent);
   --late-card-border: var(--surface);
+  /* Fondo suave de lo vencido o por revisar: bloque de vencidas, AlertPill (ENTREGA_FASE3 §1). */
+  --late-bg: #F2EFFA;
+  /* AlertPill sobre la tarjeta negra (Disponible hoy): lavanda translúcida y texto lila claro. */
+  --late-on-dark-bg: rgba(169, 158, 199, 0.25);
+  --late-on-dark-text: #D9D0F5;
   --glow-accent: 0 0 16px #7c66b7;
   --mint: #B9DECD;
   --mint-soft: #DDEFE6;
@@ -64,6 +69,8 @@
   --lav-grey-2: #E3E6EE;
   --lime-soft: #F1F9C4;
   --lilac: #E4DEFB;
+  /* Días intermedios de un rango en RangeCalendar y en el calendario: franja lavanda. */
+  --range-band: var(--lilac);
   --bubble-gradient: radial-gradient(circle at 35% 30%, #A9DEDB 0%, #8ED0CD 60%, #7CC4C1 100%);
 
   /* Pasteles con transparencia (bloques de línea de tiempo y filas de hábito) */
@@ -176,6 +183,7 @@
   --shadow-tabbar: 0 10px 30px rgba(18, 18, 18, 0.10);
   --shadow-popover: 0 18px 40px rgba(20, 22, 30, 0.14);
   --shadow-sheet: 0 -10px 30px rgba(17, 17, 20, 0.12);
+  --shadow-fab: 0 12px 28px rgba(18, 18, 18, 0.28);
   --shadow-dark-card: 0 14px 32px rgba(17, 17, 20, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.18);
   --shadow-glass: 0 6px 18px rgba(80, 170, 165, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.9);
   --shadow-selected: 0 0 0 2px #121212, 0 8px 18px rgba(18, 18, 18, 0.12);
@@ -231,6 +239,12 @@
   --tabbar-h: 64px;
   --tabbar-inset: 12px;
   --tabbar-bottom: 10px;
+  /* Botón flotante "+" (móvil): 60 px, 16 px sobre la barra inferior. */
+  --fab-size: 60px;
+  --fab-gap: 16px;
+
+  /* ── Capas (z-index) ── barra inferior 40 · Fab 45 · hojas 50 · cajón y Toast 60 */
+  --z-fab: 45;
 
   /* ── Movimiento ── */
   --motion-fast: 150ms ease;
@@ -253,6 +267,11 @@
 
   /* Morado claro: 7,2:1 sobre --surface (el #5b4af0 de modo claro no llega a 4,5:1 aquí). */
   --text-late: #A99BFF;
+  /* Lavanda muy oscura: --text-late queda a 6,6:1 encima. */
+  --late-bg: #25212F;
+  --late-on-dark-bg: rgba(169, 158, 199, 0.22);
+  --late-on-dark-text: #D9D0F5;
+  --range-band: #2E2940;
 
   --line: #2A2B30;
   --line-ring: #2E2F34;
@@ -324,6 +343,7 @@
   --quote-bg: rgba(30, 31, 36, 0.6);
   --scrim: rgba(0, 0, 0, 0.6);
 
+  --shadow-fab: 0 12px 28px rgba(0, 0, 0, 0.55);
   --shadow-selected: 0 0 0 2px #F2F2F3, 0 8px 18px rgba(0, 0, 0, 0.4);
   --ring-edit: 0 0 0 2px #F2F2F3, 0 12px 30px rgba(0, 0, 0, 0.4);
   --ring-avatar: 0 0 0 1px #2E2F34;

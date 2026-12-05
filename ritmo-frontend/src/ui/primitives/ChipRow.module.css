@@ -1,0 +1,47 @@
+.wrap {
+  position: relative;
+  min-width: 0;
+}
+
+.row {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  /* Espacio para el foco y el área táctil de los chips, sin barra de desplazamiento visible. */
+  padding: 2px;
+  margin: -2px;
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
+}
+
+.row::-webkit-scrollbar { display: none; }
+.row > * { flex: none; scroll-snap-align: start; }
+
+/* Degradado al borde derecho con la flecha: el fondo de la fila es el de la pantalla o la tarjeta
+   (--chip-row-bg, por defecto --bg). */
+.fade {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  background: linear-gradient(to right, transparent, var(--chip-row-bg, var(--bg)) 60%);
+  pointer-events: none;
+}
+
+.more {
+  width: 28px;
+  height: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  pointer-events: auto;
+}

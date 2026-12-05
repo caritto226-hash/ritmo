@@ -7,7 +7,8 @@ const TOAST_DURATION_MS = 3000;
 
 // Aviso flotante anunciado con aria-live. La región viva siempre está montada para que
 // los lectores de pantalla detecten cada mensaje nuevo; toast = { id, message, type }.
-function Toast({ toast, onDone }) {
+// aboveFab (móvil con Fab): el aviso sube por encima del "+" para no taparlo.
+function Toast({ toast, onDone, aboveFab = false }) {
   useEffect(() => {
     if (!toast) return undefined;
     const timer = setTimeout(onDone, TOAST_DURATION_MS);
@@ -15,7 +16,7 @@ function Toast({ toast, onDone }) {
   }, [toast, onDone]);
 
   return createPortal(
-    <div className={styles.region} aria-live="polite" aria-atomic="true">
+    <div className={cx(styles.region, aboveFab && styles.aboveFab)} aria-live="polite" aria-atomic="true">
       {toast && (
         <p className={cx(styles.toast, toast.type === "error" && styles.error)} key={toast.id}>
           {toast.message}

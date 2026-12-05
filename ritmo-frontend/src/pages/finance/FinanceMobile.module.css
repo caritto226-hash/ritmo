@@ -136,7 +136,8 @@
 }
 
 .income { color: var(--income); }
-.expense { color: var(--danger); }
+/* Gastos en --text, nunca en rojo (ENTREGA_FASE3 §1, Montos). */
+.expense { color: var(--text); }
 
 /* ── Bloques ── */
 .block {
