@@ -2,6 +2,9 @@ const allowedPriorities = new Set(['alta', 'media', 'baja']);
 // Coincide con tasks.title VARCHAR(45); el mismo límite aplica al crear y al editar.
 const MAX_TITLE_LENGTH = 45;
 const MAX_DESCRIPTION_LENGTH = 2000;
+// Duración en minutos: la misma regla al crear y al editar (null la quita al editar).
+const MAX_DURATION_MINUTES = 1440;
+const DURATION_ERROR = `La duración debe ser un entero entre 1 y ${MAX_DURATION_MINUTES} minutos`;
 
 function validateCreateTask(req, res, next) {
 	const {
@@ -46,8 +49,8 @@ function validateCreateTask(req, res, next) {
 		return next(error);
 	}
 
-	if (duration !== undefined && duration !== null && (!Number.isInteger(duration) || duration <= 0 || duration > 1440)) {
-		const error = new Error('La duración debe ser un entero entre 1 y 1440 minutos');
+	if (duration !== undefined && duration !== null && !isValidDuration(duration)) {
+		const error = new Error(DURATION_ERROR);
 		error.statusCode = 400;
 		return next(error);
 	}
@@ -99,7 +102,7 @@ function validateCreateTask(req, res, next) {
 function validateUpdateTask(req, res, next) {
 	const body = req.body || {};
 	const {
-		title, description, priority, categoryId, recurrenceFrequency,
+		title, description, priority, categoryId, recurrenceFrequency, duration,
 		start_at: startAt, end_at: endAt,
 	} = body;
 	// Se acepta "date" (el nombre que usa el POST) además de "due_date".
@@ -202,6 +205,16 @@ function validateUpdateTask(req, res, next) {
 		updateData.end_at = endAt;
 	}
 
+	if (duration !== undefined) {
+		if (duration !== null && !isValidDuration(duration)) {
+			const error = new Error(DURATION_ERROR);
+			error.statusCode = 400;
+			return next(error);
+		}
+
+		updateData.duration = duration;
+	}
+
 	if (Object.keys(updateData).length === 0) {
 		const error = new Error('Debe proporcionar al menos un campo válido para actualizar');
 		error.statusCode = 400;
@@ -247,6 +260,10 @@ function isValidDateTime(value) {
 
 	const date = new Date(`${value}Z`);
 	return !Number.isNaN(date.getTime());
+}
+
+function isValidDuration(value) {
+	return Number.isInteger(value) && value > 0 && value <= MAX_DURATION_MINUTES;
 }
 
 function isValidCategoryId(value) {

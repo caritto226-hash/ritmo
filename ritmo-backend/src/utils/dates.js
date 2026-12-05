@@ -53,8 +53,22 @@ function diffInDays(fromDate, toDate) {
 	return Math.round((toUtc(toDate) - toUtc(fromDate)) / 86400000);
 }
 
+// Corre una fecha y hora ("YYYY-MM-DD HH:mm:ss", como la devuelve MySQL, o "YYYY-MM-DDTHH:mm") los
+// días indicados y conserva la hora. null o vacío devuelven null. Sale en formato MySQL.
+function shiftDateTimeByDays(dateTimeValue, days) {
+	if (!dateTimeValue) {
+		return null;
+	}
+
+	const value = String(dateTimeValue);
+	const time = value.slice(11) || '00:00:00';
+
+	return `${addDaysToDate(value.slice(0, 10), days)} ${time.length === 5 ? `${time}:00` : time}`;
+}
+
 module.exports = {
 	APP_TIME_ZONE,
+	shiftDateTimeByDays,
 	getDateInTimeZone,
 	getTodayInBogota,
 	addDaysToDate,
