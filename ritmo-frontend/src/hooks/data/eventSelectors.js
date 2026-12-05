@@ -153,11 +153,43 @@ export function formatNextWhen(next, todayKey) {
   return daysBetween(todayKey, next.dateKey) === 1 ? "mañana" : formatShortDay(next.dateKey);
 }
 
-// Evento del detalle web cuando todavía no se ha tocado ninguno: el siguiente; si no hay, el
-// último que ya pasó.
+/**
+ * Un evento ya pasó si su día es anterior a hoy o, si es hoy y tiene hora, ya terminó.
+ * Los de todo el día de hoy no han pasado.
+ */
+export function isEventPast(event, todayKey, nowHours) {
+  const dateKey = toDateKey(event.eventDate);
+  if (!dateKey) return false;
+  if (dateKey < todayKey) return true;
+  if (dateKey > todayKey) return false;
+  const range = getEventTimeRange(event);
+  return range !== null && range.end <= nowHours;
+}
+
+// Pasó y sigue en "programado": el diseño lo muestra como "Pasó · sin marcar". No cambia la base.
+export function isEventPastUnmarked(event, todayKey, nowHours) {
+  return event.status === "programado" && isEventPast(event, todayKey, nowHours);
+}
+
+// Agrega isPastUnmarked a cada evento del modelo (Eventos e Inicio).
+export function markPastUnmarked(events, todayKey, nowHours) {
+  return events.map((event) => ({ ...event, isPastUnmarked: isEventPastUnmarked(event, todayKey, nowHours) }));
+}
+
+/**
+ * Evento del detalle web cuando todavía no se ha tocado ninguno: el programado que está en curso
+ * hoy (o de todo el día de hoy) y, si no hay, el siguiente. Nunca uno que ya pasó: sin ninguno,
+ * null.
+ */
 export function selectDefaultEvent(events, todayKey, nowHours) {
-  const next = selectNextEvent(events, todayKey, nowHours);
-  if (next) return next.event;
-  const past = events.filter((event) => !isEventCanceled(event)).sort(compareEvents);
-  return past[past.length - 1] || null;
+  const current = events
+    .filter((event) => (
+      event.status === "programado"
+      && toDateKey(event.eventDate) === todayKey
+      && !isEventPast(event, todayKey, nowHours)
+      && (getEventTimeRange(event)?.start ?? -1) <= nowHours
+    ))
+    .sort(compareEvents)[0];
+  if (current) return current;
+  return selectNextEvent(events, todayKey, nowHours)?.event ?? null;
 }

@@ -205,11 +205,12 @@ function EventsWeb({
                 onEdit={() => onOpen(selected)}
               />
             ) : (
+              // Sin evento en curso ni próximo (nunca se elige uno que ya pasó).
               <EventDetailCard
                 titleId="h-det"
-                kicker="Sin eventos"
-                title="Aún no tienes eventos"
-                reminder={EVENTS_PREVIEW?.reminder ?? null}
+                kicker={events.length > 0 ? "Sin próximos" : "Sin eventos"}
+                title={events.length > 0 ? "No tienes eventos próximos" : "Aún no tienes eventos"}
+                reminder={REMINDER}
                 empty
                 onEmptyAction={onCreate}
               />
@@ -277,6 +278,7 @@ function SelectedEventCard({ event, todayKey, nowHours, inView, disabled, onTogg
   let kicker = "Programado";
   if (canceled) kicker = "Cancelado";
   else if (done) kicker = "Realizado";
+  else if (event.isPastUnmarked) kicker = "Pasó · sin marcar";
   else if (minutes > 0) kicker = `Empieza en ${formatCountdown(minutes)}`;
 
   return (
