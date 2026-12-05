@@ -139,7 +139,7 @@ function FinancePage({ view = "summary" }) {
     balance: balanceCard,
     hidden,
     onToggleHidden: toggleHidden,
-    week: selectWeekSpending(expenses, todayKey),
+    week: selectWeekSpending(expenses, todayKey, preferences.weekStart),
     shares: selectCategoryShares(expenses, monthKey),
     reminders: sortedReminders,
     reminderTotals: { out: reminderGroups.outTotal, in: reminderGroups.inTotal },

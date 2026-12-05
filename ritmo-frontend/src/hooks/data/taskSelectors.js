@@ -1,5 +1,5 @@
 // Cálculos de Tareas a partir de GET /tasks (todo en el cliente: la API no filtra por fecha).
-import { addDays, daysBetween, formatClockWithPeriod, formatShortDay, mondayOf, parseDateKey, toDateKey, WEEKDAYS_SHORT } from "../../utils/dates";
+import { daysBetween, formatClockWithPeriod, formatShortDay, getWeekKeys, parseDateKey, toDateKey, WEEKDAYS_SHORT } from "../../utils/dates";
 import { assignLanes, getTaskTimeRange, isTaskDone, selectDayTasks } from "./todaySelectors";
 
 export const TASK_STATUS_LABELS = {
@@ -97,21 +97,18 @@ export function selectUntimedTasks(tasks, dateKey) {
   return selectDayTasks(tasks, dateKey).filter((task) => !getTaskTimeRange(task));
 }
 
-// Domingo a sábado de la semana de dateKey (tira de días móvil: D L M M J V S).
-export function selectWeekDays(dateKey) {
-  const sunday = addDays(dateKey, -parseDateKey(dateKey).weekday);
-  return Array.from({ length: 7 }, (_, index) => addDays(sunday, index));
+// Los 7 días de la semana de dateKey según weekStart (tiras de días móviles y semana del Inicio).
+export function selectWeekDays(dateKey, weekStart = "monday") {
+  return getWeekKeys(dateKey, weekStart);
 }
 
 /**
- * "Esta semana · completadas por día", de lunes a domingo.
+ * "Esta semana · completadas por día", según weekStart.
  * La API no guarda cuándo se completó una tarea (docs/pendientes.md #5): se cuentan las
  * completadas según su fecha (dueDate), y la tarjeta lo dice en su etiqueta.
  */
-export function selectWeekCompleted(tasks, todayKey) {
-  const monday = mondayOf(todayKey);
-  const days = Array.from({ length: 7 }, (_, index) => {
-    const key = addDays(monday, index);
+export function selectWeekCompleted(tasks, todayKey, weekStart = "monday") {
+  const days = getWeekKeys(todayKey, weekStart).map((key) => {
     return {
       key,
       label: WEEKDAYS_SHORT[parseDateKey(key).weekday],

@@ -1,7 +1,7 @@
 // Cálculos de Finanzas sobre los datos reales de la API. GET /expenses no acepta filtro de fechas
 // y /expenses/summary solo cubre el mes actual (docs/pendientes.md #3): el mes elegido, su
 // comparación con el anterior, la semana y el reparto por categoría se calculan aquí.
-import { addDays, MONTHS, MONTHS_SHORT, mondayOf, parseDateKey, toDateKey, WEEKDAYS_SHORT } from "../../utils/dates";
+import { addDays, getWeekKeys, MONTHS, MONTHS_SHORT, parseDateKey, toDateKey, WEEKDAYS_SHORT } from "../../utils/dates";
 import { formatCurrency, formatDayMonth, frequencyLabels } from "../../utils/financeFormat";
 
 // Chips de tipo antes de las categorías (Todos, Ingresos, Gastos).

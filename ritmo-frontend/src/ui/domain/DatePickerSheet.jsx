@@ -8,8 +8,9 @@ import styles from "./DatePickerSheet.module.css";
 /**
  * Elegir un día en el calendario del mes (hoja en móvil, diálogo centrado en web).
  * El mes visible se toma de value al montar: montarlo solo mientras está abierta.
+ * weekStart: "monday" | "sunday" (preferencia del usuario).
  */
-function DatePickerSheet({ onClose, value, todayKey, markedDates, onSelect, title = "Elegir día" }) {
+function DatePickerSheet({ onClose, value, todayKey, markedDates, onSelect, title = "Elegir día", weekStart = "monday" }) {
   const [view, setView] = useState(() => parseDateKey(value));
 
   function shift(step) {
@@ -32,6 +33,7 @@ function DatePickerSheet({ onClose, value, todayKey, markedDates, onSelect, titl
           month={view.month}
           selectedKey={value}
           todayKey={todayKey}
+          weekStart={weekStart}
           markedDates={markedDates}
           onSelect={pick}
           onPrev={() => shift(-1)}

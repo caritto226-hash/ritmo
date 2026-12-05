@@ -90,12 +90,13 @@ function HabitsWeb({
   onEdit,
   onCreate,
   onStats,
+  weekStart,
 }) {
   const P = HABITS_PREVIEW;
   const todayKey = now.dateKey;
   const summary = selectTodaySummary(habits);
   const todaySummary = selectTodaySummary(todayHabits);
-  const weekKeys = selectHabitWeekKeys(todayKey);
+  const weekKeys = selectHabitWeekKeys(todayKey, weekStart);
   const next = selectNextReminder(todayHabits, now.hours);
   const groups = splitByToday(habits);
 

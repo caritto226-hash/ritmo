@@ -3,6 +3,8 @@ import { useShell, useShellRail } from "../../ui/shell/ShellContext";
 import useHabits from "../../hooks/data/useHabits";
 import useNow from "../../hooks/useNow";
 import useCreateIntent from "../../hooks/useCreateIntent";
+import usePreferences from "../../hooks/usePreferences";
+import { FEATURES, whenEnabled } from "../../constants/features";
 import { isHabitDone, selectDayWords, selectHabitProgress } from "../../hooks/data/habitSelectors";
 import HabitProgressSheet from "../../ui/domain/HabitProgressSheet";
 import ConfirmSheet from "../../ui/domain/ConfirmSheet";
@@ -19,8 +21,9 @@ import HabitsMobile from "./HabitsMobile";
  */
 function HabitsPage() {
   const { isWeb, notify, comingSoon } = useShell();
+  const { weekStart } = usePreferences().preferences;
   const now = useNow();
-  const data = useHabits({ notify, todayKey: now.dateKey });
+  const data = useHabits({ notify, todayKey: now.dateKey, weekStart });
   const [form, setForm] = useState(null);
   const [detailId, setDetailId] = useState(null);
   const [progressId, setProgressId] = useState(null);

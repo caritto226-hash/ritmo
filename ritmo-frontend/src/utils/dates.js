@@ -64,9 +64,36 @@ export function daysInMonth(year, month) {
   return new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
 }
 
-// Lunes de la semana de dateKey (semanas de lunes a domingo).
-export function mondayOf(dateKey) {
-  return addDays(dateKey, -((parseDateKey(dateKey).weekday + 6) % 7));
+// Primer día de la semana según la preferencia weekStart ("monday" | "sunday"), como weekday de JS.
+const WEEK_START_DAY = { monday: 1, sunday: 0 };
+
+function firstWeekday(weekStart) {
+  return WEEK_START_DAY[weekStart] ?? WEEK_START_DAY.monday;
+}
+
+/**
+ * Regla única de la semana: primer día de la semana de dateKey (lunes o domingo según weekStart).
+ * Todas las tiras de días, calendarios y comparaciones semanales salen de aquí.
+ */
+export function getWeekStart(dateKey, weekStart = "monday") {
+  return addDays(dateKey, -((parseDateKey(dateKey).weekday - firstWeekday(weekStart) + 7) % 7));
+}
+
+// Las 7 claves "YYYY-MM-DD" de la semana de dateKey, desde su primer día.
+export function getWeekKeys(dateKey, weekStart = "monday") {
+  const start = getWeekStart(dateKey, weekStart);
+  return Array.from({ length: 7 }, (_, index) => addDays(start, index));
+}
+
+// Weekdays de JS (0 = domingo) en el orden de la semana: [1..6, 0] o [0..6].
+export function getWeekdayOrder(weekStart = "monday") {
+  const first = firstWeekday(weekStart);
+  return Array.from({ length: 7 }, (_, index) => (first + index) % 7);
+}
+
+// Posición (0-6) de un weekday de JS dentro de la semana (columna de un calendario mensual).
+export function weekdayIndex(weekday, weekStart = "monday") {
+  return (weekday - firstWeekday(weekStart) + 7) % 7;
 }
 
 // Días de calendario de fromKey a toKey (negativo si toKey es anterior).

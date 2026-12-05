@@ -4,12 +4,11 @@
 import { DEFAULT_CATEGORY_COLOR } from "../../constants/categoryColors";
 import layoutColumns from "../../ui/charts/layoutColumns";
 import {
-  addDays,
   daysBetween,
   formatClock,
   formatClockWithPeriod,
   formatShortDay,
-  mondayOf,
+  getWeekKeys,
   toDateKey,
 } from "../../utils/dates";
 import { getEventTimeRange, isEventCanceled, isEventDone, selectDayEvents } from "./todaySelectors";
@@ -37,10 +36,9 @@ export function isAllDayEvent(event) {
   return getEventTimeRange(event) === null;
 }
 
-// Lunes a domingo de la semana de dateKey (rejilla web).
-export function selectWeekKeys(dateKey) {
-  const monday = mondayOf(dateKey);
-  return Array.from({ length: 7 }, (_, index) => addDays(monday, index));
+// Los 7 días de la semana de dateKey según weekStart (rejilla web).
+export function selectWeekKeys(dateKey, weekStart = "monday") {
+  return getWeekKeys(dateKey, weekStart);
 }
 
 // Días con eventos (punto de la tira de días y del mes).
@@ -77,9 +75,9 @@ export function selectHourRange(gridDays, startHour = 7, endHour = 20) {
   };
 }
 
-// Cifras junto al título: semana de hoy (lunes a domingo) y hoy, sin importar el día elegido.
-export function selectEventStats(events, todayKey) {
-  const week = new Set(selectWeekKeys(todayKey));
+// Cifras junto al título: semana de hoy (según weekStart) y hoy, sin importar el día elegido.
+export function selectEventStats(events, todayKey, weekStart = "monday") {
+  const week = new Set(selectWeekKeys(todayKey, weekStart));
   const weekEvents = events.filter((event) => week.has(toDateKey(event.eventDate)) && !isEventCanceled(event));
   return {
     week: weekEvents.length,

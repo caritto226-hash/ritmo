@@ -24,12 +24,12 @@ function timeOf(value) {
  * lista. notify(message, type) muestra el aviso del shell.
  *
  * Día elegido (calendario de la semana): selectedDate arranca en hoy (todayKey). Con un día anterior,
- * habits trae el avance de ese día (GET /habits/progress de su semana, de domingo a hoy como máximo)
+ * habits trae el avance de ese día (GET /habits/progress de su semana según weekStart, hasta hoy como máximo)
  * y marcar, "+ 1" y la hoja de avance envían esa fecha. Se registra hasta 6 días atrás
  * (HABIT_LOG_WINDOW_DAYS): más antiguos se ven, pero no se cambian (isEditable). Con un día anterior,
  * habits solo trae los hábitos que ya existían ese día. todayHabits es siempre la lista de hoy.
  */
-export default function useHabits({ notify, todayKey } = {}) {
+export default function useHabits({ notify, todayKey, weekStart = "monday" } = {}) {
   const [habits, setHabits] = usePageState("data:habits", []);
   const [categories, setCategories] = usePageState("data:habits-categories", []);
   const [loading, setLoading] = usePageState("data:habits-loading", true);
@@ -52,7 +52,7 @@ export default function useHabits({ notify, todayKey } = {}) {
   const day = todayKey && selectedDate && selectedDate < todayKey ? selectedDate : todayKey;
   const isToday = !todayKey || day === todayKey;
   const isEditable = isToday || isEditableDate(day, todayKey);
-  const weekKeys = useMemo(() => (day ? selectWeekDays(day) : []), [day]);
+  const weekKeys = useMemo(() => (day ? selectWeekDays(day, weekStart) : []), [day, weekStart]);
   const rangeFrom = weekKeys[0];
   const rangeTo = weekKeys.length ? (weekKeys[6] < todayKey ? weekKeys[6] : todayKey) : undefined;
 

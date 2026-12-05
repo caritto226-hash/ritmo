@@ -5,7 +5,8 @@ import styles from "./WeekStrip.module.css";
 const LETTERS = ["D", "L", "M", "M", "J", "V", "S"];
 
 /**
- * Tira de 7 días (Tareas móvil). days: claves "YYYY-MM-DD" de domingo a sábado.
+ * Tira de 7 días (Tareas móvil). days: las 7 claves "YYYY-MM-DD" de la semana, en el orden
+ * de la preferencia weekStart (la letra sale del día de cada clave).
  * El día elegido va en negro, hoy en lima y un punto marca los días con actividad (markedDates: Set).
  * compact: círculos de 36 px para el widget "Semana" del Inicio; cada día sigue midiendo más de
  * 44 px de alto como área táctil.

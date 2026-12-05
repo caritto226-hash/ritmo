@@ -278,9 +278,9 @@ export function selectReminderLine(habits, nowHours) {
   return { points, progress };
 }
 
-// Rejilla de "Constancia": 5 semanas de lunes a domingo que terminan en la semana de hoy.
-export function selectHeatKeys(todayKey) {
-  const start = addDays(mondayOf(todayKey), -28);
+// Rejilla de "Constancia": 5 semanas (según weekStart) que terminan en la semana de hoy.
+export function selectHeatKeys(todayKey, weekStart = "monday") {
+  const start = addDays(getWeekStart(todayKey, weekStart), -28);
   return Array.from({ length: 35 }, (_, index) => addDays(start, index));
 }
 

@@ -17,6 +17,7 @@ import EventsMobile from "./EventsMobile";
  */
 function EventsPage() {
   const { isWeb, notify, comingSoon } = useShell();
+  const { weekStart } = usePreferences().preferences;
   const now = useNow();
   const data = useEvents({ notify });
   const todayKey = now.dateKey;

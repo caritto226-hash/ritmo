@@ -43,6 +43,7 @@ function TasksWeb({
   error,
   todayKey,
   selectedKey,
+  weekStart,
   now,
   view,
   onPickDate,
@@ -83,7 +84,7 @@ function TasksWeb({
   const untimed = selectUntimedTasks(tasks, selectedKey);
   const baseList = selectListTasks(tasks, view, selectedKey, todayKey);
   const rows = filterTasks(baseList, status, categoryKey);
-  const week = selectWeekCompleted(tasks, todayKey);
+  const week = selectWeekCompleted(tasks, todayKey, weekStart);
   const byCategory = selectByCategory(baseList);
 
   const categoryChips = [
