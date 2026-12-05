@@ -3,6 +3,7 @@ import { usePageState, useShell, useShellRail } from "../../ui/shell/ShellContex
 import useTasks from "../../hooks/data/useTasks";
 import useNow from "../../hooks/useNow";
 import useCreateIntent from "../../hooks/useCreateIntent";
+import usePreferences from "../../hooks/usePreferences";
 import { selectTaskDates } from "../../hooks/data/taskSelectors";
 import DatePickerSheet from "../../ui/domain/DatePickerSheet";
 import CategoryManager from "../../components/CategoryManager";
@@ -18,6 +19,7 @@ import TasksMobile from "./TasksMobile";
  */
 function TasksPage() {
   const { isWeb, notify, comingSoon } = useShell();
+  const { weekStart } = usePreferences().preferences;
   const now = useNow();
   const data = useTasks({ notify });
   const todayKey = now.dateKey;
@@ -53,6 +55,7 @@ function TasksPage() {
     error: data.error,
     todayKey,
     selectedKey,
+    weekStart,
     now,
     onSelectDay: selectDay,
     onPickDate: () => setPickingDate(true),
@@ -94,6 +97,7 @@ function TasksPage() {
         <DatePickerSheet
           value={selectedKey}
           todayKey={todayKey}
+          weekStart={weekStart}
           markedDates={selectTaskDates(data.tasks)}
           onSelect={selectDay}
           onClose={() => setPickingDate(false)}

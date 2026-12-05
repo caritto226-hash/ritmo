@@ -9,7 +9,7 @@ import EventDetailCard from "../../ui/domain/EventDetailCard";
 import TaskPill from "../../ui/domain/TaskPill";
 import EventDetailSheet from "../events/EventDetailSheet";
 import EventFormModal from "../events/EventFormModal";
-import { addDays, formatClock, getBogotaNow, mondayOf, parseDateKey, WEEKDAYS_SHORT } from "../../utils/dates";
+import { addDays, formatClock, getBogotaNow, getWeekStart, parseDateKey, WEEKDAYS_SHORT } from "../../utils/dates";
 import categoryColors from "../../constants/categoryColors";
 import styles from "./UiPlayground.module.css";
 
@@ -60,7 +60,7 @@ const SAMPLE_EVENT = {
 
 function EventsComponentsDemo() {
   const today = getBogotaNow().dateKey;
-  const monday = mondayOf(today);
+  const monday = getWeekStart(today, "monday");
   const [done, setDone] = useState({ a: true, b: true, c: true, d: true });
   const [pickedId, setPickedId] = useState("j");
   const [selected, setSelected] = useState(today);

@@ -63,6 +63,7 @@ const CANCELED_BADGE = { "--badge-bg": "var(--surface-muted)", "--badge-ink": "v
 // Eventos web (EventosWeb.dc.html). Las cifras junto al título son de la semana de hoy.
 function EventsWeb({
   events,
+  weekStart,
   loading,
   error,
   todayKey,
@@ -92,10 +93,10 @@ function EventsWeb({
   }
 
   const isWeek = view === "week";
-  const dayKeys = isWeek ? selectWeekKeys(selectedKey) : [selectedKey];
+  const dayKeys = isWeek ? selectWeekKeys(selectedKey, weekStart) : [selectedKey];
   const gridDays = dayKeys.map((key) => ({ key, ...selectGridDay(events, key) }));
   const hourRange = selectHourRange(gridDays);
-  const stats = selectEventStats(events, todayKey);
+  const stats = selectEventStats(events, todayKey, weekStart);
   const upcoming = selectUpcoming(events, todayKey);
 
   const picked = events.find((event) => event.id === pickedId);
@@ -223,6 +224,7 @@ function EventsWeb({
                 month={month.month}
                 selectedKey={selectedKey}
                 todayKey={todayKey}
+                weekStart={weekStart}
                 markedDates={selectEventDates(events)}
                 onSelect={onSelectDay}
                 onPrev={() => shiftMonth(-1)}

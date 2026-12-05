@@ -20,6 +20,7 @@ function TasksMobile({
   error,
   todayKey,
   selectedKey,
+  weekStart,
   now,
   onSelectDay,
   onPickDate,
@@ -73,7 +74,7 @@ function TasksMobile({
       />
 
       <WeekStrip
-        days={selectWeekDays(selectedKey)}
+        days={selectWeekDays(selectedKey, weekStart)}
         selectedKey={selectedKey}
         todayKey={todayKey}
         markedDates={selectTaskDates(tasks)}

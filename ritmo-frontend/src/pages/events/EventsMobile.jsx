@@ -22,6 +22,7 @@ function toggleLabel(event) {
 // Eventos móvil (Eventos.dc.html). La barra superior (menú, + Nuevo evento, campana) la pone MainLayout.
 function EventsMobile({
   events,
+  weekStart,
   loading,
   error,
   todayKey,
@@ -68,7 +69,7 @@ function EventsMobile({
       />
 
       <WeekStrip
-        days={selectWeekDays(selectedKey)}
+        days={selectWeekDays(selectedKey, weekStart)}
         selectedKey={selectedKey}
         todayKey={todayKey}
         markedDates={selectEventDates(events)}

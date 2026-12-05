@@ -98,7 +98,7 @@ function HomeWeb({
 
   const contentFor = {
     semana: () => (
-      <HomeWeekWidget selectedKey={selectedKey} todayKey={todayKey} markedDates={model.markedDates} onSelect={selectDay} />
+      <HomeWeekWidget selectedKey={selectedKey} todayKey={todayKey} weekStart={model.weekStart} markedDates={model.markedDates} onSelect={selectDay} />
     ),
     eventos: () => <EventsWidget summary={summaries.events} todayKey={todayKey} onToggle={onToggleEvent} isPending={isPending} />,
     ritmo: () => (
@@ -128,6 +128,7 @@ function HomeWeb({
         month={viewMonth.month}
         selectedKey={selectedKey}
         todayKey={todayKey}
+        weekStart={model.weekStart}
         markedDates={model.markedDates}
         onSelect={selectDay}
         onPrev={() => shiftMonth(-1)}

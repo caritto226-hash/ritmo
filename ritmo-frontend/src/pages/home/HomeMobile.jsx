@@ -72,7 +72,9 @@ function HomeMobile({
   const tasksDone = summaries.tasks.mode === "tomorrow" ? 0 : selectDayTasks(data.tasks, summaries.tasks.dateKey).filter(isTaskDone).length;
 
   const contentFor = {
-    semana: () => <HomeWeekWidget size="md" selectedKey={selectedKey} todayKey={todayKey} markedDates={model.markedDates} onSelect={onSelectDay} />,
+    semana: () => (
+      <HomeWeekWidget size="md" selectedKey={selectedKey} todayKey={todayKey} weekStart={model.weekStart} markedDates={model.markedDates} onSelect={onSelectDay} />
+    ),
     resumen: () => <SummaryWidget ritmo={ritmo} summaryLine={summaryLine} />,
     eventos: () => <EventsWidget summary={summaries.events} todayKey={todayKey} />,
     habitos: () => <HabitsWidget summary={ritmo.habits} pending={summaries.habits} todayKey={todayKey} />,

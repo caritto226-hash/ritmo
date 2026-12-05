@@ -13,9 +13,9 @@ import styles from "./HomeWeekWidget.module.css";
  * Si no caben (celular), los días se desplazan de lado y el elegido queda centrado; las flechas
  * cambian de semana y "Hoy" aparece cuando el día elegido no es hoy.
  * Elegir un día cambia Tareas y Eventos. size: "lg" (46, web) o "md" (44, móvil).
- * Fuera del mockup (aprobado).
+ * La semana empieza según weekStart (preferencia del usuario). Fuera del mockup (aprobado).
  */
-function HomeWeekWidget({ selectedKey, todayKey, markedDates, onSelect, size = "lg" }) {
+function HomeWeekWidget({ selectedKey, todayKey, markedDates, onSelect, size = "lg", weekStart = "monday" }) {
   const scrollerRef = useRef(null);
   const selectedRef = useRef(null);
   const isToday = selectedKey === todayKey;
@@ -33,7 +33,7 @@ function HomeWeekWidget({ selectedKey, todayKey, markedDates, onSelect, size = "
     <div className={styles.week}>
       <IconButton icon="chevronLeft" label="Semana anterior" size={buttonSize} strokeWidth={2} onClick={() => onSelect(addDays(selectedKey, -7))} />
       <div ref={scrollerRef} className={styles.days} role="group" aria-label="Días de la semana">
-        {selectWeekDays(selectedKey).map((key) => {
+        {selectWeekDays(selectedKey, weekStart).map((key) => {
           const { day, weekday } = parseDateKey(key);
           const selected = key === selectedKey;
           const marked = markedDates.has(key);

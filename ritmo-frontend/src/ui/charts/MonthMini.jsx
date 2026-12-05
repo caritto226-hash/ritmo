@@ -1,12 +1,14 @@
 import IconButton from "../primitives/IconButton";
 import cx from "../cx";
-import { daysInMonth, formatMonthTitle, makeDateKey, MONTHS, parseDateKey } from "../../utils/dates";
+import { daysInMonth, formatMonthTitle, getWeekdayOrder, makeDateKey, MONTHS, parseDateKey, weekdayIndex } from "../../utils/dates";
 import styles from "./Charts.module.css";
 
-const WEEK_LETTERS = ["L", "M", "X", "J", "V", "S", "D"];
+// Letra de cada weekday de JS (0 = domingo).
+const WEEKDAY_LETTERS = ["D", "L", "M", "X", "J", "V", "S"];
 
 /**
- * Calendario del mes con navegación (semana de lunes a domingo).
+ * Calendario del mes con navegación. La semana empieza el lunes o el domingo según weekStart
+ * (preferencia del usuario).
  * Hoy en lima, el día elegido en negro y un punto en los días con actividad (markedDates: Set).
  * variant "events" (EventosWeb.dc.html): el mes es el h2 de la tarjeta (titleId), flechas de
  * 40 px y puntos teal; markedLabel dice qué marca el punto.
@@ -23,9 +25,11 @@ function MonthMini({
   variant = "default",
   titleId,
   markedLabel = "con actividades",
+  weekStart = "monday",
 }) {
   const firstWeekday = parseDateKey(makeDateKey(year, month, 1)).weekday;
-  const leading = (firstWeekday + 6) % 7;
+  const leading = weekdayIndex(firstWeekday, weekStart);
+  const weekLetters = getWeekdayOrder(weekStart).map((weekday) => WEEKDAY_LETTERS[weekday]);
   const days = Array.from({ length: daysInMonth(year, month) }, (_, index) => index + 1);
   const isEvents = variant === "events";
   const navSize = isEvents ? 40 : 36;
@@ -44,7 +48,7 @@ function MonthMini({
         </div>
       </div>
       <div className={cx(styles.monthGrid, isEvents && styles.monthEvents)}>
-        {WEEK_LETTERS.map((letter) => (
+        {weekLetters.map((letter) => (
           <span key={letter} className={styles.monthWeekday} aria-hidden="true">{letter}</span>
         ))}
         {Array.from({ length: leading }, (_, index) => <span key={`blank-${index}`} aria-hidden="true" />)}

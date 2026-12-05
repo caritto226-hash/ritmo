@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import usePreferences from "../hooks/usePreferences";
+import { getWeekdayOrder, weekdayIndex } from "../utils/dates";
 import "../styles/date-calendar.css";
 
 const monthFormatter = new Intl.DateTimeFormat("es-CO", { month: "long" });
@@ -7,7 +9,8 @@ const monthOptions = Array.from({ length: 12 }, (_, month) => ({
   label: monthFormatter.format(new Date(2024, month, 1)),
 }));
 const yearOptions = Array.from({ length: 201 }, (_, index) => 1900 + index);
-const weekdayLabels = ["LUN", "MAR", "MIÉ", "JUE", "VIE", "SÁB", "DOM"];
+// Encabezado de cada weekday de JS (0 = domingo); el orden sale de la preferencia weekStart.
+const WEEKDAY_LABELS = ["DOM", "LUN", "MAR", "MIÉ", "JUE", "VIE", "SÁB"];
 
 function parseDate(value) {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value || "");
@@ -23,6 +26,7 @@ function formatDate(date) {
 }
 
 function DateCalendar({ name, value, onChange, label, required = false, onClear }) {
+  const { weekStart } = usePreferences().preferences;
   const [openPicker, setOpenPicker] = useState(null);
   const calendarRef = useRef(null);
   const selectedYearRef = useRef(null);
@@ -50,7 +54,8 @@ function DateCalendar({ name, value, onChange, label, required = false, onClear 
 
   const year = visibleMonth.getFullYear();
   const month = visibleMonth.getMonth();
-  const firstWeekday = (new Date(year, month, 1).getDay() + 6) % 7;
+  const firstWeekday = weekdayIndex(new Date(year, month, 1).getDay(), weekStart);
+  const weekdayLabels = getWeekdayOrder(weekStart).map((weekday) => WEEKDAY_LABELS[weekday]);
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   const today = formatDate(new Date());
   const days = [
