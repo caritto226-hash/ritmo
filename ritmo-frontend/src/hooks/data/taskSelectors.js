@@ -1,6 +1,7 @@
 // Cálculos de Tareas a partir de GET /tasks (todo en el cliente: la API no filtra por fecha).
 import { daysBetween, formatClockWithPeriod, formatShortDay, getWeekKeys, parseDateKey, toDateKey, WEEKDAYS_SHORT } from "../../utils/dates";
-import { assignLanes, getTaskTimeRange, isTaskDone, selectDayTasks } from "./todaySelectors";
+import { assignLanes, getTaskTimeRange, getTaskTimeRangeOn, isTaskDone, isTaskDoneOn, selectDayTasks } from "./todaySelectors";
+import { formatRangeDay, getRangeDay, getTaskRange, isInRange, isMultiDay, listRangeKeys } from "./rangeSelectors";
 
 export const TASK_STATUS_LABELS = {
   pendiente: "Pendiente",
@@ -18,9 +19,21 @@ export const TASK_PRIORITIES = {
 export const NO_CATEGORY_KEY = "none";
 const NO_CATEGORY_COLOR = "var(--lav-grey)";
 
+// Vencida solo cuando ya pasó el último día de su rango (endDate o, sin rango, dueDate).
 export function isTaskOverdue(task, todayKey) {
-  const dateKey = toDateKey(task.dueDate);
-  return !isTaskDone(task) && dateKey !== null && dateKey < todayKey;
+  const range = getTaskRange(task);
+  return !isTaskDone(task) && range !== null && range.end < todayKey;
+}
+
+// En curso: tarea de varios días sin completar y con hoy dentro de su rango.
+export function isTaskInProgress(task, todayKey) {
+  const range = getTaskRange(task);
+  return !isTaskDone(task) && isMultiDay(range) && isInRange(range, todayKey);
+}
+
+// "Día 2 de 5" para un día de una tarea de varios días; "" si no aplica.
+export function formatTaskRangeDay(task, dateKey) {
+  return formatRangeDay(getRangeDay(getTaskRange(task), dateKey));
 }
 
 export function getTaskCategoryKey(task) {
@@ -62,13 +75,17 @@ export function filterTasks(tasks, status, categoryKey) {
   });
 }
 
-// Columna "Cuándo": hora si es hoy, "Hoy · sin hora", "Venció ayer", "Mañana" o "Jue 5 nov".
+// Columna "Cuándo": hora si es hoy, "Hoy · sin hora", "Venció ayer", "Mañana", "Jue 5 nov" o,
+// con un rango en curso, "Día 2 de 5" (el vencimiento se cuenta desde el último día del rango).
 export function formatTaskWhen(task, todayKey) {
   const dateKey = toDateKey(task.dueDate);
   if (!dateKey) return { text: "Sin fecha", overdue: false };
   if (isTaskOverdue(task, todayKey)) {
-    const days = daysBetween(dateKey, todayKey);
+    const days = daysBetween(getTaskRange(task).end, todayKey);
     return { text: days === 1 ? "Venció ayer" : `Venció hace ${days} días`, overdue: true };
+  }
+  if (isTaskInProgress(task, todayKey) && dateKey < todayKey) {
+    return { text: formatTaskRangeDay(task, todayKey), overdue: false };
   }
   if (dateKey === todayKey) {
     const range = getTaskTimeRange(task);
@@ -80,11 +97,11 @@ export function formatTaskWhen(task, todayKey) {
 // Bloques con hora de un día, en carriles. hot = la que está en curso o empieza en menos de 30 min.
 export function selectTimedTasks(tasks, dateKey, nowHours = null) {
   const entries = selectDayTasks(tasks, dateKey)
-    .map((task) => ({ task, range: getTaskTimeRange(task) }))
+    .map((task) => ({ task, range: getTaskTimeRangeOn(task, dateKey) }))
     .filter(({ range }) => range);
 
   return assignLanes(entries).map((entry) => {
-    const done = isTaskDone(entry.task);
+    const done = isTaskDoneOn(entry.task, dateKey);
     return {
       ...entry,
       done,
@@ -94,7 +111,7 @@ export function selectTimedTasks(tasks, dateKey, nowHours = null) {
 }
 
 export function selectUntimedTasks(tasks, dateKey) {
-  return selectDayTasks(tasks, dateKey).filter((task) => !getTaskTimeRange(task));
+  return selectDayTasks(tasks, dateKey).filter((task) => !getTaskTimeRangeOn(task, dateKey));
 }
 
 // Los 7 días de la semana de dateKey según weekStart (tiras de días móviles y semana del Inicio).
@@ -102,17 +119,23 @@ export function selectWeekDays(dateKey, weekStart = "monday") {
   return getWeekKeys(dateKey, weekStart);
 }
 
+// Día en que se completó: completedAt (hora de Bogotá). Las completadas antes de que existiera ese
+// dato no lo tienen y cuentan por su fecha (dueDate), como antes.
+export function getTaskCompletedKey(task) {
+  return toDateKey(task.completedAt) ?? toDateKey(task.dueDate);
+}
+
 /**
- * "Esta semana · completadas por día", según weekStart.
- * La API no guarda cuándo se completó una tarea (docs/pendientes.md #5): se cuentan las
- * completadas según su fecha (dueDate), y la tarjeta lo dice en su etiqueta.
+ * "Esta semana · completadas por día", según weekStart: cada completada cuenta el día en que se
+ * completó (getTaskCompletedKey), y la tarjeta lo dice en su etiqueta.
  */
 export function selectWeekCompleted(tasks, todayKey, weekStart = "monday") {
+  const doneKeys = tasks.filter(isTaskDone).map(getTaskCompletedKey);
   const days = getWeekKeys(todayKey, weekStart).map((key) => {
     return {
       key,
       label: WEEKDAYS_SHORT[parseDateKey(key).weekday],
-      count: tasks.filter((task) => isTaskDone(task) && toDateKey(task.dueDate) === key).length,
+      count: doneKeys.filter((doneKey) => doneKey === key).length,
       isToday: key === todayKey,
     };
   });
@@ -125,8 +148,8 @@ export function selectTaskStats(tasks, todayKey, weekStart = "monday") {
   const today = selectDayTasks(tasks, todayKey);
   const overdue = tasks.filter((task) => isTaskOverdue(task, todayKey)).length;
   return {
-    pending: today.filter((task) => !isTaskDone(task)).length,
-    doneToday: today.filter(isTaskDone).length,
+    pending: today.filter((task) => !isTaskDoneOn(task, todayKey)).length,
+    doneToday: today.filter((task) => isTaskDoneOn(task, todayKey)).length,
     week: selectWeekCompleted(tasks, todayKey, weekStart).total,
     overdue,
   };
@@ -151,9 +174,7 @@ export function selectByCategory(tasks) {
   return list.map((group) => ({ ...group, pct: Math.round((group.count / max) * 100) }));
 }
 
-// Días con tareas (punto de la tira de días y del calendario).
+// Días con tareas (punto de la tira de días y del calendario): cada día de su rango.
 export function selectTaskDates(tasks) {
-  const dates = new Set(tasks.map((task) => toDateKey(task.dueDate)));
-  dates.delete(null);
-  return dates;
+  return new Set(tasks.flatMap((task) => listRangeKeys(getTaskRange(task))));
 }

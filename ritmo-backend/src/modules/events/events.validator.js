@@ -4,6 +4,8 @@ const allowedStatuses = new Set(['programado', 'completado', 'cancelado']);
 const MAX_TITLE_LENGTH = 150;
 const MAX_LOCATION_LENGTH = 150;
 const MAX_DESCRIPTION_LENGTH = 2000;
+const END_DATE_ERROR = 'La fecha final debe tener formato YYYY-MM-DD y ser válida';
+const RANGE_DURATION_ERROR = 'La duración debe ser un entero positivo de minutos';
 
 function validateCreateEvent(req, res, next) {
 	const {
@@ -15,6 +17,7 @@ function validateCreateEvent(req, res, next) {
 		duration,
 		categoryId,
 		recurrenceFrequency,
+		end_date: endDate,
 	} = req.body || {};
 
 	if (typeof title !== 'string' || title.trim() === '') {
@@ -34,9 +37,16 @@ function validateCreateEvent(req, res, next) {
 		return next(createError('La hora del evento debe tener formato HH:mm o HH:mm:ss'));
 	}
 
-	// La duración es opcional.
-	if (duration !== undefined && duration !== null && !isValidDuration(duration)) {
-		return next(createError('La duración debe ser un entero entre 1 y 1440 minutos'));
+	if (endDate !== undefined && endDate !== null && !isValidDateOnly(endDate)) {
+		return next(createError(END_DATE_ERROR));
+	}
+
+	// La duración es opcional. Sin rango, hasta 1440 minutos; con rango, el servicio revisa que
+	// termine a más tardar al final de end_date.
+	const hasRange = endDate !== undefined && endDate !== null;
+	if (duration !== undefined && duration !== null
+		&& !(hasRange ? isPositiveInteger(duration) : isValidDuration(duration))) {
+		return next(createError(hasRange ? RANGE_DURATION_ERROR : 'La duración debe ser un entero entre 1 y 1440 minutos'));
 	}
 
 	if (description !== undefined && description !== null && !isValidOptionalText(description, MAX_DESCRIPTION_LENGTH)) {
@@ -62,6 +72,7 @@ function validateCreateEvent(req, res, next) {
 		...(location !== undefined && location !== null ? { location } : { location: null }),
 		categoryId: categoryId ?? null,
 		recurrenceFrequency: recurrenceFrequency ?? null,
+		end_date: endDate ?? null,
 	};
 
 	return next();
@@ -108,9 +119,19 @@ function validateUpdateEvent(req, res, next) {
 		updateData.event_time = data.event_time === null ? null : data.event_time.trim();
 	}
 
+	// null quita el rango (el evento vuelve a ser de un solo día).
+	if (Object.prototype.hasOwnProperty.call(data, 'end_date')) {
+		if (data.end_date !== null && !isValidDateOnly(data.end_date)) {
+			return next(createError(END_DATE_ERROR));
+		}
+
+		updateData.end_date = data.end_date;
+	}
+
+	// El tope depende del rango final (el guardado o el que llega): lo revisa el servicio.
 	if (Object.prototype.hasOwnProperty.call(data, 'duration')) {
-		if (data.duration !== null && !isValidDuration(data.duration)) {
-			return next(createError('La duración debe ser un entero entre 1 y 1440 minutos'));
+		if (data.duration !== null && !isPositiveInteger(data.duration)) {
+			return next(createError(RANGE_DURATION_ERROR));
 		}
 
 		updateData.duration = data.duration;
@@ -181,7 +202,11 @@ function isValidDateOnly(value) {
 }
 
 function isValidDuration(value) {
-	return Number.isInteger(value) && value > 0 && value <= 1440;
+	return isPositiveInteger(value) && value <= 1440;
+}
+
+function isPositiveInteger(value) {
+	return Number.isInteger(value) && value > 0;
 }
 
 function isValidTime(value) {

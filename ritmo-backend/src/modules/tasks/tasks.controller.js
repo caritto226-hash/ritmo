@@ -53,6 +53,20 @@ async function changeStatus(req, res, next) {
 	}
 }
 
+// PUT /tasks/:id/days/:date marca el día; DELETE lo desmarca.
+function setTaskDay(done) {
+	return async (req, res, next) => {
+		try {
+			const taskId = Number(req.params.id);
+			const task = await tasksService.setTaskDay(taskId, req.user.id, req.params.date, done);
+
+			return res.status(200).json({ data: task });
+		} catch (error) {
+			return next(error);
+		}
+	};
+}
+
 async function deleteTask(req, res, next) {
 	try {
 		const taskId = Number(req.params.id);
@@ -70,5 +84,7 @@ module.exports = {
 	getTaskById,
 	updateTask,
 	changeStatus,
+	checkTaskDay: setTaskDay(true),
+	uncheckTaskDay: setTaskDay(false),
 	deleteTask,
 };

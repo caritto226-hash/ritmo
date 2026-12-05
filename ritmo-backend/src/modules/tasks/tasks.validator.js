@@ -5,6 +5,10 @@ const MAX_DESCRIPTION_LENGTH = 2000;
 // Duración en minutos: la misma regla al crear y al editar (null la quita al editar).
 const MAX_DURATION_MINUTES = 1440;
 const DURATION_ERROR = `La duración debe ser un entero entre 1 y ${MAX_DURATION_MINUTES} minutos`;
+// 'once' = se marca una vez para todo el rango; 'daily' = se marca cada día del rango.
+const allowedCompletionModes = new Set(['once', 'daily']);
+const END_DATE_ERROR = 'La fecha final debe tener formato YYYY-MM-DD y ser válida';
+const COMPLETION_MODE_ERROR = 'El modo de cumplimiento debe ser once o daily';
 
 function validateCreateTask(req, res, next) {
 	const {
@@ -17,6 +21,8 @@ function validateCreateTask(req, res, next) {
 		recurrenceFrequency,
 		start_at: startAt,
 		end_at: endAt,
+		end_date: endDate,
+		completionMode,
 	} = req.body || {};
 
 	if (typeof title !== 'string' || title.trim() === '') {
@@ -86,6 +92,18 @@ function validateCreateTask(req, res, next) {
 		return next(error);
 	}
 
+	if (endDate !== undefined && endDate !== null && !isValidDateOnly(endDate)) {
+		const error = new Error(END_DATE_ERROR);
+		error.statusCode = 400;
+		return next(error);
+	}
+
+	if (completionMode !== undefined && completionMode !== null && !allowedCompletionModes.has(completionMode)) {
+		const error = new Error(COMPLETION_MODE_ERROR);
+		error.statusCode = 400;
+		return next(error);
+	}
+
 	req.body.title = title.trim();
 	req.body.description = description.trim();
 	req.body.date = date.trim();
@@ -95,6 +113,8 @@ function validateCreateTask(req, res, next) {
 	req.body.end_at = endAt === undefined || endAt === null ? null : endAt;
 	req.body.categoryId = categoryId ?? null;
 	req.body.recurrenceFrequency = recurrenceFrequency ?? null;
+	req.body.end_date = endDate ?? null;
+	req.body.completionMode = completionMode ?? 'once';
 
 	return next();
 }
@@ -215,6 +235,27 @@ function validateUpdateTask(req, res, next) {
 		updateData.duration = duration;
 	}
 
+	// null quita el rango (la tarea vuelve a ser de un solo día).
+	if (body.end_date !== undefined) {
+		if (body.end_date !== null && !isValidDateOnly(body.end_date)) {
+			const error = new Error(END_DATE_ERROR);
+			error.statusCode = 400;
+			return next(error);
+		}
+
+		updateData.end_date = body.end_date;
+	}
+
+	if (body.completionMode !== undefined) {
+		if (!allowedCompletionModes.has(body.completionMode)) {
+			const error = new Error(COMPLETION_MODE_ERROR);
+			error.statusCode = 400;
+			return next(error);
+		}
+
+		updateData.completionMode = body.completionMode;
+	}
+
 	if (Object.keys(updateData).length === 0) {
 		const error = new Error('Debe proporcionar al menos un campo válido para actualizar');
 		error.statusCode = 400;
@@ -237,6 +278,17 @@ function validateTaskStatus(req, res, next) {
 	}
 
 	req.body.status = normalizedStatus;
+	return next();
+}
+
+// :date de PUT/DELETE /tasks/:id/days/:date.
+function validateTaskDayParam(req, res, next) {
+	if (!isValidDateOnly(req.params.date)) {
+		const error = new Error('El día debe tener formato YYYY-MM-DD y ser válido');
+		error.statusCode = 400;
+		return next(error);
+	}
+
 	return next();
 }
 
@@ -278,4 +330,5 @@ module.exports = {
 	validateCreateTask,
 	validateUpdateTask,
 	validateTaskStatus,
+	validateTaskDayParam,
 };

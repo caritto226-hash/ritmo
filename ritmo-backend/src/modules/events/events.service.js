@@ -1,5 +1,26 @@
 const eventsRepository = require('./events.repository');
 const categoriesRepository = require('../categories/categories.repository');
+const { getDateRangeError, getMaxEventDuration, shiftEndDate } = require('../../utils/date-ranges');
+
+/**
+ * Rango y duración finales del evento:
+ * - end_date >= DATE(event_date) y, con repetición, el rango no pasa del intervalo.
+ * - Sin rango, la duración llega hasta 1440 minutos (regla de siempre); con rango, el evento debe
+ *   terminar a más tardar al final de end_date.
+ */
+function assertValidRangeAndDuration({ eventDate, endDate, recurrenceFrequency, eventTime, duration }) {
+	const rangeError = getDateRangeError(eventDate, endDate, recurrenceFrequency);
+	if (rangeError) {
+		throw badRequestError(rangeError);
+	}
+
+	if (eventTime && duration !== undefined && duration !== null
+		&& duration > getMaxEventDuration(eventDate, endDate, eventTime)) {
+		throw badRequestError(endDate
+			? 'La duración no puede pasar del final del último día del rango'
+			: 'La duración debe ser un entero entre 1 y 1440 minutos');
+	}
+}
 
 async function createEvent(userId, eventData) {
 	validateUserId(userId);
@@ -13,12 +34,23 @@ async function createEvent(userId, eventData) {
 		duration,
 		categoryId,
 		recurrenceFrequency,
+		end_date: endDate,
 	} = eventData || {};
 
 	validateTitle(title, true);
 	validateDate(eventDate, true);
 	validateOptionalTime(eventTime);
 	validateOptionalDuration(duration);
+	if (endDate !== undefined && endDate !== null) {
+		validateDate(endDate, false);
+	}
+	assertValidRangeAndDuration({
+		eventDate: eventDate.trim(),
+		endDate: endDate ?? null,
+		recurrenceFrequency: recurrenceFrequency ?? null,
+		eventTime,
+		duration,
+	});
 	validateOptionalText(description, 'La descripción');
 	validateOptionalText(location, 'La ubicación');
 	if (categoryId !== undefined && categoryId !== null) {
@@ -33,6 +65,7 @@ async function createEvent(userId, eventData) {
 		title: title.trim(),
 		description: description ?? null,
 		eventDate: eventDate.trim(),
+		endDate: endDate ?? null,
 		location: location ?? null,
 		status: 'programado',
 		eventTime: eventTime ? eventTime.trim() : null,
@@ -126,6 +159,27 @@ async function updateEvent(eventId, userId, eventData) {
 		fields.recurrenceFrequency = data.recurrenceFrequency;
 	}
 
+	// Rango final: si cambia la fecha y no llega end_date, el rango se corre y conserva su largo.
+	const currentDate = String(currentEvent.eventDate).slice(0, 10);
+	const nextDate = fields.eventDate ?? currentDate;
+	const currentEndDate = currentEvent.endDate ? String(currentEvent.endDate).slice(0, 10) : null;
+	if (Object.prototype.hasOwnProperty.call(data, 'end_date')) {
+		if (data.end_date !== null) {
+			validateDate(data.end_date, false);
+		}
+		fields.endDate = data.end_date;
+	} else if (currentEndDate && nextDate !== currentDate) {
+		fields.endDate = shiftEndDate(currentEndDate, currentDate, nextDate);
+	}
+	const has = (key) => Object.prototype.hasOwnProperty.call(fields, key);
+	assertValidRangeAndDuration({
+		eventDate: nextDate,
+		endDate: has('endDate') ? fields.endDate : currentEndDate,
+		recurrenceFrequency: has('recurrenceFrequency') ? fields.recurrenceFrequency : currentEvent.recurrenceFrequency,
+		eventTime: has('eventTime') ? fields.eventTime : currentEvent.eventTime,
+		duration: has('duration') ? fields.duration : currentEvent.duration,
+	});
+
 	await eventsRepository.update(eventId, userId, fields);
 
 	return getEventById(eventId, userId);
@@ -207,9 +261,10 @@ function validateOptionalTime(value) {
 	}
 }
 
+// El tope (1440 sin rango, hasta el final de end_date con rango) lo revisa assertValidRangeAndDuration.
 function validateOptionalDuration(value) {
-	if (value !== undefined && value !== null && (!Number.isInteger(value) || value <= 0 || value > 1440)) {
-		throw badRequestError('La duración debe ser un entero entre 1 y 1440 minutos');
+	if (value !== undefined && value !== null && (!Number.isInteger(value) || value <= 0)) {
+		throw badRequestError('La duración debe ser un entero positivo de minutos');
 	}
 }
 

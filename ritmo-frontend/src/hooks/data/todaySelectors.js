@@ -1,7 +1,14 @@
 // Cálculos del Inicio a partir de los datos reales (todo en el cliente: la API no filtra por fecha).
 import { daysInMonth, parseDateKey, toDateKey, toHours } from "../../utils/dates";
+import { getEventRange, getTaskRange, isInRange, listRangeKeys } from "./rangeSelectors";
 
 export const isTaskDone = (task) => task.status === "completada";
+
+// Hecha ese día: la tarea completada o, en modo "daily", el día marcado.
+export function isTaskDoneOn(task, dateKey) {
+  if (isTaskDone(task)) return true;
+  return task.completionMode === "daily" && Array.isArray(task.completedDays) && task.completedDays.includes(dateKey);
+}
 export const isHabitDone = (habit) => habit.status?.toLowerCase() === "completado";
 export const isEventDone = (event) => event.status === "completado";
 export const isEventCanceled = (event) => event.status === "cancelado";
@@ -26,20 +33,32 @@ export function getEventTimeRange(event) {
   return { start, end: start + (Number(event.duration) || DEFAULT_DURATION_MINUTES) / 60 };
 }
 
-// Tareas con fecha del día: primero las "sin hora" y luego por hora de inicio.
+// La hora de una tarea o evento con rango se dibuja solo en su primer día; los demás días del rango
+// van como "sin hora" / "todo el día".
+export function getTaskTimeRangeOn(task, dateKey) {
+  return getTaskRange(task)?.start === dateKey ? getTaskTimeRange(task) : null;
+}
+
+export function getEventTimeRangeOn(event, dateKey) {
+  return getEventRange(event)?.start === dateKey ? getEventTimeRange(event) : null;
+}
+
+// Tareas del día (también las de un rango que incluye ese día): primero las "sin hora" y luego por
+// hora de inicio.
 export function selectDayTasks(tasks, dateKey) {
   return tasks
-    .filter((task) => toDateKey(task.dueDate) === dateKey)
-    .map((task) => ({ task, range: getTaskTimeRange(task) }))
+    .filter((task) => isInRange(getTaskRange(task), dateKey))
+    .map((task) => ({ task, range: getTaskTimeRangeOn(task, dateKey) }))
     .sort((a, b) => (a.range?.start ?? -1) - (b.range?.start ?? -1))
     .map(({ task }) => task);
 }
 
-// Eventos del día que siguen en pie (los cancelados no cuentan ni se dibujan).
+// Eventos del día (también los de un rango que incluye ese día) que siguen en pie (los cancelados
+// no cuentan ni se dibujan).
 export function selectDayEvents(events, dateKey) {
   return events
-    .filter((event) => toDateKey(event.eventDate) === dateKey && !isEventCanceled(event))
-    .sort((a, b) => (getEventTimeRange(a)?.start ?? -1) - (getEventTimeRange(b)?.start ?? -1));
+    .filter((event) => isInRange(getEventRange(event), dateKey) && !isEventCanceled(event))
+    .sort((a, b) => (getEventTimeRangeOn(a, dateKey)?.start ?? -1) - (getEventTimeRangeOn(b, dateKey)?.start ?? -1));
 }
 
 /**
@@ -52,7 +71,7 @@ export function selectRitmo({ tasks, habits, events }, todayKey) {
   // Solo los hábitos que tocan hoy (misma regla que habitSelectors → appliesToday y el backend).
   const dayHabits = habits.filter((habit) => habit.appliesToday !== false);
   const parts = {
-    tasks: { done: dayTasks.filter(isTaskDone).length, total: dayTasks.length },
+    tasks: { done: dayTasks.filter((task) => isTaskDoneOn(task, todayKey)).length, total: dayTasks.length },
     habits: { done: dayHabits.filter(isHabitDone).length, total: dayHabits.length },
     events: { done: dayEvents.filter(isEventDone).length, total: dayEvents.length },
   };
@@ -65,17 +84,17 @@ export function selectRitmo({ tasks, habits, events }, todayKey) {
 export function selectAgendaItems({ tasks, events }, dateKey) {
   const items = [
     ...selectDayTasks(tasks, dateKey)
-      .map((task) => ({ kind: "task", item: task, range: getTaskTimeRange(task) }))
+      .map((task) => ({ kind: "task", item: task, range: getTaskTimeRangeOn(task, dateKey) }))
       .filter(({ range }) => range),
     ...selectDayEvents(events, dateKey)
-      .map((event) => ({ kind: "event", item: event, range: getEventTimeRange(event) }))
+      .map((event) => ({ kind: "event", item: event, range: getEventTimeRangeOn(event, dateKey) }))
       .filter(({ range }) => range),
   ];
 
   return assignLanes(items).map((entry) => ({
     ...entry,
     key: `${entry.kind}-${entry.item.id}`,
-    done: entry.kind === "task" ? isTaskDone(entry.item) : isEventDone(entry.item),
+    done: entry.kind === "task" ? isTaskDoneOn(entry.item, dateKey) : isEventDone(entry.item),
   }));
 }
 
@@ -99,13 +118,13 @@ export function assignLanes(entries, minVisualHours = MIN_VISUAL_HOURS) {
     });
 }
 
-// Días con actividad para los puntos del calendario: tareas, eventos y próxima fecha de cada
-// pago recurrente activo.
+// Días con actividad para los puntos del calendario: cada día del rango de tareas y eventos, y la
+// próxima fecha de cada pago recurrente activo.
 export function selectMarkedDates({ tasks, events, recurrences }) {
   const dates = new Set();
-  tasks.forEach((task) => dates.add(toDateKey(task.dueDate)));
+  tasks.forEach((task) => listRangeKeys(getTaskRange(task)).forEach((key) => dates.add(key)));
   events.forEach((event) => {
-    if (!isEventCanceled(event)) dates.add(toDateKey(event.eventDate));
+    if (!isEventCanceled(event)) listRangeKeys(getEventRange(event)).forEach((key) => dates.add(key));
   });
   recurrences
     .filter((recurrence) => recurrence.isActive)
