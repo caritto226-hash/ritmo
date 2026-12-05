@@ -51,19 +51,38 @@ function inMonth(expense, monthKey) {
   return toMonthKey(toDateKey(expense.expenseDate)) === monthKey;
 }
 
-// Ingresos, gastos (en positivo) y saldo de un mes, con la misma regla de /expenses/summary.
-export function selectMonthSummary(expenses, monthKey) {
+/**
+ * Ingresos, gastos (en positivo) y saldo de un mes. Regla única del "Disponible" (Inicio y
+ * Finanzas): con upToKey (hoy, en el mes actual) solo cuenta lo que tiene fecha hasta ese día; lo
+ * de días futuros del mes va aparte en selectScheduledThisMonth.
+ */
+export function selectMonthSummary(expenses, monthKey, upToKey = null) {
   let income = 0;
   let spent = 0;
   let count = 0;
   expenses.forEach((expense) => {
     if (!inMonth(expense, monthKey)) return;
+    if (upToKey && (toDateKey(expense.expenseDate) || "") > upToKey) return;
     const amount = amountOf(expense);
     count += 1;
     if (amount > 0) income += amount;
     else spent += Math.abs(amount);
   });
   return { income, expenses: spent, balance: income - spent, count };
+}
+
+/**
+ * scheduledThisMonth: movimientos con fecha posterior a hoy dentro del mes actual (no cuentan en
+ * el Disponible). total es el neto (ingresos − gastos); items va por fecha.
+ */
+export function selectScheduledThisMonth(expenses, todayKey) {
+  const monthKey = toMonthKey(todayKey);
+  const items = expenses
+    .filter((expense) => inMonth(expense, monthKey) && (toDateKey(expense.expenseDate) || "") > todayKey)
+    .sort((a, b) => (toDateKey(a.expenseDate) || "").localeCompare(toDateKey(b.expenseDate) || ""));
+  const income = items.filter((item) => amountOf(item) > 0).reduce((sum, item) => sum + amountOf(item), 0);
+  const spent = items.filter((item) => amountOf(item) < 0).reduce((sum, item) => sum + Math.abs(amountOf(item)), 0);
+  return { total: income - spent, income, expenses: spent, items };
 }
 
 /**
@@ -91,15 +110,15 @@ function spentOn(expenses, dateKey) {
 }
 
 /**
- * Gastos de la semana de hoy (lunes a domingo). La comparación usa los mismos días de la semana
- * anterior (lunes hasta el día de hoy) y el promedio, los días que ya pasaron.
+ * Regla única de la semana de gastos (Inicio y Finanzas): desde el primer día de la semana
+ * (weekStart) hasta hoy, comparado con los mismos días de la semana pasada. El promedio usa los
+ * días que ya pasaron; los días futuros van en 0.
  */
-export function selectWeekSpending(expenses, todayKey) {
-  const monday = mondayOf(todayKey);
-  const days = Array.from({ length: 7 }, (_, index) => {
-    const key = addDays(monday, index);
-    return { key, label: WEEKDAYS_SHORT[parseDateKey(key).weekday], amount: key > todayKey ? 0 : spentOn(expenses, key) };
-  });
+export function selectWeekSpending(expenses, todayKey, weekStart = "monday") {
+  const keys = getWeekKeys(todayKey, weekStart);
+  const days = keys.map((key) => (
+    { key, label: WEEKDAYS_SHORT[parseDateKey(key).weekday], amount: key > todayKey ? 0 : spentOn(expenses, key) }
+  ));
   const elapsed = days.filter((day) => day.key <= todayKey);
   const total = elapsed.reduce((sum, day) => sum + day.amount, 0);
   const previousTotal = elapsed.reduce((sum, day) => sum + spentOn(expenses, addDays(day.key, -7)), 0);
@@ -109,7 +128,7 @@ export function selectWeekSpending(expenses, todayKey) {
     previousTotal,
     diff: total - previousTotal,
     average: elapsed.length ? Math.round(total / elapsed.length) : 0,
-    range: `${formatDayMonth(monday)} – ${formatDayMonth(addDays(monday, 6))}`,
+    range: `${formatDayMonth(keys[0])} – ${formatDayMonth(keys[6])}`,
   };
 }
 

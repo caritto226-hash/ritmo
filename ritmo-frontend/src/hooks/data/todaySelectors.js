@@ -1,5 +1,5 @@
 // Cálculos del Inicio a partir de los datos reales (todo en el cliente: la API no filtra por fecha).
-import { addDays, daysInMonth, parseDateKey, toDateKey, toHours, WEEKDAYS_SHORT } from "../../utils/dates";
+import { daysInMonth, parseDateKey, toDateKey, toHours } from "../../utils/dates";
 
 export const isTaskDone = (task) => task.status === "completada";
 export const isHabitDone = (habit) => habit.status?.toLowerCase() === "completado";
@@ -129,7 +129,18 @@ export function selectReminderGroups(reminders) {
   };
 }
 
-// Resumen del mes (GET /expenses/summary) con el reparto ingresos / gastos del flujo total.
+/**
+ * Regla única de pagos pendientes según la preferencia paymentsVisibleFrom. GET
+ * /expenses/recurrences/reminders ya trae los vencidos, los de hoy y los que están en su aviso:
+ * con "reminder" cuentan todos; con "dueDate", solo los vencidos y los de hoy.
+ */
+export function selectVisibleReminders(reminders, todayKey, visibleFrom = "reminder") {
+  if (visibleFrom !== "dueDate") return reminders;
+  return reminders.filter((reminder) => (toDateKey(reminder.scheduledDate) || "") <= todayKey);
+}
+
+// Resumen del mes ({ income, expenses, balance }, de selectMonthSummary hasta hoy) con el reparto
+// ingresos / gastos del flujo total.
 export function selectFinance(summary) {
   if (!summary) return null;
   const income = Number(summary.income) || 0;
@@ -143,24 +154,6 @@ export function selectFinance(summary) {
     incomePct,
     expensePct: flow === 0 ? 0 : 100 - incomePct,
   };
-}
-
-function spentOn(expenses, dateKey) {
-  return expenses
-    .filter((expense) => Number(expense.amount) < 0 && toDateKey(expense.expenseDate) === dateKey)
-    .reduce((total, expense) => total + Math.abs(Number(expense.amount)), 0);
-}
-
-// Gasto de los últimos 7 días (hoy incluido) y de los 7 anteriores, desde GET /expenses.
-export function selectWeekExpenses(expenses, todayKey) {
-  const days = Array.from({ length: 7 }, (_, index) => {
-    const key = addDays(todayKey, index - 6);
-    return { key, label: WEEKDAYS_SHORT[parseDateKey(key).weekday], amount: spentOn(expenses, key) };
-  });
-  const previousTotal = Array.from({ length: 7 }, (_, index) => spentOn(expenses, addDays(todayKey, index - 13)))
-    .reduce((total, amount) => total + amount, 0);
-  const total = days.reduce((sum, day) => sum + day.amount, 0);
-  return { days, total, previousTotal, diff: total - previousTotal };
 }
 
 // Saldo acumulado día a día del mes en curso (para la línea de "Disponible").

@@ -1,7 +1,16 @@
 // Resúmenes de los widgets del Inicio (web) y Hoy (móvil): lo pendiente de un día, lo más urgente
 // primero y, si hoy ya no queda nada, lo de mañana. Todo en el cliente con los datos de useToday.
 import { addDays, toDateKey } from "../../utils/dates";
-import { getTaskTimeRange, isEventDone, isHabitDone, isTaskDone, selectDayEvents, selectDayTasks } from "./todaySelectors";
+import { formatCurrency } from "../../utils/financeFormat";
+import {
+  getTaskTimeRange,
+  isEventDone,
+  isHabitDone,
+  isTaskDone,
+  selectDayEvents,
+  selectDayTasks,
+  selectVisibleReminders,
+} from "./todaySelectors";
 import { isTaskOverdue } from "./taskSelectors";
 import { appliesOnDate, appliesToday, selectDayWords } from "./habitSelectors";
 
@@ -39,14 +48,16 @@ export function selectPendingHabits(habits, dateKey, todayKey) {
   return habits.filter((habit) => appliesOnDate(habit, dateKey));
 }
 
-// Pagos y cobros por confirmar: hoy incluye los vencidos; otro día, solo los de esa fecha.
-export function selectDuePayments(reminders, dateKey, todayKey) {
-  return reminders
-    .filter((reminder) => {
-      const key = toDateKey(reminder.scheduledDate);
-      return key !== null && (dateKey === todayKey ? key <= todayKey : key === dateKey);
-    })
-    .sort((a, b) => a.scheduledDate.localeCompare(b.scheduledDate));
+/**
+ * Pagos y cobros por confirmar, con la regla única de paymentsVisibleFrom (selectVisibleReminders).
+ * Hoy: con "reminder", los vencidos, los de hoy y los que ya están en su aviso; con "dueDate",
+ * solo los vencidos y los de hoy. Otro día (mañana o el elegido): los de esa fecha.
+ */
+export function selectDuePayments(reminders, dateKey, todayKey, visibleFrom = "reminder") {
+  const list = dateKey === todayKey
+    ? selectVisibleReminders(reminders, todayKey, visibleFrom)
+    : reminders.filter((reminder) => toDateKey(reminder.scheduledDate) === dateKey);
+  return [...list].sort((a, b) => a.scheduledDate.localeCompare(b.scheduledDate));
 }
 
 /**

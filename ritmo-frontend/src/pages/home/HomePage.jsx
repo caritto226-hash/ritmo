@@ -17,16 +17,20 @@ import {
   selectMonthBalance,
   selectReminderGroups,
   selectRitmo,
-  selectWeekExpenses,
+  selectVisibleReminders,
 } from "../../hooks/data/todaySelectors";
 import { isTaskOverdue } from "../../hooks/data/taskSelectors";
+import { selectMonthSummary, selectScheduledThisMonth, selectWeekSpending, toMonthKey } from "../../hooks/data/financeSelectors";
+import { markPastUnmarked } from "../../hooks/data/eventSelectors";
 import {
   selectDuePayments,
+  selectFinanceMessage,
   selectPendingEvents,
   selectPendingHabits,
   selectPendingTasks,
   summarizeDay,
 } from "../../hooks/data/homeSummarySelectors";
+import usePreferences from "../../hooks/usePreferences";
 import { toDateKey } from "../../utils/dates";
 import {
   HOME_LAYOUT_KEY,
@@ -82,34 +86,56 @@ function HomePage() {
   const todayKey = now.dateKey;
   // Día elegido en "Semana" (y en la Agenda y el Calendario web): cambia Tareas y Eventos.
   const [selectedKey, setSelectedKey] = usePageState("home.selectedKey", todayKey);
-  const model = useMemo(() => ({
-    todayKey,
-    ritmo: selectRitmo(data, todayKey),
-    tasks: selectDayTasks(data.tasks, todayKey),
-    // Pendientes de días anteriores, de la más antigua a la más reciente. La tarjeta de Tareas
-    // las suma a "por hacer", como Pagos y cobros con los vencidos; "Tu ritmo de hoy" no las cuenta.
-    overdueTasks: data.tasks
+  const { preferences } = usePreferences();
+  const { weekStart, paymentsVisibleFrom } = preferences;
+  const nowHours = now.hours;
+  const model = useMemo(() => {
+    const overdueTasks = data.tasks
       .filter((task) => isTaskOverdue(task, todayKey))
-      .sort((a, b) => toDateKey(a.dueDate).localeCompare(toDateKey(b.dueDate))),
-    events: selectDayEvents(data.events, todayKey),
-    habits: data.habits,
-    reminders: selectReminderGroups(data.reminders),
-    finance: today.failed.includes("summary") ? null : selectFinance(data.summary),
-    week: selectWeekExpenses(data.expenses, todayKey),
-    monthBalance: selectMonthBalance(data.expenses, todayKey),
-    markedDates: selectMarkedDates(data),
-    // Racha global (GET /habits/stats; null si no cargó) y el hábito de conteo de la burbuja "agua".
-    streak: data.habitStats?.streak ?? null,
-    counterHabit: selectCounterHabit(data.habits),
-    // Resúmenes de los widgets: lo pendiente (lo más urgente primero) o, si hoy no queda nada,
-    // lo de mañana. Tareas y Eventos siguen el día elegido; Hábitos y Finanzas son siempre de hoy.
-    summaries: {
-      tasks: summarizeDay((key) => selectPendingTasks(data.tasks, key, todayKey), selectedKey, todayKey),
-      events: summarizeDay((key) => selectPendingEvents(data.events, key), selectedKey, todayKey),
-      habits: summarizeDay((key) => selectPendingHabits(data.habits, key, todayKey), todayKey, todayKey),
-      payments: summarizeDay((key) => selectDuePayments(data.reminders, key, todayKey), todayKey, todayKey),
-    },
-  }), [data, todayKey, selectedKey, today.failed]);
+      .sort((a, b) => toDateKey(a.dueDate).localeCompare(toDateKey(b.dueDate)));
+    // Disponible hasta hoy (misma regla que Finanzas); lo de días futuros del mes, aparte.
+    const finance = today.failed.includes("expenses")
+      ? null
+      : selectFinance(selectMonthSummary(data.expenses, toMonthKey(todayKey), todayKey));
+    const payments = summarizeDay(
+      (key) => selectDuePayments(data.reminders, key, todayKey, paymentsVisibleFrom),
+      todayKey,
+      todayKey,
+    );
+    return {
+      todayKey,
+      weekStart,
+      ritmo: selectRitmo(data, todayKey),
+      tasks: selectDayTasks(data.tasks, todayKey),
+      // Pendientes de días anteriores, de la más antigua a la más reciente. "Tu ritmo de hoy" no
+      // las cuenta; overdueCount es para el texto "N vencida(s) de días anteriores".
+      overdueTasks,
+      overdueCount: overdueTasks.length,
+      events: markPastUnmarked(selectDayEvents(data.events, todayKey), todayKey, nowHours),
+      habits: data.habits,
+      // Todos los pagos y cobros pendientes (widgets de Pagos) y los que cuentan según
+      // paymentsVisibleFrom (frase del resumen y widget de Finanzas).
+      reminders: selectReminderGroups(data.reminders),
+      visibleReminders: selectReminderGroups(selectVisibleReminders(data.reminders, todayKey, paymentsVisibleFrom)),
+      finance,
+      scheduledThisMonth: selectScheduledThisMonth(data.expenses, todayKey),
+      financeMessage: selectFinanceMessage(finance, payments, todayKey),
+      week: selectWeekSpending(data.expenses, todayKey, weekStart),
+      monthBalance: selectMonthBalance(data.expenses, todayKey),
+      markedDates: selectMarkedDates(data),
+      // Racha global (GET /habits/stats; null si no cargó) y el hábito de conteo de la burbuja "agua".
+      streak: data.habitStats?.streak ?? null,
+      counterHabit: selectCounterHabit(data.habits),
+      // Resúmenes de los widgets: lo pendiente (lo más urgente primero) o, si hoy no queda nada,
+      // lo de mañana. Tareas y Eventos siguen el día elegido; Hábitos y Finanzas son siempre de hoy.
+      summaries: {
+        tasks: summarizeDay((key) => selectPendingTasks(data.tasks, key, todayKey), selectedKey, todayKey),
+        events: summarizeDay((key) => selectPendingEvents(data.events, key), selectedKey, todayKey),
+        habits: summarizeDay((key) => selectPendingHabits(data.habits, key, todayKey), todayKey, todayKey),
+        payments,
+      },
+    };
+  }, [data, todayKey, nowHours, selectedKey, today.failed, weekStart, paymentsVisibleFrom]);
 
   // Las hojas buscan el hábito en los datos actuales para mostrar el avance ya guardado.
   const loggingHabit = data.habits.find((habit) => habit.id === loggingId) || null;

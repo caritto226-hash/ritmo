@@ -16,6 +16,7 @@ import {
   selectMonthComparison,
   selectMonthOptions,
   selectMonthSummary,
+  selectScheduledThisMonth,
   selectSettledRecurrences,
   selectWeekSpending,
   TYPE_CHIPS,
@@ -38,7 +39,7 @@ import RecurrencesView from "./RecurrencesView";
  * y Recurrentes (Recurrentes.dc.html) en /expenses/recurrences, con los mismos datos (useFinance)
  * y manejadores. La hoja de confirmar (Confirmar.dc.html) sirve a las dos vistas.
  * El mes elegido, su comparación con el anterior, la semana y "En qué gastas" se calculan con
- * GET /expenses (docs/pendientes.md #3); el mes actual usa /expenses/summary.
+ * GET /expenses (docs/pendientes.md #3); el Disponible del mes actual cuenta hasta hoy.
  */
 function FinancePage({ view = "summary" }) {
   const { isWeb, notify, comingSoon } = useShell();
@@ -78,20 +79,17 @@ function FinancePage({ view = "summary" }) {
   const reminderGroups = selectReminderGroups(reminders);
   const sortedReminders = [...reminderGroups.out, ...reminderGroups.in];
 
-  // Resumen del mes: el actual viene de /expenses/summary; los anteriores, de GET /expenses.
+  // Resumen del mes con la regla única del Disponible (la misma del Inicio): el mes actual cuenta
+  // hasta hoy y lo que tiene fecha futura dentro del mes va aparte en scheduledThisMonth. Se
+  // calcula con GET /expenses: /expenses/summary suma el mes completo (futuro incluido).
   const isCurrentMonth = monthKey === currentMonth;
-  const monthSummary = isCurrentMonth && data.summary
-    ? {
-        income: Number(data.summary.income) || 0,
-        expenses: Number(data.summary.expenses) || 0,
-        balance: Number(data.summary.balance) || 0,
-      }
-    : selectMonthSummary(expenses, monthKey);
+  const monthSummary = selectMonthSummary(expenses, monthKey, isCurrentMonth ? todayKey : null);
   const monthName = formatMonthLabel(monthKey, "name");
   const balanceCard = {
     title: isCurrentMonth ? "Disponible este mes" : `Disponible en ${monthName}`,
     ...monthSummary,
     comparison: selectMonthComparison(expenses, monthKey, monthSummary.balance),
+    scheduledThisMonth: isCurrentMonth ? selectScheduledThisMonth(expenses, todayKey) : null,
   };
 
   const monthOptions = selectMonthOptions(expenses, todayKey).map((value) => ({ value, label: formatMonthLabel(value) }));
