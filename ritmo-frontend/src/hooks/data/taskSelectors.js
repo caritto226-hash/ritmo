@@ -119,14 +119,15 @@ export function selectWeekCompleted(tasks, todayKey, weekStart = "monday") {
   return { days, total: days.reduce((sum, day) => sum + day.count, 0) };
 }
 
-// Cifras junto al título: siempre de hoy, sin importar el día elegido.
-export function selectTaskStats(tasks, todayKey) {
+// Cifras junto al título: siempre de hoy, sin importar el día elegido. "Por hacer · hoy" cuenta
+// solo las de hoy; las vencidas van aparte en "Vencidas".
+export function selectTaskStats(tasks, todayKey, weekStart = "monday") {
   const today = selectDayTasks(tasks, todayKey);
   const overdue = tasks.filter((task) => isTaskOverdue(task, todayKey)).length;
   return {
-    pending: today.filter((task) => !isTaskDone(task)).length + overdue,
+    pending: today.filter((task) => !isTaskDone(task)).length,
     doneToday: today.filter(isTaskDone).length,
-    week: selectWeekCompleted(tasks, todayKey).total,
+    week: selectWeekCompleted(tasks, todayKey, weekStart).total,
     overdue,
   };
 }

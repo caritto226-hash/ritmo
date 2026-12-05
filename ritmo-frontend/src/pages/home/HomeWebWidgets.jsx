@@ -15,6 +15,7 @@ import cx from "../../ui/cx";
 import { formatCurrency } from "../../utils/financeFormat";
 import { isHabitDone } from "../../hooks/data/todaySelectors";
 import { describeProgress, selectHabitProgress } from "../../hooks/data/habitSelectors";
+import { weekDiffText } from "../../hooks/data/financeSelectors";
 import { EventRows, HabitTomorrowRows, MoreLink, PaymentRows, SummaryHead, TaskRows } from "./HomeSummary";
 import styles from "./HomeWeb.module.css";
 
@@ -265,14 +266,14 @@ export function WeekExpensesWidget({ week }) {
   const less = week.diff <= 0;
   const max = Math.max(...week.days.map((day) => day.amount));
   const maxDay = week.days.find((day) => day.amount === max);
-  const comparison = week.diff === 0
-    ? "Igual que la semana anterior"
-    : `${formatCurrency(Math.abs(week.diff))} ${less ? "menos" : "más"}`;
+  // Misma regla que Finanzas (selectWeekSpending): desde el inicio de la semana hasta hoy, contra
+  // los mismos días de la semana pasada.
+  const comparison = weekDiffText(week);
 
   return (
     <div className={styles.week}>
       <div className={styles.weekLead}>
-        <span className={styles.finLabel}>Últimos 7 días</span>
+        <span className={styles.finLabel}>Esta semana</span>
         <SplitAmount value={week.total} />
         <span className={styles.finIncome}>
           <Icon name={less ? "arrowDownRight" : "arrowUpRight"} size={14} strokeWidth={2} className={styles.weekIcon} />
@@ -283,7 +284,7 @@ export function WeekExpensesWidget({ week }) {
         values={week.days.map((day) => day.amount)}
         labels={week.days.map((day) => day.label)}
         formatTip={formatCurrency}
-        ariaLabel={`Gasto diario de los últimos 7 días; el mayor fue el ${maxDay.label} con ${formatCurrency(max)}`}
+        ariaLabel={`Gasto diario de esta semana; el mayor fue el ${maxDay.label} con ${formatCurrency(max)}`}
       />
     </div>
   );
