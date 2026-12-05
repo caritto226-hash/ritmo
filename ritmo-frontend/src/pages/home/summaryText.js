@@ -2,7 +2,9 @@
 // Van aparte de los componentes para que la recarga en caliente de Vite funcione.
 import { describeReminder } from "../../ui/domain/reminderDisplay";
 import { getEventTimeRange, getTaskTimeRange } from "../../hooks/data/todaySelectors";
-import { formatTaskWhen, TASK_PRIORITIES } from "../../hooks/data/taskSelectors";
+import { formatTaskWhen, isTaskInProgress, TASK_PRIORITIES } from "../../hooks/data/taskSelectors";
+import { formatEventTime } from "../../hooks/data/eventSelectors";
+import { getEventRange, isMultiDay } from "../../hooks/data/rangeSelectors";
 import { describeProgress, selectHabitProgress } from "../../hooks/data/habitSelectors";
 import { formatClockWithPeriod } from "../../utils/dates";
 import { formatCurrency } from "../../utils/financeFormat";
@@ -12,13 +14,18 @@ import { formatCurrency } from "../../utils/financeFormat";
 export function taskMeta(task, todayKey) {
   const when = formatTaskWhen(task, todayKey);
   const range = getTaskTimeRange(task);
-  const time = when.overdue ? when.text : range ? formatClockWithPeriod(range.start) : "Sin hora";
+  // Vencida o en curso (varios días): "Venció ayer" / "Día 2 de 3 · hasta 6:00 p. m.".
+  const time = when.overdue || isTaskInProgress(task, todayKey)
+    ? when.text
+    : range ? formatClockWithPeriod(range.start) : "Sin hora";
   const priority = task.priority?.toLowerCase() === "alta" ? TASK_PRIORITIES.alta.label : null;
   return { time, text: [time, priority, task.category?.name].filter(Boolean).join(" · "), late: when.overdue };
 }
 
-// "9:00 a. m." o "Todo el día".
+// "9:00 a. m." o "Todo el día". De varios días: el bloque entero ("Jue 4 dic 9:00 a. m. – Sáb 6 dic
+// 6:00 p. m.") o "Todo el día".
 export function eventTime(event) {
+  if (isMultiDay(getEventRange(event))) return formatEventTime(event);
   const range = getEventTimeRange(event);
   return range ? formatClockWithPeriod(range.start) : "Todo el día";
 }

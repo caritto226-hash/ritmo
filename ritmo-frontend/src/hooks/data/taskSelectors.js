@@ -1,6 +1,6 @@
 // Cálculos de Tareas a partir de GET /tasks (todo en el cliente: la API no filtra por fecha).
 import { daysBetween, formatClockWithPeriod, formatShortDay, getWeekKeys, parseDateKey, toDateKey, WEEKDAYS_SHORT } from "../../utils/dates";
-import { assignLanes, getTaskTimeRange, getTaskTimeRangeOn, isTaskDone, isTaskDoneOn, selectDayTasks } from "./todaySelectors";
+import { assignLanes, getTaskTimeLabel, getTaskTimeRange, isTaskDone, isTaskDoneOn, selectDayTasks } from "./todaySelectors";
 import { formatRangeDay, getRangeDay, getTaskRange, isInRange, isMultiDay, listRangeKeys } from "./rangeSelectors";
 
 export const TASK_STATUS_LABELS = {
@@ -34,6 +34,17 @@ export function isTaskInProgress(task, todayKey) {
 // "Día 2 de 5" para un día de una tarea de varios días; "" si no aplica.
 export function formatTaskRangeDay(task, dateKey) {
   return formatRangeDay(getRangeDay(getTaskRange(task), dateKey));
+}
+
+// Hora completa de una tarea de varios días con hora (detalle): "Jue 3 dic 9:00 a. m. – Lun 7 dic
+// 6:00 p. m."; sin hora de fin, "Jue 3 dic 9:00 a. m. – Lun 7 dic". null si no aplica.
+export function formatTaskTimeSpan(task) {
+  const days = getTaskRange(task);
+  const first = getTaskTimeRange(task);
+  if (!isMultiDay(days) || !first) return null;
+  const last = getTaskTimeRange(task, days.end);
+  const end = last ? ` ${formatClockWithPeriod(last.end)}` : "";
+  return `${formatShortDay(days.start)} ${formatClockWithPeriod(first.start)} – ${formatShortDay(days.end)}${end}`;
 }
 
 export function getTaskCategoryKey(task) {
@@ -76,7 +87,8 @@ export function filterTasks(tasks, status, categoryKey) {
 }
 
 // Columna "Cuándo": hora si es hoy, "Hoy · sin hora", "Venció ayer", "Mañana", "Jue 5 nov" o,
-// con un rango en curso, "Día 2 de 5" (el vencimiento se cuenta desde el último día del rango).
+// con un rango en curso, "Día 1 de 3 · desde 9:00 a. m.", "Día 2 de 3" o "Día 3 de 3 · hasta
+// 6:00 p. m." (el vencimiento se cuenta desde el último día del rango).
 export function formatTaskWhen(task, todayKey) {
   const dateKey = toDateKey(task.dueDate);
   if (!dateKey) return { text: "Sin fecha", overdue: false };
@@ -84,8 +96,10 @@ export function formatTaskWhen(task, todayKey) {
     const days = daysBetween(getTaskRange(task).end, todayKey);
     return { text: days === 1 ? "Venció ayer" : `Venció hace ${days} días`, overdue: true };
   }
-  if (isTaskInProgress(task, todayKey) && dateKey < todayKey) {
-    return { text: formatTaskRangeDay(task, todayKey), overdue: false };
+  if (isTaskInProgress(task, todayKey)) {
+    const label = getTaskTimeLabel(task, todayKey);
+    const rangeDay = formatTaskRangeDay(task, todayKey);
+    return { text: label && label !== "Todo el día" ? `${rangeDay} · ${label}` : rangeDay, overdue: false };
   }
   if (dateKey === todayKey) {
     const range = getTaskTimeRange(task);
@@ -97,7 +111,7 @@ export function formatTaskWhen(task, todayKey) {
 // Bloques con hora de un día, en carriles. hot = la que está en curso o empieza en menos de 30 min.
 export function selectTimedTasks(tasks, dateKey, nowHours = null) {
   const entries = selectDayTasks(tasks, dateKey)
-    .map((task) => ({ task, range: getTaskTimeRangeOn(task, dateKey) }))
+    .map((task) => ({ task, range: getTaskTimeRange(task, dateKey) }))
     .filter(({ range }) => range);
 
   return assignLanes(entries).map((entry) => {
@@ -111,7 +125,7 @@ export function selectTimedTasks(tasks, dateKey, nowHours = null) {
 }
 
 export function selectUntimedTasks(tasks, dateKey) {
-  return selectDayTasks(tasks, dateKey).filter((task) => !getTaskTimeRangeOn(task, dateKey));
+  return selectDayTasks(tasks, dateKey).filter((task) => !getTaskTimeRange(task, dateKey));
 }
 
 // Los 7 días de la semana de dateKey según weekStart (tiras de días móviles y semana del Inicio).

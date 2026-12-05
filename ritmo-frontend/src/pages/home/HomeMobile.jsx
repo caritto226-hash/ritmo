@@ -76,7 +76,7 @@ function HomeMobile({
     tareas: () => <TasksWidget summary={summaries.tasks} doneCount={tasksDone} todayKey={todayKey} />,
     fin: () => <FinanceWidget summary={summaries.payments} finance={model.finance} message={model.financeMessage} todayKey={todayKey} />,
     pagos: () => <PaymentsWidget groups={reminders} today={todayKey} onSettle={onSettle} />,
-    dia: () => <DayWidget tasks={model.tasks} events={model.events} nowHours={now.hours} />,
+    dia: () => <DayWidget tasks={model.tasks} events={model.events} nowHours={now.hours} todayKey={todayKey} />,
   };
 
   const widgets = layout.layout.map(({ id }) => {

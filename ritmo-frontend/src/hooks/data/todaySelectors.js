@@ -1,6 +1,6 @@
 // Cálculos del Inicio a partir de los datos reales (todo en el cliente: la API no filtra por fecha).
-import { daysInMonth, parseDateKey, toDateKey, toHours } from "../../utils/dates";
-import { getEventRange, getTaskRange, isInRange, listRangeKeys } from "./rangeSelectors";
+import { daysBetween, daysInMonth, formatClockWithPeriod, parseDateKey, toDateKey, toHours } from "../../utils/dates";
+import { getEventRange, getTaskRange, isInRange, isMultiDay, listRangeKeys } from "./rangeSelectors";
 
 export const isTaskDone = (task) => task.status === "completada";
 
@@ -17,9 +17,8 @@ export const isEventCanceled = (event) => event.status === "cancelado";
 const DEFAULT_DURATION_MINUTES = 60;
 const MAX_LANES = 3;
 
-export function getTaskTimeRange(task) {
-  const start = toHours(task.startAt);
-  if (start === null) return null;
+// Bloque de un solo día: de la hora de inicio a la de fin (o a inicio + duración, o una hora).
+function singleDayTaskRange(task, start) {
   const savedEnd = toHours(task.endAt);
   const end = savedEnd !== null && savedEnd > start
     ? savedEnd
@@ -27,20 +26,71 @@ export function getTaskTimeRange(task) {
   return { start, end };
 }
 
-export function getEventTimeRange(event) {
-  const start = toHours(event.eventTime);
-  if (start === null) return null;
+function singleDayEventRange(event, start) {
   return { start, end: start + (Number(event.duration) || DEFAULT_DURATION_MINUTES) / 60 };
 }
 
-// La hora de una tarea o evento con rango se dibuja solo en su primer día; los demás días del rango
-// van como "sin hora" / "todo el día".
-export function getTaskTimeRangeOn(task, dateKey) {
-  return getTaskRange(task)?.start === dateKey ? getTaskTimeRange(task) : null;
+/**
+ * Tramo de un día de un bloque continuo de varios días (la hora de inicio es del PRIMER día y la de
+ * fin del ÚLTIMO): el primer día va de la hora de inicio a las 24; el último, de las 0 a la hora de
+ * fin; los del medio y el último sin hora de fin son "todo el día" (null).
+ * endOffset: horas desde las 00:00 del primer día hasta el fin (null si no hay hora de fin).
+ */
+function multiDaySpan(days, start, endOffset, dateKey) {
+  if (dateKey === days.start) return { start, end: 24, edge: "start" };
+  if (dateKey === days.end && endOffset !== null) {
+    const end = endOffset - 24 * daysBetween(days.start, days.end);
+    if (end > 0) return { start: 0, end: Math.min(end, 24), edge: "end" };
+  }
+  return null;
 }
 
-export function getEventTimeRangeOn(event, dateKey) {
-  return getEventRange(event)?.start === dateKey ? getEventTimeRange(event) : null;
+// Regla común. Sin dateKey: el bloque del primer día (para ordenar y mostrar la hora de inicio).
+function timeRangeOn(days, start, singleDay, endOffset, dateKey) {
+  if (start === null) return null;
+  if (!isMultiDay(days)) return dateKey === null || days?.start === dateKey ? singleDay() : null;
+  const key = dateKey ?? days.start;
+  return isInRange(days, key) ? multiDaySpan(days, start, endOffset(), key) : null;
+}
+
+/**
+ * Horas { start, end } de una tarea en dateKey, o null si ese día no tiene hora ("sin hora" o
+ * "todo el día"). Con rango, end_at es la hora de fin del último día (si no hay, inicio + duración).
+ */
+export function getTaskTimeRange(task, dateKey = null) {
+  const days = getTaskRange(task);
+  const start = toHours(task.startAt);
+  return timeRangeOn(days, start, () => singleDayTaskRange(task, start), () => {
+    const endTime = toHours(task.endAt);
+    if (endTime !== null) return 24 * daysBetween(days.start, days.end) + endTime;
+    return task.duration ? start + Number(task.duration) / 60 : null;
+  }, dateKey);
+}
+
+// Igual para eventos: el fin es la hora de inicio + duración, contada desde el primer día.
+export function getEventTimeRange(event, dateKey = null) {
+  const days = getEventRange(event);
+  const start = toHours(event.eventTime);
+  return timeRangeOn(days, start, () => singleDayEventRange(event, start), () => (
+    event.duration ? start + Number(event.duration) / 60 : null
+  ), dateKey);
+}
+
+// Texto de un día de un bloque de varios días con hora: "desde 9:00 a. m." (primer día), "hasta
+// 6:00 p. m." (último día) o "Todo el día". null si no es de varios días con hora.
+function multiDayLabel(days, hasTime, range) {
+  if (!isMultiDay(days) || !hasTime) return null;
+  if (range?.edge === "start") return `desde ${formatClockWithPeriod(range.start)}`;
+  if (range?.edge === "end") return `hasta ${formatClockWithPeriod(range.end)}`;
+  return "Todo el día";
+}
+
+export function getTaskTimeLabel(task, dateKey) {
+  return multiDayLabel(getTaskRange(task), toHours(task.startAt) !== null, getTaskTimeRange(task, dateKey));
+}
+
+export function getEventTimeLabel(event, dateKey) {
+  return multiDayLabel(getEventRange(event), toHours(event.eventTime) !== null, getEventTimeRange(event, dateKey));
 }
 
 // Tareas del día (también las de un rango que incluye ese día): primero las "sin hora" y luego por
@@ -48,7 +98,7 @@ export function getEventTimeRangeOn(event, dateKey) {
 export function selectDayTasks(tasks, dateKey) {
   return tasks
     .filter((task) => isInRange(getTaskRange(task), dateKey))
-    .map((task) => ({ task, range: getTaskTimeRangeOn(task, dateKey) }))
+    .map((task) => ({ task, range: getTaskTimeRange(task, dateKey) }))
     .sort((a, b) => (a.range?.start ?? -1) - (b.range?.start ?? -1))
     .map(({ task }) => task);
 }
@@ -58,7 +108,7 @@ export function selectDayTasks(tasks, dateKey) {
 export function selectDayEvents(events, dateKey) {
   return events
     .filter((event) => isInRange(getEventRange(event), dateKey) && !isEventCanceled(event))
-    .sort((a, b) => (getEventTimeRangeOn(a, dateKey)?.start ?? -1) - (getEventTimeRangeOn(b, dateKey)?.start ?? -1));
+    .sort((a, b) => (getEventTimeRange(a, dateKey)?.start ?? -1) - (getEventTimeRange(b, dateKey)?.start ?? -1));
 }
 
 /**
@@ -84,10 +134,10 @@ export function selectRitmo({ tasks, habits, events }, todayKey) {
 export function selectAgendaItems({ tasks, events }, dateKey) {
   const items = [
     ...selectDayTasks(tasks, dateKey)
-      .map((task) => ({ kind: "task", item: task, range: getTaskTimeRangeOn(task, dateKey) }))
+      .map((task) => ({ kind: "task", item: task, range: getTaskTimeRange(task, dateKey) }))
       .filter(({ range }) => range),
     ...selectDayEvents(events, dateKey)
-      .map((event) => ({ kind: "event", item: event, range: getEventTimeRangeOn(event, dateKey) }))
+      .map((event) => ({ kind: "event", item: event, range: getEventTimeRange(event, dateKey) }))
       .filter(({ range }) => range),
   ];
 

@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { formatRangeDay, getRange, getRangeDay, listRangeKeys } from "../src/hooks/data/rangeSelectors.js";
 import {
   formatTaskRangeDay,
+  formatTaskTimeSpan,
   formatTaskWhen,
   getTaskCompletedKey,
   isTaskInProgress,
@@ -15,13 +16,26 @@ import {
   selectWeekCompleted,
 } from "../src/hooks/data/taskSelectors.js";
 import {
+  formatEventClockRange,
   formatEventRangeDay,
+  formatEventTime,
   isEventPast,
   selectEventDates,
   selectEventStats,
   selectGridDay,
 } from "../src/hooks/data/eventSelectors.js";
-import { isTaskDoneOn, selectDayEvents, selectDayTasks, selectMarkedDates, selectRitmo } from "../src/hooks/data/todaySelectors.js";
+import {
+  getEventTimeLabel,
+  getEventTimeRange,
+  getTaskTimeLabel,
+  getTaskTimeRange,
+  isTaskDoneOn,
+  selectAgendaItems,
+  selectDayEvents,
+  selectDayTasks,
+  selectMarkedDates,
+  selectRitmo,
+} from "../src/hooks/data/todaySelectors.js";
 
 const today = "2026-12-05"; // sábado
 
@@ -114,3 +128,57 @@ assert.equal(isEventPast(allDayRange, "2026-12-06", 0), true);
 
 // "Esta semana" cuenta una vez el evento aunque ocupe varios días.
 assert.equal(selectEventStats([congress], today, "monday").week, 1);
+
+// ── Bloque continuo de varios días con hora ───────────────────────────────
+// Inicio el PRIMER día, fin el ÚLTIMO: primer día de la hora a medianoche, medio "todo el día",
+// último de medianoche a la hora de fin; sin hora de fin, el último día es "todo el día".
+const block = { id: 30, dueDate: "2026-12-04", endDate: "2026-12-06", status: "pendiente", startAt: "2026-12-04 09:00:00", endAt: "2026-12-06 18:00:00" };
+assert.deepEqual(getTaskTimeRange(block, "2026-12-04"), { start: 9, end: 24, edge: "start" });
+assert.equal(getTaskTimeRange(block, today), null);
+assert.deepEqual(getTaskTimeRange(block, "2026-12-06"), { start: 0, end: 18, edge: "end" });
+assert.equal(getTaskTimeRange(block, "2026-12-07"), null);
+assert.deepEqual(getTaskTimeRange(block), { start: 9, end: 24, edge: "start" }); // sin día: el primero
+assert.equal(getTaskTimeLabel(block, "2026-12-04"), "desde 9:00 a. m.");
+assert.equal(getTaskTimeLabel(block, today), "Todo el día");
+assert.equal(getTaskTimeLabel(block, "2026-12-06"), "hasta 6:00 p. m.");
+assert.equal(getTaskTimeLabel({ ...block, endDate: null }, "2026-12-04"), null); // de un día: sin etiqueta
+assert.equal(formatTaskTimeSpan(block), "Vie 4 dic 9:00 a. m. – Dom 6 dic 6:00 p. m.");
+
+const openEnd = { ...block, id: 31, endAt: null, duration: null };
+assert.deepEqual(getTaskTimeRange(openEnd, "2026-12-04"), { start: 9, end: 24, edge: "start" });
+assert.equal(getTaskTimeRange(openEnd, "2026-12-06"), null);
+assert.equal(getTaskTimeLabel(openEnd, "2026-12-06"), "Todo el día");
+assert.equal(formatTaskTimeSpan(openEnd), "Vie 4 dic 9:00 a. m. – Dom 6 dic");
+
+// Ordenar y dibujar por día: el último día va en la línea de tiempo de 0 a 18.
+assert.deepEqual(selectTimedTasks([block], "2026-12-06").map((e) => [e.range.start, e.range.end]), [[0, 18]]);
+assert.deepEqual(selectUntimedTasks([block], today).map((t) => t.id), [30]);
+assert.deepEqual(selectDayTasks([block, { id: 32, dueDate: "2026-12-06", status: "pendiente", startAt: "2026-12-06 07:00:00" }], "2026-12-06").map((t) => t.id), [30, 32]);
+assert.deepEqual(selectAgendaItems({ tasks: [block], events: [] }, "2026-12-04").map((i) => [i.range.start, i.range.end]), [[9, 24]]);
+
+// "Cuándo" de una tarea en curso: Día N de M y, el primer o el último día, la hora.
+assert.equal(formatTaskWhen(block, "2026-12-04").text, "Día 1 de 3 · desde 9:00 a. m.");
+assert.equal(formatTaskWhen(block, today).text, "Día 2 de 3");
+assert.equal(formatTaskWhen(block, "2026-12-06").text, "Día 3 de 3 · hasta 6:00 p. m.");
+
+// Eventos: el fin es inicio + duración contado desde el primer día (congreso: 9:00 → 18:00 del 6).
+assert.deepEqual(getEventTimeRange(congress, "2026-12-04"), { start: 9, end: 24, edge: "start" });
+assert.equal(getEventTimeRange(congress, today), null);
+assert.deepEqual(getEventTimeRange(congress, "2026-12-06"), { start: 0, end: 18, edge: "end" });
+assert.equal(getEventTimeLabel(congress, "2026-12-06"), "hasta 6:00 p. m.");
+const lastDay = selectGridDay([congress], "2026-12-06");
+assert.deepEqual([lastDay.timed[0].start, lastDay.timed[0].end, lastDay.timed[0].timeLabel, lastDay.timed[0].rangeDay], [0, 18, "hasta 6:00 p. m.", "Día 3 de 3"]);
+assert.equal(selectGridDay([congress], "2026-12-04").timed[0].end, 24);
+assert.equal(formatEventTime(congress), "Vie 4 dic 9:00 a. m. – Dom 6 dic 6:00 p. m.");
+assert.equal(formatEventTime(congress, "2026-12-04"), "desde 9:00 a. m.");
+assert.equal(formatEventTime(congress, today), "Todo el día");
+assert.equal(formatEventClockRange(congress, "2026-12-06"), "hasta 6:00 p. m.");
+// Sin duración: el último día es todo el día y el evento no "pasa" hasta que termina ese día.
+const openEvent = { ...congress, id: 22, duration: null };
+assert.equal(getEventTimeRange(openEvent, "2026-12-06"), null);
+assert.equal(isEventPast(openEvent, "2026-12-06", 23.9), false);
+// Un evento de un día no cambia: 1 h por defecto y "pasó" al terminar.
+const oneDay = { id: 23, eventDate: today, status: "programado", eventTime: "10:00:00", duration: null };
+assert.deepEqual(getEventTimeRange(oneDay, today), { start: 10, end: 11 });
+assert.equal(getEventTimeRange(oneDay, "2026-12-06"), null);
+assert.equal(isEventPast(oneDay, today, 11), true);
