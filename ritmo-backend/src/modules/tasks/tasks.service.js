@@ -1,5 +1,24 @@
 const tasksRepository = require('./tasks.repository');
 const categoriesRepository = require('../categories/categories.repository');
+const { getNowInBogota, getTodayInBogota } = require('../../utils/dates');
+const { getDateRangeError, isDateInRange, shiftEndDate } = require('../../utils/date-ranges');
+
+const has = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
+
+function badRequest(message) {
+	const error = new Error(message);
+	error.statusCode = 400;
+	return error;
+}
+
+// end_date >= due_date y, con repetición, el rango no pasa del intervalo.
+function assertValidRange(dueDate, endDate, recurrenceFrequency) {
+	const message = getDateRangeError(dueDate, endDate, recurrenceFrequency);
+
+	if (message) {
+		throw badRequest(message);
+	}
+}
 
 async function create(userId, taskData) {
 	if (!Number.isInteger(userId) || userId <= 0) {
@@ -18,7 +37,11 @@ async function create(userId, taskData) {
 		priority,
 		categoryId,
 		recurrenceFrequency,
+		end_date: endDate,
+		completionMode,
 	} = taskData;
+
+	assertValidRange(date, endDate ?? null, recurrenceFrequency ?? null);
 
 	if ((categoryId !== undefined && categoryId !== null) || recurrenceFrequency) {
 		await validateTaskCategory(categoryId, userId, Boolean(recurrenceFrequency));
@@ -35,6 +58,8 @@ async function create(userId, taskData) {
 		title,
 		description,
 		dueDate: date,
+		endDate: endDate ?? null,
+		completionMode: completionMode ?? 'once',
 		duration: duration ?? null,
 		startAt: startAt ?? null,
 		endAt: endAt ?? null,
@@ -81,7 +106,7 @@ async function updateTask(taskId, userId, data) {
 	const dataFiltrada = {};
 	const allowedFields = [
 		'title', 'description', 'due_date', 'priority', 'categoryId', 'recurrenceFrequency', 'start_at', 'end_at',
-		'duration',
+		'duration', 'end_date', 'completionMode',
 	];
 
 	for (const field of allowedFields) {
@@ -89,6 +114,16 @@ async function updateTask(taskId, userId, data) {
 			dataFiltrada[field] = data[field];
 		}
 	}
+
+	// Rango final: si cambia la fecha y no llega end_date, el rango se corre y conserva su largo.
+	const currentDueDate = String(task.dueDate).slice(0, 10);
+	const nextDueDate = dataFiltrada.due_date ?? currentDueDate;
+	if (!has(dataFiltrada, 'end_date') && task.endDate && nextDueDate !== currentDueDate) {
+		dataFiltrada.end_date = shiftEndDate(String(task.endDate).slice(0, 10), currentDueDate, nextDueDate);
+	}
+	const nextEndDate = has(dataFiltrada, 'end_date') ? dataFiltrada.end_date : task.endDate;
+	const nextFrequency = has(dataFiltrada, 'recurrenceFrequency') ? dataFiltrada.recurrenceFrequency : task.recurrenceFrequency;
+	assertValidRange(nextDueDate, nextEndDate ? String(nextEndDate).slice(0, 10) : null, nextFrequency);
 
 	const nextStartAt = Object.prototype.hasOwnProperty.call(dataFiltrada, 'start_at') ? dataFiltrada.start_at : task.startAt;
 	const nextEndAt = Object.prototype.hasOwnProperty.call(dataFiltrada, 'end_at') ? dataFiltrada.end_at : task.endAt;
@@ -121,7 +156,32 @@ async function updateTask(taskId, userId, data) {
 async function changeStatus(taskId, userId, status) {
 	await getTaskById(taskId, userId);
 
-	await tasksRepository.updateStatus(taskId, userId, status);
+	// En modo 'daily' también se puede completar de una vez: completed_at es este momento y los días
+	// sin marcar quedan como están.
+	await tasksRepository.updateStatus(taskId, userId, status, getNowInBogota());
+
+	return getTaskById(taskId, userId);
+}
+
+// PUT (done = true) / DELETE (done = false) /tasks/:id/days/:date.
+async function setTaskDay(taskId, userId, dateKey, done) {
+	const task = await getTaskById(taskId, userId);
+	const dueDate = String(task.dueDate).slice(0, 10);
+	const endDate = task.endDate ? String(task.endDate).slice(0, 10) : null;
+
+	if (task.completionMode !== 'daily') {
+		throw badRequest('Esta tarea se marca una sola vez, no por días');
+	}
+
+	if (!isDateInRange(dateKey, dueDate, endDate)) {
+		throw badRequest('El día está fuera del rango de la tarea');
+	}
+
+	if (dateKey > getTodayInBogota()) {
+		throw badRequest('No puedes marcar un día que aún no llega');
+	}
+
+	await tasksRepository.setDayCompletion(taskId, userId, dateKey, done, getNowInBogota());
 
 	return getTaskById(taskId, userId);
 }
@@ -163,5 +223,6 @@ module.exports = {
 	getTaskById,
 	updateTask,
 	changeStatus,
+	setTaskDay,
 	deleteTask,
 };

@@ -197,7 +197,7 @@ function TasksWeb({
           <div className={styles.sideColumn}>
             <Card aria-labelledby="h-sem" className={`${styles.card} ${styles.weekCard}`}>
               <h2 id="h-sem" className={styles.h2}>Esta semana</h2>
-              <span className={styles.meta}>Completadas por día · según la fecha de cada tarea</span>
+              <span className={styles.meta}>Completadas por día · según el día en que la completaste</span>
               <span className={styles.weekTotal}>
                 {week.total}
                 <span className={styles.weekUnit}> {week.total === 1 ? "tarea" : "tareas"}</span>

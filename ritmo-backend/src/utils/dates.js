@@ -18,6 +18,24 @@ function getTodayInBogota() {
 	return getDateInTimeZone(new Date(), APP_TIME_ZONE);
 }
 
+// Fecha y hora de Bogotá en formato MySQL ("YYYY-MM-DD HH:mm:ss"), para guardar cuándo pasó algo
+// sin depender de la zona del servidor (CURRENT_TIMESTAMP sería UTC).
+function getNowInBogota(date = new Date()) {
+	const parts = new Intl.DateTimeFormat('en-CA', {
+		timeZone: APP_TIME_ZONE,
+		hourCycle: 'h23',
+		year: 'numeric',
+		month: '2-digit',
+		day: '2-digit',
+		hour: '2-digit',
+		minute: '2-digit',
+		second: '2-digit',
+	}).formatToParts(date);
+	const value = Object.fromEntries(parts.map(({ type, value: partValue }) => [type, partValue]));
+
+	return `${value.year}-${value.month}-${value.day} ${value.hour}:${value.minute}:${value.second}`;
+}
+
 // Suma (o resta, con días negativos) días a una fecha YYYY-MM-DD sin pasar por la zona local.
 function addDaysToDate(dateValue, days) {
 	const [year, month, day] = dateValue.split('-').map(Number);
@@ -71,6 +89,7 @@ module.exports = {
 	shiftDateTimeByDays,
 	getDateInTimeZone,
 	getTodayInBogota,
+	getNowInBogota,
 	addDaysToDate,
 	isValidDateKey,
 	getIsoWeekday,

@@ -1,5 +1,16 @@
 const { pool } = require('../../config/mysql');
 const { getNextDate } = require('../../utils/recurrence');
+const { addDaysToDate, diffInDays } = require('../../utils/dates');
+
+const eventSelect = `SELECT event.id, event.user_id AS userId, event.category_id AS categoryId,
+	event.recurrence_frequency AS recurrenceFrequency, event.title, event.description,
+	event.event_date AS eventDate, event.end_date AS endDate, event.location, event.status,
+	event.event_time AS eventTime, event.duration,
+	category.name AS categoryName, category.description AS categoryDescription,
+	category.icon AS categoryIcon, category.color AS categoryColor
+FROM events AS event
+LEFT JOIN categories AS category
+	ON category.id = event.category_id AND category.user_id = event.user_id`;
 
 async function create(eventData) {
 	const {
@@ -7,6 +18,7 @@ async function create(eventData) {
 		title,
 		description,
 		eventDate,
+		endDate,
 		location,
 		status,
 		eventTime,
@@ -18,9 +30,9 @@ async function create(eventData) {
 	const [result] = await pool.query(
 		`INSERT INTO events (
 			user_id, category_id, recurrence_frequency, recurrence_anchor_day,
-			recurrence_anchor_month, title, description, event_date, location,
+			recurrence_anchor_month, title, description, event_date, end_date, location,
 			status, event_time, duration
-		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		[
 			userId,
 			categoryId,
@@ -30,6 +42,7 @@ async function create(eventData) {
 			title,
 			description,
 			eventDate,
+			endDate ?? null,
 			location,
 			status,
 			eventTime,
@@ -42,15 +55,7 @@ async function create(eventData) {
 
 async function findAllByUser(userId) {
 	const [rows] = await pool.query(
-		`SELECT event.id, event.user_id AS userId, event.category_id AS categoryId,
-			event.recurrence_frequency AS recurrenceFrequency, event.title, event.description,
-			event.event_date AS eventDate, event.location, event.status,
-			event.event_time AS eventTime, event.duration,
-			category.name AS categoryName, category.description AS categoryDescription,
-			category.icon AS categoryIcon, category.color AS categoryColor
-		FROM events AS event
-		LEFT JOIN categories AS category
-			ON category.id = event.category_id AND category.user_id = event.user_id
+		`${eventSelect}
 		WHERE event.user_id = ? AND event.deleted_at IS NULL
 		ORDER BY event.event_date ASC, event.event_time ASC`,
 		[userId],
@@ -59,18 +64,11 @@ async function findAllByUser(userId) {
 	return rows.map(mapEvent);
 }
 
+// Programados que no han terminado: también los que empezaron antes y siguen en curso hoy.
 async function findUpcomingByUser(userId, today) {
 	const [rows] = await pool.query(
-		`SELECT event.id, event.user_id AS userId, event.category_id AS categoryId,
-			event.recurrence_frequency AS recurrenceFrequency, event.title, event.description,
-			event.event_date AS eventDate, event.location, event.status,
-			event.event_time AS eventTime, event.duration,
-			category.name AS categoryName, category.description AS categoryDescription,
-			category.icon AS categoryIcon, category.color AS categoryColor
-		FROM events AS event
-		LEFT JOIN categories AS category
-			ON category.id = event.category_id AND category.user_id = event.user_id
-		WHERE event.user_id = ? AND event.event_date >= ?
+		`${eventSelect}
+		WHERE event.user_id = ? AND COALESCE(event.end_date, DATE(event.event_date)) >= ?
 			AND event.status = 'programado' AND event.deleted_at IS NULL
 		ORDER BY event.event_date ASC, event.event_time ASC`,
 		[userId, today],
@@ -81,15 +79,7 @@ async function findUpcomingByUser(userId, today) {
 
 async function findByIdAndUser(eventId, userId) {
 	const [rows] = await pool.query(
-		`SELECT event.id, event.user_id AS userId, event.category_id AS categoryId,
-			event.recurrence_frequency AS recurrenceFrequency, event.title, event.description,
-			event.event_date AS eventDate, event.location, event.status,
-			event.event_time AS eventTime, event.duration,
-			category.name AS categoryName, category.description AS categoryDescription,
-			category.icon AS categoryIcon, category.color AS categoryColor
-		FROM events AS event
-		LEFT JOIN categories AS category
-			ON category.id = event.category_id AND category.user_id = event.user_id
+		`${eventSelect}
 		WHERE event.id = ? AND event.user_id = ? AND event.deleted_at IS NULL LIMIT 1`,
 		[eventId, userId],
 	);
@@ -102,6 +92,7 @@ async function update(eventId, userId, fields) {
 		title: 'title',
 		description: 'description',
 		eventDate: 'event_date',
+		endDate: 'end_date',
 		location: 'location',
 		status: 'status',
 		eventTime: 'event_time',
@@ -155,7 +146,8 @@ async function updateStatus(eventId, userId, status) {
 				recurrence_anchor_day AS recurrenceAnchorDay,
 				recurrence_anchor_month AS recurrenceAnchorMonth,
 				recurrence_advanced AS recurrenceAdvanced, title, description,
-				DATE_FORMAT(event_date, '%Y-%m-%d') AS eventDate, location,
+				DATE_FORMAT(event_date, '%Y-%m-%d') AS eventDate,
+				DATE_FORMAT(end_date, '%Y-%m-%d') AS endDate, location,
 				event_time AS eventTime, duration, status
 			FROM events WHERE id = ? AND user_id = ? AND deleted_at IS NULL FOR UPDATE`,
 			[eventId, userId],
@@ -172,6 +164,7 @@ async function updateStatus(eventId, userId, status) {
 			[status, eventId, userId],
 		);
 		// Solo completar genera la siguiente repetición; cancelar o volver a "programado" no.
+		// El fin del rango se corre los mismos días que la fecha.
 		if (status === 'completado' && !wasCompleted
 			&& !Boolean(event.recurrenceAdvanced) && event.recurrenceFrequency) {
 			const nextDate = getNextDate(
@@ -180,12 +173,15 @@ async function updateStatus(eventId, userId, status) {
 				Number(event.recurrenceAnchorDay),
 				Number(event.recurrenceAnchorMonth),
 			);
+			const nextEndDate = event.endDate
+				? addDaysToDate(event.endDate, diffInDays(event.eventDate, nextDate))
+				: null;
 			await connection.query(
 				`INSERT INTO events (
 					user_id, category_id, recurrence_frequency, recurrence_anchor_day,
-					recurrence_anchor_month, title, description, event_date, location,
+					recurrence_anchor_month, title, description, event_date, end_date, location,
 					status, event_time, duration
-				) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'programado', ?, ?)`,
+				) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'programado', ?, ?)`,
 				[
 					userId,
 					event.categoryId,
@@ -195,6 +191,7 @@ async function updateStatus(eventId, userId, status) {
 					event.title,
 					event.description,
 					nextDate,
+					nextEndDate,
 					event.location,
 					event.eventTime,
 					event.duration,

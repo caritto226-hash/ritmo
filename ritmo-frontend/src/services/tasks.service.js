@@ -20,9 +20,16 @@ async function changeStatus(id, status) {
   return response.data.data;
 }
 
+// Tareas en modo "daily": marca (done = true) o desmarca un día del rango ("YYYY-MM-DD").
+async function setDay(id, dateKey, done) {
+  const url = `/tasks/${id}/days/${dateKey}`;
+  const response = done ? await api.put(url) : await api.delete(url);
+  return response.data.data;
+}
+
 async function remove(id) {
   const response = await api.delete(`/tasks/${id}`);
   return response.data;
 }
 
-export default { getAll, create, update, changeStatus, remove };
+export default { getAll, create, update, changeStatus, setDay, remove };

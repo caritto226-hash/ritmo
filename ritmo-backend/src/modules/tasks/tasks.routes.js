@@ -3,6 +3,7 @@ const {
 	validateCreateTask,
 	validateUpdateTask,
 	validateTaskStatus,
+	validateTaskDayParam,
 } = require('./tasks.validator');
 const tasksController = require('./tasks.controller');
 const { verifyToken } = require('../../middlewares/auth.middleware');
@@ -17,6 +18,8 @@ router.get('/', verifyToken, tasksController.getTasks);
 router.get('/:id', verifyToken, tasksController.getTaskById);
 router.put('/:id', verifyToken, validateUpdateTask, tasksController.updateTask);
 router.patch('/:id/status', verifyToken, validateTaskStatus, tasksController.changeStatus);
+router.put('/:id/days/:date', verifyToken, validateTaskDayParam, tasksController.checkTaskDay);
+router.delete('/:id/days/:date', verifyToken, validateTaskDayParam, tasksController.uncheckTaskDay);
 router.delete('/:id', verifyToken, tasksController.deleteTask);
 
 module.exports = router;
