@@ -61,12 +61,15 @@ function AppShellWeb({
               label={isDark ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
               onClick={onToggleTheme}
             />
-            <IconButton
-              icon="bell"
-              label={showDot ? "Notificaciones, hay nuevas" : "Notificaciones"}
-              badge={showDot}
-              onClick={onNotifications}
-            />
+            {/* Sin onNotifications (bandera notifications apagada) no hay campana. */}
+            {onNotifications && (
+              <IconButton
+                icon="bell"
+                label={showDot ? "Notificaciones, hay nuevas" : "Notificaciones"}
+                badge={showDot}
+                onClick={onNotifications}
+              />
+            )}
             <button type="button" className={styles.avatar} aria-label={`Mi cuenta: ${userName || "usuario"}`} onClick={onAccount}>
               {initial}
             </button>

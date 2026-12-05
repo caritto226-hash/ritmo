@@ -7,6 +7,7 @@ import WidgetGrid, { AddWidgetButton, EditBanner } from "../../ui/widgets/Widget
 import { selectAgendaItems } from "../../hooks/data/todaySelectors";
 import { addDays, formatAgendaDay, formatClockWithPeriod, formatDayPill, parseDateKey } from "../../utils/dates";
 import { WEB_WIDGETS } from "./homeWidgets";
+import { FEATURES } from "../../constants/features";
 import { isHabitDone } from "../../hooks/data/todaySelectors";
 import useQuote from "./useQuote";
 import HomeWeekWidget from "./HomeWeekWidget";
@@ -106,7 +107,7 @@ function HomeWeb({
         ritmo={model.ritmo}
         quote={quote}
         onNextQuote={nextQuote}
-        onEditQuotes={() => comingSoon("Editar tus frases")}
+        onEditQuotes={FEATURES.editQuotes ? () => comingSoon("Editar tus frases") : undefined}
         streakDays={model.streak?.current}
       />
     ),
@@ -181,7 +182,7 @@ function HomeWeb({
           title={firstName ? `Hola, ${firstName}` : "Hola"}
           actions={
             <>
-              <IconButton icon="search" label="Buscar" onClick={() => comingSoon("Búsqueda")} />
+              {FEATURES.search && <IconButton icon="search" label="Buscar" onClick={() => comingSoon("Búsqueda")} />}
               <PillButton icon="calendar" onClick={() => selectDay(todayKey)} aria-label={`Hoy, ${formatDayPill(todayKey)}. Volver la agenda a hoy`}>
                 {formatDayPill(todayKey)}
               </PillButton>

@@ -39,7 +39,7 @@ function HabitsPage() {
       icon: "bell",
       onClick: () => document.getElementById("h-rec")?.closest("section")?.scrollIntoView({ behavior: "smooth", block: "center" }),
     },
-    { label: "Mi journal", icon: "journal", onClick: () => comingSoon("Mi journal") },
+    ...whenEnabled(FEATURES.journal, { label: "Mi journal", icon: "journal", onClick: () => comingSoon("Mi journal") }),
   ]);
 
   const detailHabit = data.habits.find((habit) => habit.id === detailId) || null;
@@ -80,7 +80,9 @@ function HabitsPage() {
     onOpen: (habit) => setDetailId(habit.id),
     onEdit: (habit) => setForm({ habit }),
     onCreate: () => setForm({ habit: null }),
-    onStats: () => comingSoon(isWeb ? "Estadísticas" : "Progreso"),
+    // "Estadísticas" (web) / "Progreso" (móvil): ocultos mientras la bandera habitStats esté apagada.
+    onStats: FEATURES.habitStats ? () => comingSoon(isWeb ? "Estadísticas" : "Progreso") : undefined,
+    weekStart,
   };
 
   return (

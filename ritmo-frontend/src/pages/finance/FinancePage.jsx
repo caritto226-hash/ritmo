@@ -28,6 +28,7 @@ import ConfirmPaymentSheet from "../../ui/domain/ConfirmPaymentSheet";
 import MonthPickerSheet from "../../ui/domain/MonthPickerSheet";
 import CategoryManager from "../../components/CategoryManager";
 import { FINANCE_PREVIEW } from "./financePreview";
+import { FEATURES, whenEnabled } from "../../constants/features";
 import ExpenseFormModal from "./ExpenseFormModal";
 import ExpenseDetailSheet from "./ExpenseDetailSheet";
 import FinanceWeb from "./FinanceWeb";
@@ -67,7 +68,7 @@ function FinancePage({ view = "summary" }) {
     { label: "Inicio", icon: "home", to: "/dashboard", end: true },
     { label: "Resumen", icon: "wallet", to: "/expenses", end: true },
     { label: "Recurrentes", icon: "repeat", to: "/expenses/recurrences" },
-    { label: "Reportes", icon: "barChart", onClick: () => comingSoon("Reportes") },
+    ...whenEnabled(FEATURES.reports, { label: "Reportes", icon: "barChart", onClick: () => comingSoon("Reportes") }),
   ]);
 
   const { expenses, reminders, recurrences, categories } = data;

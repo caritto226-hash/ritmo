@@ -10,7 +10,7 @@ import styles from "./EventDetailCard.module.css";
  * Detalle del evento elegido en la tarjeta negra (EventosWeb.dc.html).
  * category: { label, color } (el color guardado; si es oscuro, la etiqueta va en blanco).
  * reminder: texto del recordatorio o null si no existe en la API (docs/pendientes.md #9): se
- * muestra "—" con "Próximamente". done cambia el botón entre "Marcar realizado" (lima) y
+ * muestra "—" con "Próximamente"; undefined oculta la fila (bandera eventReminder). done cambia el botón entre "Marcar realizado" (lima) y
  * "Volver a programado" (blanco). Sin evento (empty) la tarjeta conserva su forma.
  * Cancelar (onCancel) es un tercer botón circular igual al lápiz y pide confirmación dentro de la
  * tarjeta. Cancelado (canceled): etiqueta de categoría gris y botón blanco "Restaurar evento"
@@ -98,15 +98,17 @@ function EventDetailCard({
       <div className={styles.rows}>
         <span className={styles.row}><Icon name="clock" size={18} />{when || NO_DATA}</span>
         <span className={styles.row}><Icon name="pin" size={18} />{place || NO_DATA}</span>
-        <span className={styles.row}>
-          <Icon name="bellSm" size={18} />
-          {reminder ?? (
-            <>
-              Recordatorio {NO_DATA}
-              <NoData className={styles.noData} />
-            </>
-          )}
-        </span>
+        {reminder !== undefined && (
+          <span className={styles.row}>
+            <Icon name="bellSm" size={18} />
+            {reminder ?? (
+              <>
+                Recordatorio {NO_DATA}
+                <NoData className={styles.noData} />
+              </>
+            )}
+          </span>
+        )}
         {confirming && (
           <span className={styles.row} role="alert">¿Cancelar este evento? Podrás restaurarlo después.</span>
         )}

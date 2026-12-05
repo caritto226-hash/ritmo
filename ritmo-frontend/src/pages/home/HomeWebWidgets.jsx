@@ -62,7 +62,10 @@ export function RitmoWidget({ ritmo, quote, onNextQuote, onEditQuotes, streakDay
               <Icon name="refresh" size={14} strokeWidth={2} />
             </span>
           </button>
-          <IconButton icon="pencil" label="Editar mis frases" size={44} variant="glass" iconSize={16} strokeWidth={1.8} onClick={onEditQuotes} />
+          {/* Sin onEditQuotes (bandera editQuotes apagada) no se muestra el lápiz. */}
+          {onEditQuotes && (
+            <IconButton icon="pencil" label="Editar mis frases" size={44} variant="glass" iconSize={16} strokeWidth={1.8} onClick={onEditQuotes} />
+          )}
         </div>
       </div>
     </>

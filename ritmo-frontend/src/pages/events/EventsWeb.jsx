@@ -36,7 +36,11 @@ import {
   WEEKDAYS_SHORT,
 } from "../../utils/dates";
 import { EVENTS_PREVIEW } from "./eventsPreview";
+import { FEATURES } from "../../constants/features";
 import styles from "./EventsWeb.module.css";
+
+// Fila "Recordatorio" del detalle: sin respaldo en la API; oculta mientras la bandera esté apagada.
+const REMINDER = FEATURES.eventReminder ? (EVENTS_PREVIEW?.reminder ?? null) : undefined;
 
 const VIEWS = [
   { value: "day", label: "Día" },
@@ -140,7 +144,13 @@ function EventsWeb({
   });
 
   const titleStats = [
-    { value: stats.week, delta: EVENTS_PREVIEW?.deltas.week ?? null, deltaTone: "positive", label: "Esta semana" },
+    // Sin respaldo en la API: oculto (undefined) mientras la bandera eventDeltas esté apagada.
+    {
+      value: stats.week,
+      delta: FEATURES.eventDeltas ? (EVENTS_PREVIEW?.deltas.week ?? null) : undefined,
+      deltaTone: "positive",
+      label: "Esta semana",
+    },
     { value: stats.todayLeft, delta: "hoy", label: "Por asistir" },
     { value: stats.done, delta: "✓", deltaTone: "positive", label: "Realizados" },
   ];
@@ -289,7 +299,7 @@ function SelectedEventCard({ event, todayKey, nowHours, inView, disabled, onTogg
       title={event.title}
       when={`${inView ? shortDay(dateKey) : formatShortDay(dateKey)} · ${formatEventTime(event)}`}
       place={event.location || "Sin ubicación"}
-      reminder={EVENTS_PREVIEW?.reminder ?? null}
+      reminder={REMINDER}
       done={done}
       canceled={canceled}
       disabled={disabled}

@@ -29,7 +29,7 @@ function MobileShell({ layout = "default", contained = false, showTabBar = true,
 }
 
 /**
- * Barra superior: menú, espacio, "+" opcional y campana.
+ * Barra superior: menú, espacio, "+" opcional y campana (solo con onNotifications).
  * elevated aplica la sombra del botón de menú de Tareas/Eventos/Hábitos.
  */
 export function MobileTopBar({ onMenu, onAdd, addLabel = "Nueva actividad", hasUnread = null, onNotifications, elevated = false }) {
@@ -41,14 +41,16 @@ export function MobileTopBar({ onMenu, onAdd, addLabel = "Nueva actividad", hasU
       <IconButton icon="menu" label="Menú" size={44} variant={elevated ? "menu" : "muted"} strokeWidth={strokeWidth} onClick={onMenu} />
       <span className={styles.spacer} />
       {onAdd && <IconButton icon="plus" label={addLabel} size={44} variant="primary" strokeWidth={2} onClick={onAdd} />}
-      <IconButton
-        icon="bell"
-        label={showDot ? "Notificaciones, hay nuevas" : "Notificaciones"}
-        size={44}
-        strokeWidth={strokeWidth}
-        badge={showDot}
-        onClick={onNotifications}
-      />
+      {onNotifications && (
+        <IconButton
+          icon="bell"
+          label={showDot ? "Notificaciones, hay nuevas" : "Notificaciones"}
+          size={44}
+          strokeWidth={strokeWidth}
+          badge={showDot}
+          onClick={onNotifications}
+        />
+      )}
     </div>
   );
 }

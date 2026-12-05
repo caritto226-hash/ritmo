@@ -35,8 +35,8 @@ function EventsPage() {
   useShellRail([
     { label: "Inicio", icon: "home", to: "/dashboard", end: true },
     { label: "Calendario", icon: "calendarDays", to: "/events" },
-    { label: "Reuniones", icon: "users", onClick: () => comingSoon("Reuniones") },
-    { label: "Lugares", icon: "pin", onClick: () => comingSoon("Lugares") },
+    ...whenEnabled(FEATURES.meetings, { label: "Reuniones", icon: "users", onClick: () => comingSoon("Reuniones") }),
+    ...whenEnabled(FEATURES.places, { label: "Lugares", icon: "pin", onClick: () => comingSoon("Lugares") }),
   ]);
 
   // El detalle se lee de la lista actual: si el evento cambia o desaparece, la hoja lo refleja.
