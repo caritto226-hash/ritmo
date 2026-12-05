@@ -20,7 +20,7 @@ export function TaskTableHeader() {
  * Fila de la tabla de tareas (TareasWeb.dc.html): check, título, categoría, prioridad y cuándo.
  * El check completa la tarea; el título abre su detalle (onOpen).
  * category: { name, color } o null. priority: { label, color }. when: { text, overdue }.
- * Completada = título gris y check negro, nunca tachada. Vencida = "cuándo" en --danger, 600.
+ * Completada = título gris y check negro, nunca tachada. Vencida = "cuándo" en --text-late, 600.
  */
 function TaskRow({ title, done, category, priority, when, onToggle, onOpen, disabled }) {
   return (

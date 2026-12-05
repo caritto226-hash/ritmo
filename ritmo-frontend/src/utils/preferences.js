@@ -10,13 +10,21 @@ export const DEFAULT_PREFERENCES = {
   // Desde cuándo un pago recurrente cuenta como pendiente: "reminder" (desde el aviso, 2 días
   // antes en semanales, mensuales y anuales) o "dueDate" (desde el día del pago).
   paymentsVisibleFrom: "reminder",
+  // Vista de Tareas y Eventos (ViewToggle): "hours" (por horas) o "stack" (apilada). En Eventos
+  // web, Día / Semana es estado de la pantalla, no preferencia (ENTREGA_FASE3 §2).
+  tasksView: "hours",
+  eventsView: "hours",
 };
+
+export const VIEW_OPTIONS = ["hours", "stack"];
 
 const ALLOWED_VALUES = {
   theme: ["light", "dark"],
   hideBalance: [true, false],
   weekStart: ["monday", "sunday"],
   paymentsVisibleFrom: ["reminder", "dueDate"],
+  tasksView: VIEW_OPTIONS,
+  eventsView: VIEW_OPTIONS,
 };
 
 export const preferencesKey = (userId) => `ritmo-prefs-${userId}`;

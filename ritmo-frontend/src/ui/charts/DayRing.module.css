@@ -1,0 +1,81 @@
+/* Círculo de 40 px (Hábitos.png: 7 por fila a 390 px); nunca se deforma (flex: none). Como botón,
+   su área táctil sigue siendo de 44 px (::after). */
+.ring {
+  position: relative;
+  box-sizing: border-box;
+  flex: none;
+  /* Si la columna es más angosta (360 px, letra grande), se encoge sin volverse óvalo. */
+  width: 40px;
+  max-width: 100%;
+  aspect-ratio: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  font-family: inherit;
+  font-size: var(--fs-body);
+  font-weight: 500;
+  color: var(--text);
+  background: transparent;
+}
+
+.normal { border: 2px solid var(--line-ring); }
+.future { border: 2px dashed var(--line-check); }
+
+/* Cumplido: relleno teal y check oscuro (el teal no cambia con el tema). */
+.done { border: none; background: var(--teal); color: var(--ink-on-light); }
+
+/* Día elegido: negro relleno, número blanco. */
+.selected { border: none; background: var(--primary); color: var(--on-primary); font-weight: 600; }
+
+.button {
+  padding: 0;
+  cursor: pointer;
+}
+
+.button::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--touch-min);
+  height: var(--touch-min);
+  transform: translate(-50%, -50%);
+}
+
+.button:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.button:disabled { cursor: default; }
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-nav);
+  color: var(--text-2);
+}
+
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.swatch {
+  box-sizing: border-box;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+}
+
+.swatch_done { background: var(--teal); }
+.swatch_selected { background: var(--primary); }
+.swatch_future { border: 2px dashed var(--line-check); }

@@ -1,0 +1,91 @@
+/* Nueva tarea.png: tarjeta con borde, "‹ Diciembre 2026 ›", letras de la semana y días de 44 px. */
+.calendar {
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 12px 14px 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-box-lg);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  row-gap: 4px;
+}
+
+.weekday {
+  padding: 6px 0;
+  text-align: center;
+  font-size: var(--fs-meta);
+  color: var(--text-3);
+}
+
+.cell,
+.empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--touch-min);
+}
+
+/* Franja lavanda: días del medio completos; inicio y fin, solo la mitad hacia el rango. */
+.band_middle { background: var(--range-band); }
+.band_start { background: linear-gradient(to right, transparent 50%, var(--range-band) 50%); }
+.band_end { background: linear-gradient(to left, transparent 50%, var(--range-band) 50%); }
+
+/* 44 px; en columnas más angostas (360 px) se encoge al ancho de la columna, sin volverse óvalo
+   ni montarse sobre el día vecino. La fila mantiene 44 px de alto. */
+.day {
+  flex: none;
+  width: var(--touch-min);
+  max-width: 100%;
+  aspect-ratio: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  font-family: inherit;
+  font-size: var(--fs-body);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.day:hover { background: var(--surface-soft); }
+.band_middle .day:hover { background: transparent; }
+
+/* Hoy: anillo --accent (como en el calendario). */
+.today { box-shadow: inset 0 0 0 2px var(--accent); }
+
+/* Inicio, fin o día único: negro relleno con número blanco. */
+.selected,
+.selected:hover {
+  background: var(--primary);
+  color: var(--on-primary);
+  font-weight: 600;
+  box-shadow: none;
+}
+
+.day:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}

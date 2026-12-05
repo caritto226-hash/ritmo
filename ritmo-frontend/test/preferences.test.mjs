@@ -24,7 +24,9 @@ assert.deepEqual(JSON.parse(store.get("ritmo-prefs-7")), { ...DEFAULT_PREFERENCE
 
 // Guardar: objeto del usuario y tema del dispositivo.
 writePreferences(7, { ...readPreferences(7), theme: "light", weekStart: "sunday", paymentsVisibleFrom: "dueDate" });
-assert.deepEqual(readPreferences(7), { theme: "light", hideBalance: true, weekStart: "sunday", paymentsVisibleFrom: "dueDate" });
+assert.deepEqual(readPreferences(7), {
+  theme: "light", hideBalance: true, weekStart: "sunday", paymentsVisibleFrom: "dueDate", tasksView: "hours", eventsView: "hours",
+});
 assert.equal(store.get("ritmo-theme"), "light");
 
 // Otra cuenta en el mismo navegador no pisa las del usuario 7; la migración no reescribe.
@@ -42,3 +44,14 @@ assert.equal(readPreferences(10).weekStart, "monday");
 assert.equal(isValidPreference("weekStart", "sunday"), true);
 assert.equal(isValidPreference("weekStart", "tuesday"), false);
 assert.equal(isValidPreference("unknown", "x"), false);
+
+// Fase 3 · Parte A: vista de Tareas y Eventos (ViewToggle). Por defecto "hours"; solo hours/stack.
+assert.equal(DEFAULT_PREFERENCES.tasksView, "hours");
+assert.equal(DEFAULT_PREFERENCES.eventsView, "hours");
+writePreferences(11, { ...readPreferences(11), tasksView: "stack" });
+assert.equal(readPreferences(11).tasksView, "stack");
+assert.equal(readPreferences(11).eventsView, "hours");
+assert.equal(isValidPreference("eventsView", "stack"), true);
+assert.equal(isValidPreference("eventsView", "week"), false);
+store.set("ritmo-prefs-12", JSON.stringify({ tasksView: "day", eventsView: "stack" }));
+assert.deepEqual(readPreferences(12), { ...DEFAULT_PREFERENCES, eventsView: "stack" });

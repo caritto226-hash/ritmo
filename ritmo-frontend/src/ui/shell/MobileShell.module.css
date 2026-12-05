@@ -13,6 +13,11 @@
   color: var(--text);
 }
 
+/* Con Fab: el final de la pantalla sube sobre el "+" (60 + 16 sobre la barra). */
+.withFab {
+  padding-bottom: calc(var(--tabbar-h) + var(--tabbar-bottom) + var(--fab-gap) + var(--fab-size) + 16px + env(safe-area-inset-bottom, 0px));
+}
+
 /* Hoy: márgenes de 16 y separación de 12 entre widgets */
 .home {
   gap: 12px;

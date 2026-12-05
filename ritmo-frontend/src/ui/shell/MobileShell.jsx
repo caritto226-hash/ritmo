@@ -10,10 +10,12 @@ import styles from "./MobileShell.module.css";
  * Pantalla móvil (< 760 px) con la barra inferior de 5 pestañas.
  * layout "home" usa los márgenes de Hoy (16) y "default" los del resto (20).
  * contained dibuja la pantalla en un marco fijo (solo para /dev/ui).
+ * withFab deja espacio abajo para el Fab: la última fila no queda debajo del "+".
+ * fab: el Fab dentro del marco (solo con contained; en la app lo monta MainLayout).
  */
-function MobileShell({ layout = "default", contained = false, showTabBar = true, children }) {
+function MobileShell({ layout = "default", contained = false, showTabBar = true, withFab = false, fab = null, children }) {
   const screen = (
-    <div className={cx(styles.screen, layout === "home" && styles.home, contained && styles.contained)}>
+    <div className={cx(styles.screen, layout === "home" && styles.home, contained && styles.contained, withFab && styles.withFab)}>
       {children}
       {showTabBar && !contained && <BottomTabBar />}
     </div>
@@ -23,16 +25,18 @@ function MobileShell({ layout = "default", contained = false, showTabBar = true,
   return (
     <div className={styles.containedFrame}>
       {screen}
+      {fab}
       {showTabBar && <BottomTabBar contained />}
     </div>
   );
 }
 
 /**
- * Barra superior: menú, espacio, "+" opcional y campana (solo con onNotifications).
+ * Barra superior: menú, espacio y campana (solo con onNotifications, es decir, con
+ * FEATURES.notifications). El "+" ya no va aquí: es el Fab (ENTREGA_FASE3 §2).
  * elevated aplica la sombra del botón de menú de Tareas/Eventos/Hábitos.
  */
-export function MobileTopBar({ onMenu, onAdd, addLabel = "Nueva actividad", hasUnread = null, onNotifications, elevated = false }) {
+export function MobileTopBar({ onMenu, hasUnread = null, onNotifications, elevated = false }) {
   const showDot = hasUnread ?? DESIGN_PREVIEW;
   const strokeWidth = elevated ? 2 : 1.8;
 
@@ -40,7 +44,6 @@ export function MobileTopBar({ onMenu, onAdd, addLabel = "Nueva actividad", hasU
     <div className={styles.topBar}>
       <IconButton icon="menu" label="Menú" size={44} variant={elevated ? "menu" : "muted"} strokeWidth={strokeWidth} onClick={onMenu} />
       <span className={styles.spacer} />
-      {onAdd && <IconButton icon="plus" label={addLabel} size={44} variant="primary" strokeWidth={2} onClick={onAdd} />}
       {onNotifications && (
         <IconButton
           icon="bell"

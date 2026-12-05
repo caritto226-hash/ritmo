@@ -1,0 +1,58 @@
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+
+.table {
+  gap: 14px;
+  container: agenda / inline-size;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.heading {
+  margin: 0;
+  font-size: var(--fs-meta);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+/* Vencidas (móvil): bloque lavanda suave con su encabezado en --text-late, sin mayúsculas. */
+.lateGroup {
+  padding: 14px 12px 12px;
+  border-radius: var(--radius-box-lg);
+  background: var(--late-bg);
+}
+
+.lateHeading {
+  padding: 0 4px;
+  font-size: var(--fs-body);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text-late);
+}
+
+/* Web: sin bloque, solo el encabezado lavanda en mayúsculas (Tareas web.png). */
+.table .lateGroup { padding: 0; background: none; }
+.table .lateHeading {
+  padding: 0;
+  font-size: var(--fs-meta);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
