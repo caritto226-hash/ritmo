@@ -21,7 +21,6 @@ import {
 } from "./HomeMobileWidgets";
 import styles from "./HomeMobile.module.css";
 
-const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
 const HABIT_ICON_FALLBACK = "heart-pulse";
 
 // Hoja de pendientes que abre cada mosaico al tocarlo.
@@ -61,17 +60,10 @@ function HomeMobile({
   const navigate = useNavigate();
   const [addOpen, setAddOpen] = useState(false);
   const [sheet, setSheet] = useState(null);
-  const { ritmo, reminders, visibleReminders, summaries, todayKey } = model;
+  const { ritmo, reminders, summaries, todayKey } = model;
 
-  // Tareas y eventos de hoy (sin vencidas, igual que el %); las vencidas se mencionan aparte.
-  // Los pagos siguen la preferencia paymentsVisibleFrom (model.visibleReminders).
-  const tasksLeft = ritmo.tasks.total - ritmo.tasks.done;
-  const eventsLeft = ritmo.events.total - ritmo.events.done;
-  const overdueNote = model.overdueCount > 0 ? ` · tienes ${plural(model.overdueCount, "vencida", "vencidas")}` : "";
-  const tail = visibleReminders.lateCount > 0
-    ? `Tienes ${plural(visibleReminders.lateCount, "pago vencido", "pagos vencidos")}.`
-    : "Vas muy bien, sigue así.";
-  const summaryLine = `Te faltan ${plural(tasksLeft, "tarea de hoy", "tareas de hoy")}${overdueNote}, ${plural(eventsLeft, "evento", "eventos")} y ${plural(visibleReminders.out.length, "pago", "pagos")}. ${tail}`;
+  // Frase de "Tu ritmo" (selectRitmoSummaryLine, la misma del Inicio web).
+  const summaryLine = model.summaryLine;
   const tasksDone = summaries.tasks.mode === "tomorrow" ? 0 : selectDayTasks(data.tasks, summaries.tasks.dateKey).filter(isTaskDone).length;
 
   const contentFor = {

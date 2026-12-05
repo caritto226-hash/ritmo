@@ -105,6 +105,7 @@ function HomeWeb({
     ritmo: () => (
       <RitmoWidget
         ritmo={model.ritmo}
+        summaryLine={model.summaryLine}
         quote={quote}
         onNextQuote={nextQuote}
         onEditQuotes={FEATURES.editQuotes ? () => comingSoon("Editar tus frases") : undefined}

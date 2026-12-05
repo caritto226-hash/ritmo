@@ -7,7 +7,7 @@ import { selectTaskStats, selectWeekCompleted, selectWeekDays } from "../src/hoo
 import { selectEventStats, selectDefaultEvent, selectNextEvent, markPastUnmarked, selectWeekKeys } from "../src/hooks/data/eventSelectors.js";
 import { selectMonthSummary, selectScheduledThisMonth, selectWeekSpending } from "../src/hooks/data/financeSelectors.js";
 import { selectVisibleReminders, selectFinance } from "../src/hooks/data/todaySelectors.js";
-import { selectDuePayments, selectFinanceMessage, summarizeDay } from "../src/hooks/data/homeSummarySelectors.js";
+import { selectDuePayments, selectFinanceMessage, selectRitmoSummaryLine, summarizeDay } from "../src/hooks/data/homeSummarySelectors.js";
 import { selectCardWeek, selectHabitWeekKeys, selectHeatKeys, selectWeekLetters, selectHabitWeekRate } from "../src/hooks/data/habitSelectors.js";
 
 const today = "2026-12-05"; // sábado
@@ -130,3 +130,14 @@ assert.equal(selectFinanceMessage(selectFinance({ income: 1, expenses: 0, balanc
 assert.equal(selectFinanceMessage(selectFinance({ income: 1, expenses: 0, balance: 1 }), s([reminders[2]]), today).text, "Próximos pagos");
 assert.equal(selectFinanceMessage(selectFinance({ income: 1, expenses: 0, balance: 1 }), empty, today).text, "Nada pendiente hoy ni mañana");
 assert.equal(selectFinanceMessage(null, empty, today).kind, "clear");
+
+// ── Frase de "Tu ritmo" (la misma en web y móvil) ─────────────────────────
+const ritmoParts = { tasks: { done: 1, total: 3 }, events: { done: 0, total: 1 } };
+assert.equal(
+  selectRitmoSummaryLine(ritmoParts, 2, { lateCount: 1, out: [{}, {}] }),
+  "Te faltan 2 tareas de hoy · tienes 2 vencidas, 1 evento y 2 pagos. Tienes 1 pago vencido.",
+);
+assert.equal(
+  selectRitmoSummaryLine({ tasks: { done: 0, total: 1 }, events: { done: 1, total: 1 } }, 0, { lateCount: 0, out: [] }),
+  "Te faltan 1 tarea de hoy, 0 eventos y 0 pagos. Vas muy bien, sigue así.",
+);

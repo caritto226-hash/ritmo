@@ -88,6 +88,15 @@
 .partLabel { font-size: 12px; color: var(--text-2); }
 .partValue { font-size: 18px; font-weight: 500; }
 
+/* Frase de "Tu ritmo": mismos valores que .summaryLine del Hoy móvil. */
+.summaryLine {
+  width: 100%;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--text-strong-2);
+}
+
 .quotePanel {
   position: absolute;
   left: 0;
