@@ -8,7 +8,6 @@ import { usePageState } from "../../ui/shell/ShellContext";
 // la búsqueda se calculan en el cliente (financeSelectors.js).
 const SOURCES = {
   expenses: { load: () => expensesService.getAll(), empty: [] },
-  summary: { load: expensesService.getMonthlySummary, empty: null },
   reminders: { load: expensesService.getRecurrenceReminders, empty: [] },
   recurrences: { load: expensesService.getRecurrences, empty: [] },
   categories: { load: () => categoriesService.getAll("finance"), empty: [] },
@@ -17,7 +16,7 @@ const SOURCES = {
 const ALL_SOURCES = Object.keys(SOURCES);
 // Lo que cambia al confirmar, detener o eliminar un recurrente, o al borrar un movimiento que vino
 // de uno (el backend deshace la confirmación y el recordatorio vuelve a quedar pendiente).
-const MONEY_SOURCES = ["expenses", "summary", "reminders", "recurrences"];
+const MONEY_SOURCES = ["expenses", "reminders", "recurrences"];
 
 const initialData = Object.fromEntries(ALL_SOURCES.map((key) => [key, SOURCES[key].empty]));
 
@@ -26,7 +25,8 @@ function apiMessage(error, fallback) {
 }
 
 /**
- * Datos reales de Finanzas (movimientos, resumen del mes, recordatorios, recurrentes y categorías)
+ * Datos reales de Finanzas (movimientos, recordatorios, recurrentes y categorías; el resumen del
+ * mes se calcula con los movimientos, misma regla que /expenses/summary)
  * con sus mutaciones. Todas las acciones comparten un bloqueo contra doble clic: mientras una
  * está en curso, las demás se ignoran (devuelven false). Después de cada mutación se vuelven a
  * pedir los datos a la API; nada se oculta solo en el cliente. notify(message, type) muestra el

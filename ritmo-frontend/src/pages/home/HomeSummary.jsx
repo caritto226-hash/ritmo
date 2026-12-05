@@ -12,9 +12,12 @@ import styles from "./HomeSummary.module.css";
 /**
  * Estado del resumen sobre la lista: "Hoy está todo listo" y el día que se muestra ("Mañana",
  * "Martes 2"). Con pendientes de hoy no muestra nada: el título del widget ya lo dice.
+ * note: frase propia del widget (Finanzas: selectFinanceMessage) en lugar de la del resumen.
  */
-export function SummaryHead({ summary, todayKey }) {
-  const { label, note } = describeSummary(summary, todayKey);
+export function SummaryHead({ summary, todayKey, note: customNote }) {
+  const described = describeSummary(summary, todayKey);
+  const label = described.label;
+  const note = customNote ?? described.note;
   const showLabel = summary.mode === "tomorrow" || (summary.mode === "day" && !summary.isToday);
   if (!note && !showLabel) return null;
   return (
@@ -28,10 +31,12 @@ export function SummaryHead({ summary, todayKey }) {
 /**
  * Los 3 primeros pendientes como texto de 12 px dentro del mosaico móvil (para verlos sin abrir la
  * hoja), con el estado encima ("Hoy está todo listo", "Mañana") y "+N más" si hay más.
- * lineFor(item) → { text, late }.
+ * lineFor(item) → { text, late }. note: frase propia del widget en lugar de la del resumen.
  */
-export function SummaryLines({ summary, todayKey, lineFor }) {
-  const { label, note } = describeSummary(summary, todayKey);
+export function SummaryLines({ summary, todayKey, lineFor, note: customNote }) {
+  const described = describeSummary(summary, todayKey);
+  const label = described.label;
+  const note = customNote ?? described.note;
   const showLabel = summary.top.length > 0 && (summary.mode === "tomorrow" || !summary.isToday);
   return (
     <div className={styles.lines}>

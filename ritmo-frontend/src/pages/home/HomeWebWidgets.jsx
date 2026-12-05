@@ -248,10 +248,11 @@ export function HabitsWidget({ pending, ritmo, todayKey, onToggle, isPending, st
  * Finanzas: pagos y cobros por confirmar de hoy y vencidos (los 3 primeros, con su ✓) o, si no
  * queda ninguno, los de mañana; abajo, el saldo del mes en una línea.
  */
-export function FinanceWidget({ summary, finance, todayKey, onSettle }) {
+// message: selectFinanceMessage (saldo negativo → por confirmar → próximos → nada pendiente).
+export function FinanceWidget({ summary, finance, message, todayKey, onSettle }) {
   return (
     <div className={styles.summary}>
-      <SummaryHead summary={summary} todayKey={todayKey} />
+      <SummaryHead summary={summary} todayKey={todayKey} note={message.text} />
       {summary.top.length > 0 && <PaymentRows reminders={summary.top} todayKey={todayKey} onSettle={onSettle} />}
       <MoreLink more={summary.more} to="/expenses" module="Finanzas" />
       <span className={styles.flex} />

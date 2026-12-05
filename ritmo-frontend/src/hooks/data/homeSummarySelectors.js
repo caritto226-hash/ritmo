@@ -92,6 +92,29 @@ export function summarizeDay(getPending, dateKey, todayKey) {
 }
 
 /**
+ * Mensaje del widget de Finanzas del Inicio (web y móvil), en este orden de prioridad:
+ * 1. Saldo negativo: sin ingresos en el mes, "Aún no registras ingresos este mes"; con ingresos,
+ *    "Gastaste $X más de lo que ingresaste".
+ * 2. Pagos por confirmar (vencidos o de hoy). 3. Próximos pagos (en su aviso o de mañana).
+ * 4. "Nada pendiente hoy ni mañana".
+ * finance: selectFinance (null si no cargó); summary: summarizeDay de los pagos.
+ * kind: "negative" | "confirm" | "upcoming" | "clear" (el estilo de alerta llega en la Fase 3).
+ */
+export function selectFinanceMessage(finance, summary, todayKey) {
+  if (finance && finance.balance < 0) {
+    return {
+      kind: "negative",
+      text: finance.income === 0
+        ? "Aún no registras ingresos este mes"
+        : `Gastaste ${formatCurrency(Math.abs(finance.balance))} más de lo que ingresaste`,
+    };
+  }
+  if (summary.items.length === 0) return { kind: "clear", text: "Nada pendiente hoy ni mañana" };
+  const toConfirm = summary.items.some((item) => (toDateKey(item.scheduledDate) || "") <= todayKey);
+  return toConfirm ? { kind: "confirm", text: "Pagos por confirmar" } : { kind: "upcoming", text: "Próximos pagos" };
+}
+
+/**
  * Textos del resumen: label es el día que se muestra ("Hoy", "Mañana", "Martes 2") y note la frase
  * de estado cuando no hay pendientes del día ("Hoy está todo listo", "Nada pendiente hoy ni mañana").
  */

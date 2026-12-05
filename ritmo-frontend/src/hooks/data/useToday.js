@@ -16,11 +16,11 @@ const SOURCES = {
   expenses: { load: () => expensesService.getAll(), label: "movimientos", empty: [] },
   reminders: { load: expensesService.getRecurrenceReminders, label: "pagos pendientes", empty: [] },
   recurrences: { load: expensesService.getRecurrences, label: "pagos recurrentes", empty: [] },
-  summary: { load: expensesService.getMonthlySummary, label: "resumen del mes", empty: null },
 };
 
 const ALL_SOURCES = Object.keys(SOURCES);
-const FINANCE_SOURCES = ["reminders", "expenses", "summary", "recurrences"];
+// El Disponible se calcula con los movimientos (financeSelectors → selectMonthSummary, hasta hoy).
+const FINANCE_SOURCES = ["reminders", "expenses", "recurrences"];
 
 const initialData = Object.fromEntries(ALL_SOURCES.map((key) => [key, SOURCES[key].empty]));
 
