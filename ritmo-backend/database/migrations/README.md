@@ -21,3 +21,4 @@ Una instalación nueva solo necesita `schema.sql` y `seed.sql`. Las migraciones 
 | Archivo | Qué cambia | En schema.sql |
 |---|---|---|
 | `2026-11-08_habits-v2.sql` | Hábitos v2: días de la semana (`days_mask`), fecha de inicio, tipo de meta (`check`, `count`, `duration`), unidad y avance diario en `habit_completions` (`amount`, `target`). Incluye `-down.sql` y `-verify.sql`. | Sí |
+| `2026-12-05_ranges-and-completion.sql` | Rangos y cumplimiento: `end_date` en `tasks` y `events`, `completion_mode` (`once`, `daily`) y `completed_at` en `tasks`, y la tabla `task_day_completions` (checks diarios). Un `ALTER TABLE` por columna por compatibilidad con TiDB. Incluye `-down.sql` y `-verify.sql`. | Sí |

@@ -65,6 +65,7 @@ CREATE TABLE IF NOT EXISTS `events` (
   `title` varchar(150) NOT NULL,
   `description` text,
   `event_date` datetime NOT NULL,
+  `end_date` date DEFAULT NULL,
   `location` varchar(150) DEFAULT NULL,
   `status` varchar(20) NOT NULL DEFAULT 'programado',
   `deleted_at` datetime DEFAULT NULL,
@@ -242,8 +243,11 @@ CREATE TABLE IF NOT EXISTS `tasks` (
   `title` varchar(45) NOT NULL,
   `description` text NOT NULL,
   `due_date` date NOT NULL,
+  `end_date` date DEFAULT NULL,
+  `completion_mode` enum('once','daily') CHARACTER SET ascii COLLATE ascii_bin NOT NULL DEFAULT 'once',
   `priority` enum('Alta','Media','Baja') NOT NULL,
   `status` enum('Pendiente','En proceso','Completada') NOT NULL,
+  `completed_at` datetime DEFAULT NULL,
   `creation_date` datetime NOT NULL,
   `start_at` datetime DEFAULT NULL,
   `end_at` datetime DEFAULT NULL,
@@ -253,6 +257,23 @@ CREATE TABLE IF NOT EXISTS `tasks` (
   KEY `fk_tasks_user` (`user_id`),
   KEY `idx_tasks_category_user` (`category_id`,`user_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3;
+
+-- --------------------------------------------------------
+
+--
+-- Estructura de tabla para la tabla `task_day_completions`
+-- (checks diarios de las tareas con completion_mode = 'daily'; las lecturas filtran
+-- tasks.deleted_at IS NULL)
+--
+
+CREATE TABLE IF NOT EXISTS `task_day_completions` (
+  `task_id` int NOT NULL,
+  `user_id` int NOT NULL,
+  `completion_date` date NOT NULL,
+  `completed_at` datetime NOT NULL,
+  PRIMARY KEY (`task_id`,`completion_date`),
+  KEY `idx_task_day_completions_user_date` (`user_id`,`completion_date`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- --------------------------------------------------------
 
