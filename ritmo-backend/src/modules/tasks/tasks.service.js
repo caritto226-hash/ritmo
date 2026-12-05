@@ -81,6 +81,7 @@ async function updateTask(taskId, userId, data) {
 	const dataFiltrada = {};
 	const allowedFields = [
 		'title', 'description', 'due_date', 'priority', 'categoryId', 'recurrenceFrequency', 'start_at', 'end_at',
+		'duration',
 	];
 
 	for (const field of allowedFields) {

@@ -1,5 +1,6 @@
 const { pool } = require('../../config/mysql');
 const { getNextDate } = require('../../utils/recurrence');
+const { diffInDays, shiftDateTimeByDays } = require('../../utils/dates');
 
 const statusToDatabase = {
 	pendiente: 'Pendiente',
@@ -186,6 +187,7 @@ async function update(taskId, userId, fields) {
 		recurrenceAnchorMonth: 'recurrence_anchor_month',
 		start_at: 'start_at',
 		end_at: 'end_at',
+		duration: 'duration',
 	};
 	const assignments = [];
 	const values = [];
@@ -221,7 +223,9 @@ async function updateStatus(taskId, userId, status) {
 				recurrence_anchor_day AS recurrenceAnchorDay,
 				recurrence_anchor_month AS recurrenceAnchorMonth,
 				recurrence_advanced AS recurrenceAdvanced, title, description,
-				DATE_FORMAT(due_date, '%Y-%m-%d') AS dueDate, duration, priority, status
+				DATE_FORMAT(due_date, '%Y-%m-%d') AS dueDate, duration, priority, status,
+				DATE_FORMAT(start_at, '%Y-%m-%d %H:%i:%s') AS startAt,
+				DATE_FORMAT(end_at, '%Y-%m-%d %H:%i:%s') AS endAt
 			FROM tasks
 			WHERE id = ? AND user_id = ? AND deleted_at IS NULL
 			FOR UPDATE`,
@@ -248,12 +252,14 @@ async function updateStatus(taskId, userId, status) {
 				Number(task.recurrenceAnchorDay),
 				Number(task.recurrenceAnchorMonth),
 			);
+			// La siguiente conserva la hora: inicio y fin se corren los mismos días que la fecha.
+			const shiftDays = diffInDays(task.dueDate, nextDate);
 			await connection.query(
 				`INSERT INTO tasks (
 					user_id, category_id, recurrence_frequency, recurrence_anchor_day,
 					recurrence_anchor_month, title, description, due_date, duration,
-					priority, status, creation_date
-				) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Pendiente', NOW())`,
+					start_at, end_at, priority, status, creation_date
+				) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Pendiente', NOW())`,
 				[
 					userId,
 					task.categoryId,
@@ -264,6 +270,8 @@ async function updateStatus(taskId, userId, status) {
 					task.description,
 					nextDate,
 					task.duration,
+					shiftDateTimeByDays(task.startAt, shiftDays),
+					shiftDateTimeByDays(task.endAt, shiftDays),
 					task.priority,
 				],
 			);
