@@ -114,6 +114,24 @@ export function selectFinanceMessage(finance, summary, todayKey) {
   return toConfirm ? { kind: "confirm", text: "Pagos por confirmar" } : { kind: "upcoming", text: "Próximos pagos" };
 }
 
+const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
+
+/**
+ * Frase de "Tu ritmo" (Inicio web y móvil): tareas y eventos de hoy que faltan (sin vencidas,
+ * igual que el %), las vencidas aparte y los pagos según paymentsVisibleFrom.
+ * ritmo: selectRitmo; overdueCount: tareas vencidas; visibleReminders: selectReminderGroups de
+ * selectVisibleReminders.
+ */
+export function selectRitmoSummaryLine(ritmo, overdueCount, visibleReminders) {
+  const tasksLeft = ritmo.tasks.total - ritmo.tasks.done;
+  const eventsLeft = ritmo.events.total - ritmo.events.done;
+  const overdueNote = overdueCount > 0 ? ` · tienes ${plural(overdueCount, "vencida", "vencidas")}` : "";
+  const tail = visibleReminders.lateCount > 0
+    ? `Tienes ${plural(visibleReminders.lateCount, "pago vencido", "pagos vencidos")}.`
+    : "Vas muy bien, sigue así.";
+  return `Te faltan ${plural(tasksLeft, "tarea de hoy", "tareas de hoy")}${overdueNote}, ${plural(eventsLeft, "evento", "eventos")} y ${plural(visibleReminders.out.length, "pago", "pagos")}. ${tail}`;
+}
+
 /**
  * Textos del resumen: label es el día que se muestra ("Hoy", "Mañana", "Martes 2") y note la frase
  * de estado cuando no hay pendientes del día ("Hoy está todo listo", "Nada pendiente hoy ni mañana").

@@ -21,7 +21,8 @@ import styles from "./HomeWeb.module.css";
 
 const days = (count) => `${count} ${count === 1 ? "día" : "días"}`;
 
-export function RitmoWidget({ ritmo, quote, onNextQuote, onEditQuotes, streakDays }) {
+// summaryLine: selectRitmoSummaryLine, la misma frase del Hoy móvil, debajo de los conteos.
+export function RitmoWidget({ ritmo, summaryLine, quote, onNextQuote, onEditQuotes, streakDays }) {
   const parts = [
     { label: "Tareas", value: `${ritmo.tasks.done}/${ritmo.tasks.total}` },
     { label: "Hábitos", value: `${ritmo.habits.done}/${ritmo.habits.total}` },
@@ -42,6 +43,7 @@ export function RitmoWidget({ ritmo, quote, onNextQuote, onEditQuotes, streakDay
             </div>
           ))}
         </div>
+        {summaryLine && <p className={styles.summaryLine}>{summaryLine}</p>}
       </div>
       <div className={styles.quotePanel}>
         <div className={styles.quoteTop}>

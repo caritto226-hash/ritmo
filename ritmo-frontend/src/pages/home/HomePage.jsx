@@ -28,6 +28,7 @@ import {
   selectPendingEvents,
   selectPendingHabits,
   selectPendingTasks,
+  selectRitmoSummaryLine,
   summarizeDay,
 } from "../../hooks/data/homeSummarySelectors";
 import usePreferences from "../../hooks/usePreferences";
@@ -102,10 +103,14 @@ function HomePage() {
       todayKey,
       todayKey,
     );
+    const ritmo = selectRitmo(data, todayKey);
+    const visibleReminders = selectReminderGroups(selectVisibleReminders(data.reminders, todayKey, paymentsVisibleFrom));
     return {
       todayKey,
       weekStart,
-      ritmo: selectRitmo(data, todayKey),
+      ritmo,
+      // Frase de "Tu ritmo", la misma en web y móvil.
+      summaryLine: selectRitmoSummaryLine(ritmo, overdueTasks.length, visibleReminders),
       tasks: selectDayTasks(data.tasks, todayKey),
       // Pendientes de días anteriores, de la más antigua a la más reciente. "Tu ritmo de hoy" no
       // las cuenta; overdueCount es para el texto "N vencida(s) de días anteriores".
@@ -116,7 +121,7 @@ function HomePage() {
       // Todos los pagos y cobros pendientes (widgets de Pagos) y los que cuentan según
       // paymentsVisibleFrom (frase del resumen y widget de Finanzas).
       reminders: selectReminderGroups(data.reminders),
-      visibleReminders: selectReminderGroups(selectVisibleReminders(data.reminders, todayKey, paymentsVisibleFrom)),
+      visibleReminders,
       finance,
       scheduledThisMonth: selectScheduledThisMonth(data.expenses, todayKey),
       financeMessage: selectFinanceMessage(finance, payments, todayKey),
