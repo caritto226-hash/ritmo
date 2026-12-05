@@ -30,13 +30,18 @@ ALTER TABLE `events`
   ADD COLUMN `end_date` DATE NULL DEFAULT NULL AFTER `event_date`;
 
 -- 3) Checks diarios de las tareas con completion_mode = 'daily': una fila por día marcado.
---    Desmarcar un día borra su fila. Mismo esquema que habit_completions (sin FK, como el
---    resto de tablas; la API valida que la tarea sea del usuario y que el día esté en el rango).
+--    Desmarcar un día borra su fila. Mismo charset, collation y llaves que habit_completions.
+--    Sin FK, como el resto de tablas: la API valida que la tarea sea del usuario, que no esté
+--    borrada (deleted_at IS NULL) y que el día esté en el rango. Toda lectura hace JOIN con
+--    tasks filtrando deleted_at IS NULL; al borrar una tarea (soft delete) sus filas se quedan y
+--    vuelven a contar si se restaura.
+--    completed_at sin valor por defecto: la API siempre manda la hora de Bogotá
+--    (CURRENT_TIMESTAMP sería la hora del servidor, en UTC).
 CREATE TABLE IF NOT EXISTS `task_day_completions` (
   `task_id` int NOT NULL,
   `user_id` int NOT NULL,
   `completion_date` date NOT NULL,
-  `completed_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `completed_at` datetime NOT NULL,
   PRIMARY KEY (`task_id`, `completion_date`),
   KEY `idx_task_day_completions_user_date` (`user_id`, `completion_date`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
