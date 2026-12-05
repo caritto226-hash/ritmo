@@ -4,6 +4,7 @@ import { usePageState, useShell, useShellRail } from "../../ui/shell/ShellContex
 import useFinance from "../../hooks/data/useFinance";
 import useNow from "../../hooks/useNow";
 import useCreateIntent from "../../hooks/useCreateIntent";
+import usePreferences from "../../hooks/usePreferences";
 import {
   filterMovements,
   formatMonthLabel,
@@ -32,24 +33,6 @@ import FinanceWeb from "./FinanceWeb";
 import FinanceMobile from "./FinanceMobile";
 import RecurrencesView from "./RecurrencesView";
 
-const HIDE_BALANCE_KEY = "ritmo.finance.hideBalance";
-
-function readHideBalance() {
-  try {
-    return localStorage.getItem(HIDE_BALANCE_KEY) === "1";
-  } catch {
-    return false;
-  }
-}
-
-function saveHideBalance(hidden) {
-  try {
-    localStorage.setItem(HIDE_BALANCE_KEY, hidden ? "1" : "0");
-  } catch {
-    // Sin almacenamiento (modo privado): la preferencia dura solo esta visita.
-  }
-}
-
 /**
  * Finanzas: web (FinanzasWeb.dc.html, ≥ 760 px) y móvil (Finanzas.dc.html, < 760 px) en /expenses,
  * y Recurrentes (Recurrentes.dc.html) en /expenses/recurrences, con los mismos datos (useFinance)
@@ -69,7 +52,9 @@ function FinancePage({ view = "summary" }) {
   const [monthPickerOpen, setMonthPickerOpen] = useState(false);
   const [filter, setFilter] = usePageState("filter", { type: "all", categoryId: "" });
   const [query, setQuery] = usePageState("query", "");
-  const [hidden, setHidden] = useState(readHideBalance);
+  // "Ocultar saldo" es una preferencia del usuario (hooks/usePreferences.js).
+  const { preferences, setPreference } = usePreferences();
+  const hidden = preferences.hideBalance;
   const [form, setForm] = useState(null);
   const [detailId, setDetailId] = useState(null);
   const [sheet, setSheet] = useState(null);
@@ -137,10 +122,7 @@ function FinancePage({ view = "summary" }) {
   }
 
   function toggleHidden() {
-    setHidden((current) => {
-      saveHideBalance(!current);
-      return !current;
-    });
+    setPreference("hideBalance", !hidden);
   }
 
   function openReminder(reminder) {
