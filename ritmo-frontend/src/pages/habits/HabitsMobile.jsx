@@ -90,7 +90,7 @@ function HabitsMobile({
       <MobilePageTitle
         title="Mis hábitos"
         subtitle={subtitle}
-        action={<CirclePill icon="barChart" onClick={onStats}>Progreso</CirclePill>}
+        action={onStats ? <CirclePill icon="barChart" onClick={onStats}>Progreso</CirclePill> : null}
       />
 
       <HabitCalendar

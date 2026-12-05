@@ -113,11 +113,14 @@ function MainLayout() {
   const hideAdd = NO_ADD_PATHS.includes(location.pathname);
   const isSubScreen = SUB_SCREENS.includes(location.pathname);
 
+  // Campana: oculta mientras no existan notificaciones (constants/features.js).
+  const onNotifications = FEATURES.notifications ? () => comingSoon("Notificaciones") : undefined;
+
   // Rail del Inicio; cada pantalla puede poner el suyo con useShellRail.
   const homeRail = [
     { label: "Inicio", icon: "home", to: "/dashboard", end: true },
     { label: "Calendario", icon: "calendarDays", to: "/events" },
-    { label: "Mi journal", icon: "journal", onClick: () => comingSoon("Mi journal") },
+    ...whenEnabled(FEATURES.journal, { label: "Mi journal", icon: "journal", onClick: () => comingSoon("Mi journal") }),
     { label: "Categorías", icon: "tag", onClick: () => setSheet("categories") },
     { label: "Ajustes", icon: "settings", onClick: () => setSheet("settings") },
   ];
@@ -163,7 +166,7 @@ function MainLayout() {
           userName={userName || email}
           theme={theme}
           onToggleTheme={toggleTheme}
-          onNotifications={() => comingSoon("Notificaciones")}
+          onNotifications={onNotifications}
           onAccount={() => setSheet("settings")}
           headerAction={isHome && (
             // Inicio.dc.html: píldora gris entre dos espaciadores; las demás pantallas web no la tienen.
@@ -189,7 +192,7 @@ function MainLayout() {
             addLabel={createLabel}
             onMenu={() => setDrawerOpen(true)}
             onAdd={hideAdd ? undefined : () => (createLabel ? startActivity(location.pathname) : setSheet("new"))}
-            onNotifications={() => comingSoon("Notificaciones")}
+            onNotifications={onNotifications}
           />
         )}
         <Suspense fallback={null}><Outlet /></Suspense>

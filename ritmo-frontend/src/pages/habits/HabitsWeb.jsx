@@ -182,7 +182,7 @@ function HabitsWeb({
           stats={titleStats}
           actions={
             <>
-              <PillButton icon="barChart" onClick={onStats}>Estadísticas</PillButton>
+              {onStats && <PillButton icon="barChart" onClick={onStats}>Estadísticas</PillButton>}
               <PillButton variant="primary" icon="plus" onClick={onCreate}>Nuevo hábito</PillButton>
             </>
           }

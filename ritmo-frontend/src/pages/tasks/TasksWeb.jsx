@@ -25,6 +25,7 @@ import {
 } from "../../hooks/data/taskSelectors";
 import { formatAgendaDay, formatClockWithPeriod, formatDayPill } from "../../utils/dates";
 import { TASKS_PREVIEW } from "./tasksPreview";
+import { FEATURES } from "../../constants/features";
 import styles from "./TasksWeb.module.css";
 
 const STATUS_TABS = [
@@ -57,13 +58,17 @@ function TasksWeb({
   const [categoryKey, setCategoryKey] = usePageState("web.categoryKey", "all");
 
   const isToday = selectedKey === todayKey;
-  const stats = selectTaskStats(tasks, todayKey);
+  // "Por hacer · hoy" solo cuenta las de hoy; las vencidas van en "Vencidas".
+  const stats = selectTaskStats(tasks, todayKey, weekStart);
+  // Deltas sin respaldo en la API: con la bandera taskDeltas apagada no se muestran (undefined
+  // oculta el delta; null mostraría "—").
   const deltas = TASKS_PREVIEW?.deltas;
+  const deltaFor = (name) => (FEATURES.taskDeltas ? (deltas?.[name] ?? null) : undefined);
   const titleStats = [
     { value: stats.pending, delta: "hoy", label: "Por hacer" },
-    { value: stats.doneToday, delta: deltas?.done ?? null, deltaTone: "positive", label: "Completadas" },
-    { value: stats.week, delta: deltas?.week ?? null, deltaTone: "positive", label: "Esta semana" },
-    { value: stats.overdue, delta: deltas?.overdue ?? null, deltaTone: "negative", label: "Vencidas" },
+    { value: stats.doneToday, delta: deltaFor("done"), deltaTone: "positive", label: "Completadas" },
+    { value: stats.week, delta: deltaFor("week"), deltaTone: "positive", label: "Esta semana" },
+    { value: stats.overdue, delta: deltaFor("overdue"), deltaTone: "negative", label: "Vencidas" },
   ];
 
   const timeline = selectTimedTasks(tasks, selectedKey, isToday ? now.hours : null).map((entry) => ({
@@ -109,7 +114,7 @@ function TasksWeb({
           stats={titleStats}
           actions={
             <>
-              <IconButton icon="search" label="Buscar" onClick={() => comingSoon("Búsqueda")} />
+              {FEATURES.search && <IconButton icon="search" label="Buscar" onClick={() => comingSoon("Búsqueda")} />}
               <PillButton icon="calendar" trailingIcon="chevronDown" onClick={onPickDate} aria-label={`Día: ${formatDayPill(selectedKey)}. Cambiar día`}>
                 {formatDayPill(selectedKey)}
               </PillButton>
