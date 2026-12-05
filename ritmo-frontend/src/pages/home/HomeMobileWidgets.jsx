@@ -6,11 +6,12 @@ import IconButton from "../../ui/primitives/IconButton";
 import LiquidOrb from "../../ui/charts/LiquidOrb";
 import HalfGauge from "../../ui/charts/HalfGauge";
 import LollipopTimeline from "../../ui/charts/LollipopTimeline";
+import getLollipopRange from "../../ui/charts/lollipopRange";
 import MoneyCard from "../../ui/domain/MoneyCard";
 import { NO_DATA } from "../../ui/designPreview";
 import cx from "../../ui/cx";
 import { formatCurrency } from "../../utils/financeFormat";
-import { formatClock } from "../../utils/dates";
+import { formatClock, formatHourLabel } from "../../utils/dates";
 import { getEventTimeRange, getTaskTimeRange, isEventDone, isTaskDone } from "../../hooks/data/todaySelectors";
 import { isTaskOverdue } from "../../hooks/data/taskSelectors";
 import { SummaryLines } from "./HomeSummary";
@@ -181,6 +182,7 @@ export function DayWidget({ tasks, events, nowHours }) {
     .filter((pin) => pin.range)
     .map((pin) => ({ key: pin.key, hours: pin.range.start, kind: pin.kind, done: pin.done }));
   const pendingCount = pins.filter((pin) => !pin.done).length;
+  const range = getLollipopRange(pins);
 
   return (
     <>
@@ -191,7 +193,7 @@ export function DayWidget({ tasks, events, nowHours }) {
       <LollipopTimeline
         pins={pins}
         now={nowHours}
-        ariaLabel={`Línea de tiempo de hoy de 7 a. m. a 8 p. m. con ${pins.length} actividades; son las ${formatClock(nowHours)}`}
+        ariaLabel={`Línea de tiempo de hoy de ${formatHourLabel(range.start)} a ${formatHourLabel(range.end)} con ${pins.length} actividades; son las ${formatClock(nowHours)}`}
       />
       <div className={styles.legend}>
         <span className={styles.legendItem}><span className={cx(styles.legendDot, styles.legendEvent)} />Eventos</span>
