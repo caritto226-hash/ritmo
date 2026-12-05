@@ -12,7 +12,7 @@ import { NO_DATA } from "../../ui/designPreview";
 import cx from "../../ui/cx";
 import { formatCurrency } from "../../utils/financeFormat";
 import { formatClock, formatHourLabel } from "../../utils/dates";
-import { getEventTimeRange, getTaskTimeRange, isEventDone, isTaskDone } from "../../hooks/data/todaySelectors";
+import { getEventTimeRange, getTaskTimeRange, isEventDone, isTaskDoneOn } from "../../hooks/data/todaySelectors";
 import { isTaskOverdue } from "../../hooks/data/taskSelectors";
 import { SummaryLines } from "./HomeSummary";
 import { eventLine, habitLine, paymentLine, taskLine } from "./summaryText";
@@ -178,13 +178,14 @@ export function PaymentsWidget({ groups, today, onSettle }) {
   );
 }
 
-export function DayWidget({ tasks, events, nowHours }) {
+// Las de varios días ponen su pin el primer día en la hora de inicio y el último en la de fin.
+export function DayWidget({ tasks, events, nowHours, todayKey }) {
   const pins = [
-    ...events.map((event) => ({ key: `event-${event.id}`, range: getEventTimeRange(event), kind: "event", done: isEventDone(event) })),
-    ...tasks.map((task) => ({ key: `task-${task.id}`, range: getTaskTimeRange(task), kind: "task", done: isTaskDone(task) })),
+    ...events.map((event) => ({ key: `event-${event.id}`, range: getEventTimeRange(event, todayKey), kind: "event", done: isEventDone(event) })),
+    ...tasks.map((task) => ({ key: `task-${task.id}`, range: getTaskTimeRange(task, todayKey), kind: "task", done: isTaskDoneOn(task, todayKey) })),
   ]
     .filter((pin) => pin.range)
-    .map((pin) => ({ key: pin.key, hours: pin.range.start, kind: pin.kind, done: pin.done }));
+    .map((pin) => ({ key: pin.key, hours: pin.range.edge === "end" ? pin.range.end : pin.range.start, kind: pin.kind, done: pin.done }));
   const pendingCount = pins.filter((pin) => !pin.done).length;
   const range = getLollipopRange(pins);
 

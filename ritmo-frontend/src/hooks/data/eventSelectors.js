@@ -11,8 +11,8 @@ import {
   getWeekKeys,
   toDateKey,
 } from "../../utils/dates";
-import { getEventTimeRange, getEventTimeRangeOn, isEventCanceled, isEventDone, selectDayEvents } from "./todaySelectors";
-import { formatRangeDay, getEventRange, getRangeDay, isInRange, listRangeKeys } from "./rangeSelectors";
+import { getEventTimeLabel, getEventTimeRange, isEventCanceled, isEventDone, selectDayEvents } from "./todaySelectors";
+import { formatRangeDay, getEventRange, getRangeDay, isInRange, isMultiDay, listRangeKeys } from "./rangeSelectors";
 
 // En el diseño "completado" se llama "Realizado".
 export const EVENT_STATUS_LABELS = {
@@ -27,9 +27,9 @@ export function getEventColor(event) {
   return event.category?.color || DEFAULT_CATEGORY_COLOR;
 }
 
-// Un bloque no pasa de la medianoche en la rejilla del día.
-function getGridRange(event) {
-  const range = getEventTimeRange(event);
+// Un bloque no pasa de la medianoche en la rejilla del día. Sin dateKey, el bloque del primer día.
+function getGridRange(event, dateKey = null) {
+  const range = getEventTimeRange(event, dateKey);
   return range ? { start: range.start, end: Math.min(range.end, 24) } : null;
 }
 
@@ -55,19 +55,26 @@ export function selectEventDates(events) {
 /**
  * Un día de la rejilla: bloques con hora repartidos en carriles (los que se solapan comparten el
  * ancho de la columna) y los de todo el día aparte, para la franja de arriba. Incluye los
- * cancelados: siguen ocupando su lugar en la hora. Un evento de varios días se dibuja con su hora
- * en el primer día y en la franja de todo el día los demás; rangeDay es "Día N de M" (o "").
+ * cancelados: siguen ocupando su lugar en la hora. Un evento de varios días con hora es un bloque
+ * continuo: el primer día va de su hora a la medianoche, el último de la medianoche a su hora de
+ * fin y los del medio (o el último sin hora de fin) en la franja de todo el día. rangeDay es
+ * "Día N de M" y timeLabel "desde …" / "hasta …" (o "").
  */
 export function selectGridDay(events, dateKey) {
   const dayEvents = events
     .filter((event) => isInRange(getEventRange(event), dateKey))
-    .sort((a, b) => (getEventTimeRangeOn(a, dateKey)?.start ?? -1) - (getEventTimeRangeOn(b, dateKey)?.start ?? -1));
+    .sort((a, b) => (getEventTimeRange(a, dateKey)?.start ?? -1) - (getEventTimeRange(b, dateKey)?.start ?? -1));
   const timed = dayEvents
-    .filter((event) => getEventTimeRangeOn(event, dateKey))
-    .map((event) => ({ event, rangeDay: formatEventRangeDay(event, dateKey), ...getGridRange(event) }));
+    .filter((event) => getEventTimeRange(event, dateKey))
+    .map((event) => ({
+      event,
+      rangeDay: formatEventRangeDay(event, dateKey),
+      timeLabel: getEventTimeLabel(event, dateKey) ?? "",
+      ...getGridRange(event, dateKey),
+    }));
   return {
     timed: layoutColumns(timed),
-    allDay: dayEvents.filter((event) => !getEventTimeRangeOn(event, dateKey)),
+    allDay: dayEvents.filter((event) => !getEventTimeRange(event, dateKey)),
   };
 }
 
@@ -101,8 +108,23 @@ export function formatCountdown(minutes) {
   return `${Math.floor(minutes / 60)} h${rest ? ` ${rest} min` : ""}`;
 }
 
-// "1:00 – 2:30 p. m.", "11:00 a. m. – 12:30 p. m." o "Todo el día".
-export function formatEventTime(event) {
+// Evento de varios días con hora: con dateKey, el texto de ese día ("desde 9:00 a. m.", "hasta
+// 6:00 p. m." o "Todo el día"); sin dateKey, el bloque entero ("Jue 4 dic 9:00 a. m. – Sáb 6 dic
+// 6:00 p. m."). null si el evento no es de varios días con hora.
+function formatMultiDayEventTime(event, dateKey) {
+  const days = getEventRange(event);
+  const first = getEventTimeRange(event);
+  if (!isMultiDay(days) || !first) return null;
+  if (dateKey) return getEventTimeLabel(event, dateKey);
+  const last = getEventTimeRange(event, days.end);
+  const end = last ? ` ${formatClockWithPeriod(last.end)}` : "";
+  return `${formatShortDay(days.start)} ${formatClockWithPeriod(first.start)} – ${formatShortDay(days.end)}${end}`;
+}
+
+// "1:00 – 2:30 p. m.", "11:00 a. m. – 12:30 p. m." o "Todo el día" (varios días: ver arriba).
+export function formatEventTime(event, dateKey = null) {
+  const multiDay = formatMultiDayEventTime(event, dateKey);
+  if (multiDay) return multiDay;
   const range = getGridRange(event);
   if (!range) return "Todo el día";
   const samePeriod = (range.start < 12) === (range.end < 12) && range.end < 24;
@@ -111,8 +133,11 @@ export function formatEventTime(event) {
     : `${formatClockWithPeriod(range.start)} – ${formatClockWithPeriod(range.end)}`;
 }
 
-// "1:00 – 2:30" (bloques de la rejilla) o "Todo el día".
-export function formatEventClockRange(event) {
+// "1:00 – 2:30" (bloques de la rejilla), "desde 9:00 a. m." / "hasta 6:00 p. m." el primer y el
+// último día de un evento de varios días, o "Todo el día".
+export function formatEventClockRange(event, dateKey = null) {
+  const multiDay = formatMultiDayEventTime(event, dateKey);
+  if (multiDay) return multiDay;
   const range = getGridRange(event);
   return range ? `${formatClock(range.start)} – ${formatClock(range.end)}` : "Todo el día";
 }
@@ -162,17 +187,17 @@ export function formatNextWhen(next, todayKey) {
 }
 
 /**
- * Un evento ya pasó si el último día de su rango es anterior a hoy o, si tiene hora y ya empezó,
- * su hora de fin (contada desde el primer día) ya llegó. Los de todo el día no han pasado mientras
- * hoy esté en su rango.
+ * Un evento ya pasó si el último día de su rango es anterior a hoy o, si hoy es ese último día y
+ * tiene hora de fin ese día, ya llegó. Los de todo el día (o el último día sin hora de fin) no han
+ * pasado mientras hoy esté en su rango.
  */
 export function isEventPast(event, todayKey, nowHours) {
   const days = getEventRange(event);
   if (!days) return false;
   if (days.end < todayKey) return true;
-  if (days.start > todayKey) return false;
-  const range = getEventTimeRange(event);
-  return range !== null && range.end - 24 * daysBetween(days.start, todayKey) <= nowHours;
+  if (days.end > todayKey) return false;
+  const range = getEventTimeRange(event, todayKey);
+  return range !== null && range.end <= nowHours;
 }
 
 // Pasó y sigue en "programado": el diseño lo muestra como "Pasó · sin marcar". No cambia la base.
@@ -196,7 +221,7 @@ export function selectDefaultEvent(events, todayKey, nowHours) {
       event.status === "programado"
       && isInRange(getEventRange(event), todayKey)
       && !isEventPast(event, todayKey, nowHours)
-      && (getEventTimeRangeOn(event, todayKey)?.start ?? -1) <= nowHours
+      && (getEventTimeRange(event, todayKey)?.start ?? -1) <= nowHours
     ))
     .sort(compareEvents)[0];
   if (current) return current;

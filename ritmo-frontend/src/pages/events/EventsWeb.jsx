@@ -133,7 +133,7 @@ function EventsWeb({
       today: day.key === todayKey,
       selected: day.key === selectedKey,
       timed: day.timed.map((entry) => blockFor(entry.event, {
-        range: isEventCanceled(entry.event) ? "Cancelado" : formatEventClockRange(entry.event),
+        range: isEventCanceled(entry.event) ? "Cancelado" : formatEventClockRange(entry.event, day.key),
         start: entry.start,
         end: entry.end,
         column: entry.column,
