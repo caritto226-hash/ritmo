@@ -5,7 +5,9 @@ import {
   daysBetween,
   formatClockWithPeriod,
   formatHourLabel,
-  mondayOf,
+  getWeekdayOrder,
+  getWeekKeys,
+  getWeekStart,
   parseDateKey,
   toDateKey,
   toHours,
@@ -15,7 +17,8 @@ import { isHabitDone } from "./todaySelectors";
 // GET /habits trae, por hábito, sus días (days, ISO 1 = lunes … 7 = domingo), el tipo de meta
 // (goalType: check, count o duration), la meta (goal), la unidad en plural (unit) y el avance de
 // hoy (todayAmount / todayTarget, status y appliesToday). Los días anteriores salen de
-// GET /habits/progress (withDayProgress, al final del archivo); la racha todavía no se calcula aquí.
+// GET /habits/progress (withDayProgress, al final del archivo). Las rachas vienen ya calculadas de
+// GET /habits/stats (utils/habit-streaks.js del backend).
 
 export { isHabitDone };
 
@@ -139,22 +142,42 @@ export function splitByToday(habits) {
   return { today: habits.filter(appliesToday), offDay: habits.filter((habit) => !appliesToday(habit)) };
 }
 
-// Semana de la tarjeta (web), lunes a domingo: hoy sale del avance real; los días que el hábito no
-// tiene son null (círculo punteado); los días anteriores no tienen datos todavía (undefined, fase
-// C) salvo en la vista previa (previewWeek: lunes a sábado del mockup).
-export function selectCardWeek(habit, weekKeys, todayKey, previewWeek) {
+// Avance 0–1 de un hábito en un día anterior según el registro (GET /habits/progress). Sin fila = 0.
+function loggedValue(habit, log, dateKey) {
+  const entry = log.find((row) => row.habitId === habit.id && toDateKey(row.date) === dateKey);
+  if (!entry) return 0;
+  const target = Number(entry.target) || defaultTarget(habit);
+  return Math.min(1, (Number(entry.amount) || 0) / target);
+}
+
+// Día ISO (1 = lunes … 7 = domingo) de una clave "YYYY-MM-DD".
+function isoDayOf(dateKey) {
+  const { weekday } = parseDateKey(dateKey);
+  return weekday === 0 ? 7 : weekday;
+}
+
+// Letras de los días en el orden de la semana (weekStart): L M X J V S D o D L M X J V S.
+export function selectWeekLetters(weekStart = "monday") {
+  return getWeekdayOrder(weekStart).map((weekday) => DAY_LETTERS[(weekday + 6) % 7]);
+}
+
+// Semana de la tarjeta (web), en el orden de weekKeys (weekStart): hoy sale del avance real y los
+// días anteriores del registro (log, GET /habits/progress); los días que el hábito no tiene, o
+// anteriores a su inicio, son null (círculo punteado). Los futuros quedan sin valor.
+export function selectCardWeek(habit, weekKeys, todayKey, log = []) {
   const progress = selectHabitProgress(habit);
   const days = habit.days?.length ? habit.days : ALL_DAYS;
-  return weekKeys.map((key, index) => {
+  return weekKeys.map((key) => {
+    const isoDay = isoDayOf(key);
     let value;
-    if (!days.includes(index + 1)) value = null;
-    else if (key < todayKey) value = previewWeek ? previewWeek[index] : undefined;
+    if (!days.includes(isoDay)) value = null;
+    else if (key < todayKey) value = existedOnDate(habit, key) ? loggedValue(habit, log, key) : null;
     else if (key === todayKey) {
       if (!appliesToday(habit)) value = null;
       else if (isHabitDone(habit)) value = 1;
       else value = progress ? Math.min(1, progress.count / progress.goal) : 0;
     }
-    return { key, label: DAY_LETTERS[index], value, today: key === todayKey };
+    return { key, label: DAY_LETTERS[isoDay - 1], value, today: key === todayKey };
   });
 }
 
@@ -261,10 +284,46 @@ export function selectHeatKeys(todayKey) {
   return Array.from({ length: 35 }, (_, index) => addDays(start, index));
 }
 
-// Semana de lunes a domingo de la tarjeta de hábito (web).
-export function selectHabitWeekKeys(todayKey) {
-  const monday = mondayOf(todayKey);
-  return Array.from({ length: 7 }, (_, index) => addDays(monday, index));
+// Semana de hoy de la tarjeta de hábito (web), según weekStart.
+export function selectHabitWeekKeys(todayKey, weekStart = "monday") {
+  return getWeekKeys(todayKey, weekStart);
+}
+
+// Cumplidos / aplicables de un día con el registro (hoy: la lista de GET /habits tal cual).
+function daySummary(todayHabits, log, dateKey, todayKey) {
+  return selectTodaySummary(withDayProgress(todayHabits, log, dateKey, todayKey));
+}
+
+/**
+ * Mapa de "Constancia": nivel 0–4 de cada día pasado y de hoy con el registro (log debe cubrir
+ * desde heatKeys[0] hasta hoy); los días futuros van vacíos.
+ */
+export function selectHeatCells(todayHabits, log, heatKeys, todayKey) {
+  return heatKeys.map((key) => {
+    if (key > todayKey) return { key, future: true };
+    return { key, level: getHeatLevel(daySummary(todayHabits, log, key, todayKey)), today: key === todayKey };
+  });
+}
+
+/**
+ * "Esta semana": % de hábitos cumplidos (sobre los que tocaban) desde el inicio de la semana
+ * (weekStart) hasta hoy, y la diferencia en puntos contra los mismos días de la semana pasada.
+ * pct null si en esos días no tocaba ninguno; delta null si la semana pasada no tenía días con
+ * hábitos para comparar.
+ */
+export function selectHabitWeekRate(todayHabits, log, todayKey, weekStart = "monday") {
+  const start = getWeekStart(todayKey, weekStart);
+  const elapsed = Array.from({ length: daysBetween(start, todayKey) + 1 }, (_, index) => addDays(start, index));
+  const rate = (keys) => {
+    const totals = keys.reduce((sum, key) => {
+      const summary = daySummary(todayHabits, log, key, todayKey);
+      return { done: sum.done + summary.done, total: sum.total + summary.total };
+    }, { done: 0, total: 0 });
+    return totals.total ? Math.round((totals.done / totals.total) * 100) : null;
+  };
+  const pct = rate(elapsed);
+  const previous = rate(elapsed.map((key) => addDays(key, -7)));
+  return { pct, delta: pct === null || previous === null ? null : pct - previous };
 }
 
 // ── Días anteriores (GET /habits/progress) ──────────────────────────────────────────────────
