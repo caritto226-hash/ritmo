@@ -1,66 +1,64 @@
 /* Lo propio del formulario de movimientos; el resto viene de ui/domain/FormSheet.module.css. */
 
-.labelRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
+/* "Sugerida según el concepto" (Nuevo movimiento.png): lavanda suave con texto lavanda fuerte. */
 .suggested {
   display: inline-flex;
   align-items: center;
-  height: 22px;
-  padding: 0 10px;
+  min-height: 24px;
+  padding: 2px 12px;
   border-radius: var(--radius-pill);
-  background: var(--accent);
-  color: var(--on-accent);
-  font-size: var(--fs-small);
+  background: var(--late-bg);
+  color: var(--text-late);
+  font-size: var(--fs-meta);
   font-weight: 600;
 }
 
-/* Gasto / Ingreso: mismos botones que "Fecha real" de la hoja de confirmar */
-.typeToggle {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.typeOption {
-  height: 44px;
+/* Valor grande: "$ 0" (Nuevo movimiento.png), 56 de alto y cifra de 30 px. */
+.amountBox {
+  height: 58px;
+  box-sizing: border-box;
+  padding: 0 16px;
   border: 1px solid var(--line-ring);
   border-radius: var(--radius-box-sm);
   background: var(--surface);
-  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.amountBox:focus-within { outline: 2px solid var(--text); outline-offset: 1px; }
+
+.amountSign {
+  font-size: 28px;
+  font-weight: 400;
+  color: var(--text-2);
+}
+
+.amountInput {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  padding: 0;
+  background: transparent;
   font-family: inherit;
-  font-size: var(--fs-nav);
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.typeOption:hover:not([aria-pressed="true"]) { background: var(--hover-surface); }
-
-.typeOption[aria-pressed="true"] {
-  border-color: transparent;
-  background: var(--primary);
-  color: var(--on-primary);
-}
-
-/* Fondo tenido + texto principal: el blanco sobre el verde oscuro no llega a 4,5:1 en modo oscuro. */
-.typeOption.income[aria-pressed="true"] {
-  border-color: var(--income);
-  background: color-mix(in srgb, var(--income) 16%, var(--surface));
+  font-size: 30px;
+  font-weight: 400;
   color: var(--text);
+  outline: none;
 }
 
-.typeOption:focus-visible {
-  outline: 2px solid var(--text);
-  outline-offset: 2px;
+.amountInput::placeholder { color: var(--text-3); }
+
+.dateChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .hint {
-  font-size: var(--fs-small);
-  color: var(--text-3);
+  font-size: var(--fs-meta);
+  color: var(--text-2);
+  line-height: 1.4;
 }
 
 .recurrenceInfo {

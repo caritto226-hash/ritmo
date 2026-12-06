@@ -3,6 +3,7 @@ import tasksService from "../../services/tasks.service";
 import categoriesService from "../../services/categories.service";
 import { isTaskDone } from "./todaySelectors";
 import { usePageState } from "../../ui/shell/ShellContext";
+import { buildTaskPayload } from "./formSchedule";
 
 function apiMessage(error, fallback) {
   return error?.response?.data?.message || fallback;
@@ -12,6 +13,19 @@ function apiMessage(error, fallback) {
 function toApiDateTime(value) {
   const match = typeof value === "string" ? value.match(/^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})/) : null;
   return match ? `${match[1]}T${match[2]}` : null;
+}
+
+/**
+ * Crea o edita una tarea sin pasar por el hook (también la usan los formularios del shell, que
+ * se abren encima de cualquier pantalla). Lanza el error de la API.
+ */
+export async function submitTask(form, original) {
+  if (original) {
+    await tasksService.update(original.id, buildTaskPayload(form, { editing: true }));
+    if (form.status && form.status !== original.status) await tasksService.changeStatus(original.id, form.status);
+  } else {
+    await tasksService.create(buildTaskPayload(form));
+  }
 }
 
 /**
@@ -139,37 +153,11 @@ export default function useTasks({ notify } = {}) {
   // Lanza el error para que el formulario lo muestre sin cerrarse.
   // Horas opcionales: start_at / end_at con la fecha de la tarea ("YYYY-MM-DDTHH:mm", el formato
   // que valida la API); vacías se envían en null, lo que también quita una hora guardada.
+  // Lanza el error para que el formulario lo muestre sin cerrarse. form: taskFormFrom
+  // (formSchedule.js). Al editar, PUT y, si cambió el estado, PATCH del estado.
   async function saveTask(form, original) {
-    const times = {
-      start_at: form.startTime ? `${form.date}T${form.startTime}` : null,
-      end_at: form.endTime ? `${form.date}T${form.endTime}` : null,
-    };
     try {
-      if (original) {
-        await tasksService.update(original.id, {
-          title: form.title,
-          description: form.description,
-          due_date: form.date,
-          priority: form.priority,
-          categoryId: form.categoryId ? Number(form.categoryId) : null,
-          recurrenceFrequency: form.recurrenceFrequency || null,
-          ...times,
-        });
-        if (form.status !== original.status) {
-          await tasksService.changeStatus(original.id, form.status);
-        }
-      } else {
-        await tasksService.create({
-          title: form.title,
-          description: form.description,
-          date: form.date,
-          duration: form.duration ? Number(form.duration) : undefined,
-          priority: form.priority,
-          categoryId: form.categoryId ? Number(form.categoryId) : null,
-          recurrenceFrequency: form.recurrenceFrequency || null,
-          ...times,
-        });
-      }
+      await submitTask(form, original);
     } catch (saveError) {
       throw new Error(apiMessage(saveError, "No se pudo guardar la tarea"), { cause: saveError });
     }

@@ -87,6 +87,7 @@ function EventsPage() {
       {form && (
         <EventFormModal
           event={form.event}
+          defaultDate={selectedKey}
           categories={data.categories}
           onClose={() => setForm(null)}
           onSubmit={data.saveEvent}

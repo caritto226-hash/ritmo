@@ -46,3 +46,9 @@
   background: var(--segment-selected-bg);
   box-shadow: inset 0 0 0 1px var(--segment-selected-ring);
 }
+
+/* Formularios (¿Cuándo?, ¿Cómo se completa?, Gasto / Ingreso; Nueva tarea.png y Nuevo
+   movimiento.png): ancho completo, 48 de alto y la opción elegida en negro, igual para las dos. */
+.form { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; border-radius: 18px; }
+.form .tab { height: 42px; border-radius: 14px; font-size: var(--fs-body); font-weight: 500; }
+.form .tab[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); font-weight: 600; }

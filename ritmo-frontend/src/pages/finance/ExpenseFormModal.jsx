@@ -3,14 +3,21 @@ import BottomSheet from "../../ui/primitives/BottomSheet";
 import PillButton from "../../ui/primitives/PillButton";
 import CategorySelect from "../../components/CategorySelect";
 import CategoryManager from "../../components/CategoryManager";
-import DateCalendar from "../../components/DateCalendar";
+import SegmentedControl from "../../ui/primitives/SegmentedControl";
+import Chip from "../../ui/primitives/Chip";
+import RangeCalendar from "../../ui/domain/RangeCalendar";
+import { addDays } from "../../utils/dates";
+import { movementDateChoice } from "../../hooks/data/formSchedule";
 import expensesService from "../../services/expenses.service";
 import { formatAmountDigits, formatDayMonth, frequencyLabels, getTodayDate } from "../../utils/financeFormat";
-import cx from "../../ui/cx";
 import formStyles from "../../ui/domain/FormSheet.module.css";
 import styles from "./ExpenseFormModal.module.css";
 
 const emptyForm = { concept: "", categoryId: "", amount: "", expense_date: "", notes: "" };
+const MOVEMENT_TYPES = [
+  { value: "expense", label: "Gasto" },
+  { value: "income", label: "Ingreso" },
+];
 const recurrenceFrequencies = [
   ["daily", "Diaria"],
   ["weekly", "Semanal"],
@@ -51,6 +58,9 @@ function formFrom(item, withDate) {
 }
 
 /**
+ * Nuevo movimiento.png (ENTREGA_FASE3 3.8): Gasto / Ingreso arriba (SegmentedControl), Valor
+ * grande, Concepto, Categoría ("Sugerida según el concepto"), Fecha con Hoy / Ayer / Otra fecha
+ * (una fecha futura queda como Programado), "+ Agregar nota" y "Guardar gasto / ingreso" fijo abajo.
  * Crear o editar un movimiento, o editar un recurrente. Misma lógica de la pantalla anterior
  * (Expenses.jsx): monto con puntos de miles (rechaza comas, decimales y signos, también al pegar),
  * tipo Gasto / Ingreso, sugerencia de categoría por ML al crear (400 ms de espera y AbortController;
@@ -81,6 +91,9 @@ function ExpenseFormModal({ mode, categories, onClose, onSubmit, onCategoriesCha
   // De dónde salió la categoría al crear: "" (ninguna), "suggested" o "manual". El ref se lee
   // cuando llega la respuesta de la sugerencia, que puede llegar después de otros cambios.
   const [categorySource, setCategorySource] = useState("");
+  const todayKey = getTodayDate();
+  const [dateChoice, setDateChoice] = useState(() => movementDateChoice(editingExpense ? form.expense_date : "", todayKey));
+  const [showNotes, setShowNotes] = useState(() => Boolean(editingItem?.notes));
   const categorySourceRef = useRef("");
   // Cada cambio del concepto invalida las sugerencias que aún no han llegado.
   const suggestionRequestRef = useRef(0);
@@ -180,6 +193,14 @@ function ExpenseFormModal({ mode, categories, onClose, onSubmit, onCategoriesCha
     }
   }
 
+  // Hoy / Ayer fijan la fecha; Otra fecha abre el calendario (con hoy elegido si no había otra).
+  function pickDate(choice) {
+    setDateChoice(choice);
+    if (choice === "today") handleChange({ target: { name: "expense_date", value: todayKey } });
+    else if (choice === "yesterday") handleChange({ target: { name: "expense_date", value: addDays(todayKey, -1) } });
+    else if (!form.expense_date) handleChange({ target: { name: "expense_date", value: todayKey } });
+  }
+
   function selectType(type) {
     setMovementType(type);
     setError("");
@@ -188,6 +209,11 @@ function ExpenseFormModal({ mode, categories, onClose, onSubmit, onCategoriesCha
   async function handleSubmit(event) {
     event.preventDefault();
     if (saving) return;
+
+    if (!form.concept.trim()) {
+      setError("Escribe el concepto del movimiento.");
+      return;
+    }
 
     if (!form.categoryId) {
       setError("Selecciona una categoría para el movimiento.");
@@ -267,8 +293,32 @@ function ExpenseFormModal({ mode, categories, onClose, onSubmit, onCategoriesCha
 
   return (
     <BottomSheet open onClose={onClose} title={title} busy={saving}>
-      <form className={formStyles.form} onSubmit={handleSubmit}>
-        {error && <p className={formStyles.error} role="alert">{error}</p>}
+      <form className={formStyles.form} onSubmit={handleSubmit} noValidate>
+        <SegmentedControl variant="form" label="Tipo de movimiento" options={MOVEMENT_TYPES} value={movementType} onChange={selectType} />
+
+        <div className={formStyles.field}>
+          <label htmlFor="expense-amount" className={formStyles.label}>Valor</label>
+          <div className={styles.amountBox}>
+            <span className={styles.amountSign} aria-hidden="true">$</span>
+            <input
+              id="expense-amount"
+              type="text"
+              inputMode="numeric"
+              name="amount"
+              className={styles.amountInput}
+              value={form.amount}
+              onChange={handleAmountChange}
+              onKeyDown={handleAmountKeyDown}
+              onPaste={handleAmountPaste}
+              placeholder="0"
+              autoComplete="off"
+              required
+              aria-describedby="expense-amount-hint"
+              data-autofocus
+            />
+          </div>
+          <span id="expense-amount-hint" className={styles.hint}>Pesos enteros, sin decimales.</span>
+        </div>
 
         <div className={formStyles.field}>
           <label htmlFor="expense-concept" className={formStyles.label}>Concepto</label>
@@ -280,17 +330,11 @@ function ExpenseFormModal({ mode, categories, onClose, onSubmit, onCategoriesCha
             onChange={handleChange}
             maxLength={100}
             required
-            data-autofocus
           />
         </div>
 
         <div className={formStyles.field}>
-          <div className={styles.labelRow}>
-            <span className={formStyles.label}>Categoría</span>
-            <span aria-live="polite">
-              {categorySource === "suggested" && form.categoryId && <span className={styles.suggested}>Sugerida</span>}
-            </span>
-          </div>
+          <span className={formStyles.label}>Categoría</span>
           <CategorySelect
             categories={editingRecurrence ? categories.filter((category) => category.isRecurring) : categories}
             value={form.categoryId}
@@ -305,48 +349,9 @@ function ExpenseFormModal({ mode, categories, onClose, onSubmit, onCategoriesCha
             inactiveCategory={editingItem?.category || null}
             onCreateCategory={() => setManagingCategories(true)}
           />
-        </div>
-
-        <div className={formStyles.field}>
-          <span className={formStyles.label} id="movement-type-label">Tipo de movimiento</span>
-          <div className={styles.typeToggle} role="group" aria-labelledby="movement-type-label">
-            <button
-              type="button"
-              className={styles.typeOption}
-              aria-pressed={movementType === "expense"}
-              onClick={() => selectType("expense")}
-            >
-              Gasto
-            </button>
-            <button
-              type="button"
-              className={cx(styles.typeOption, styles.income)}
-              aria-pressed={movementType === "income"}
-              onClick={() => selectType("income")}
-            >
-              Ingreso
-            </button>
-          </div>
-        </div>
-
-        <div className={formStyles.field}>
-          <label htmlFor="expense-amount" className={formStyles.label}>Valor (COP)</label>
-          <input
-            id="expense-amount"
-            type="text"
-            inputMode="numeric"
-            name="amount"
-            className={formStyles.input}
-            value={form.amount}
-            onChange={handleAmountChange}
-            onKeyDown={handleAmountKeyDown}
-            onPaste={handleAmountPaste}
-            placeholder="0"
-            autoComplete="off"
-            required
-            aria-describedby="expense-amount-hint"
-          />
-          <span id="expense-amount-hint" className={styles.hint}>Pesos enteros, sin decimales. Máximo 99.999.999.</span>
+          <span aria-live="polite">
+            {categorySource === "suggested" && form.categoryId && <span className={styles.suggested}>Sugerida según el concepto</span>}
+          </span>
         </div>
 
         {editingRecurrence ? (
@@ -356,15 +361,27 @@ function ExpenseFormModal({ mode, categories, onClose, onSubmit, onCategoriesCha
             <span className={styles.hint}>Los cambios aplican desde el próximo pago; lo ya registrado no cambia.</span>
           </p>
         ) : (
-          <div className={formStyles.calendar}>
-            <DateCalendar
-              key={form.expense_date || "empty"}
-              name="expense_date"
-              value={form.expense_date}
-              onChange={handleChange}
-              label="Fecha"
-              onClear={() => handleChange({ target: { name: "expense_date", value: "" } })}
-            />
+          <div className={formStyles.field}>
+            <span className={formStyles.label} id="expense-date-label">Fecha</span>
+            <div className={styles.dateChips} role="group" aria-labelledby="expense-date-label">
+              {[["today", "Hoy"], ["yesterday", "Ayer"], ["other", "Otra fecha"]].map(([choice, label]) => (
+                <Chip key={choice} variant="mobile" selected={dateChoice === choice} onClick={() => pickDate(choice)}>
+                  {choice === "other" && dateChoice === "other" && form.expense_date ? formatDayMonth(form.expense_date) : label}
+                </Chip>
+              ))}
+            </div>
+            {dateChoice === "other" && (
+              <RangeCalendar
+                mode="single"
+                value={form.expense_date}
+                todayKey={todayKey}
+                onChange={(dayKey) => handleChange({ target: { name: "expense_date", value: dayKey } })}
+                label="Elegir la fecha del movimiento"
+              />
+            )}
+            <span className={styles.hint}>
+              Si eliges una fecha futura, queda como &quot;Programado&quot; y no se descuenta hasta ese día.
+            </span>
           </div>
         )}
 
@@ -405,27 +422,28 @@ function ExpenseFormModal({ mode, categories, onClose, onSubmit, onCategoriesCha
           </div>
         )}
 
-        <div className={formStyles.field}>
-          <label htmlFor="expense-notes" className={formStyles.label}>Notas</label>
-          <textarea
-            id="expense-notes"
-            name="notes"
-            className={formStyles.textarea}
-            value={form.notes}
-            onChange={handleChange}
-            maxLength={2000}
-          />
-        </div>
+        {showNotes ? (
+          <div className={formStyles.field}>
+            <label htmlFor="expense-notes" className={formStyles.label}>Notas</label>
+            <textarea
+              id="expense-notes"
+              name="notes"
+              className={formStyles.textarea}
+              value={form.notes}
+              onChange={handleChange}
+              maxLength={2000}
+            />
+          </div>
+        ) : (
+          <button type="button" className={formStyles.addLink} onClick={() => setShowNotes(true)}>+ Agregar nota</button>
+        )}
 
-        <div className={formStyles.actions}>
+        {error && <p className={formStyles.error} role="alert">{error}</p>}
+
+        <div className={formStyles.stickyActions}>
           <PillButton type="submit" variant="primary" size="cta" block disabled={saving}>
-            {saving ? "Guardando…" : editingItem ? "Guardar cambios" : "Guardar movimiento"}
+            {saving ? "Guardando…" : editingItem ? "Guardar cambios" : movementType === "income" ? "Guardar ingreso" : "Guardar gasto"}
           </PillButton>
-          {editingItem && (
-            <button type="button" className={formStyles.textButton} onClick={onClose} disabled={saving}>
-              Cancelar edición
-            </button>
-          )}
         </div>
       </form>
     </BottomSheet>

@@ -37,6 +37,9 @@ function apiMessage(error, fallback) {
  * vuelve a pedir los recordatorios: la tarjeta desaparece porque la API ya no la devuelve.
  * notify(message, type) muestra el aviso del shell.
  */
+// Evento de ventana que lanza el shell al crear algo desde "Nueva actividad".
+export const DATA_CHANGED_EVENT = "ritmo:data-changed";
+
 export default function useToday({ notify } = {}) {
   const [data, setData] = usePageState("data:today", initialData);
   const [failed, setFailed] = usePageState("data:today-failed", []);
@@ -75,10 +78,17 @@ export default function useToday({ notify } = {}) {
       if (document.visibilityState === "visible") load();
     }
 
+    // Algo se creó desde "Nueva actividad" (formularios del shell): vuelve a pedir los datos.
+    function refresh() {
+      load();
+    }
+
     window.addEventListener("focus", refreshWhenVisible);
+    window.addEventListener(DATA_CHANGED_EVENT, refresh);
     document.addEventListener("visibilitychange", refreshWhenVisible);
     return () => {
       activeRef.current = false;
+      window.removeEventListener(DATA_CHANGED_EVENT, refresh);
       window.removeEventListener("focus", refreshWhenVisible);
       document.removeEventListener("visibilitychange", refreshWhenVisible);
     };

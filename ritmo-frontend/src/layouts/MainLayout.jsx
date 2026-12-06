@@ -12,6 +12,9 @@ import { ShellContext } from "../ui/shell/ShellContext";
 import PillButton from "../ui/primitives/PillButton";
 import Toast from "../ui/primitives/Toast";
 import { CategoriesSheet, NewActivitySheet, SettingsSheet } from "./ShellSheets";
+import ShellCreateForm from "./ShellCreateForm";
+import { DATA_CHANGED_EVENT } from "../hooks/data/useToday";
+import { getBogotaNow } from "../utils/dates";
 import { FEATURES, whenEnabled } from "../constants/features";
 import styles from "./MainLayout.module.css";
 
@@ -26,6 +29,9 @@ const CREATE_SHORTCUTS = {
 
 // Recurrentes es una subpantalla con "Volver" propio: sin barra superior, barra inferior ni Fab.
 const NO_ADD_PATHS = [];
+// "Nueva actividad" abre estos formularios encima de la pantalla actual (ENTREGA_FASE3 3.7);
+// Hábito sigue llevando a /habits con su formulario.
+const SHELL_FORMS = { "/tasks": "task", "/events": "event", "/expenses": "expense" };
 const SUB_SCREENS = ["/expenses/recurrences"];
 
 /**
@@ -46,6 +52,7 @@ function MainLayout() {
   const [titleSlot, setTitleSlot] = useState(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [sheet, setSheet] = useState(null);
+  const [shellForm, setShellForm] = useState(null);
   const [toast, setToast] = useState(null);
   const [pageRail, setPageRail] = useState(null);
   // Estado de la página que sobrevive al cambio de shell (usePageState); vive aquí porque
@@ -72,6 +79,7 @@ function MainLayout() {
     setShownPath(location.pathname);
     setDrawerOpen(false);
     setSheet(null);
+    setShellForm(null);
   }
 
   // Al salir de una pantalla se descarta lo que guardó con usePageState.
@@ -128,6 +136,10 @@ function MainLayout() {
 
   function startActivity(path) {
     setSheet(null);
+    if (SHELL_FORMS[path] && path !== location.pathname) {
+      setShellForm(SHELL_FORMS[path]);
+      return;
+    }
     navigate(path, { state: { create: true } });
   }
 
@@ -149,6 +161,15 @@ function MainLayout() {
         onLogout={logout}
       />
       {sheet === "categories" && <CategoriesSheet open onClose={() => setSheet(null)} notify={notify} />}
+      {shellForm && (
+        <ShellCreateForm
+          kind={shellForm}
+          defaultDate={getBogotaNow().dateKey}
+          notify={notify}
+          onClose={() => setShellForm(null)}
+          onSaved={() => window.dispatchEvent(new Event(DATA_CHANGED_EVENT))}
+        />
+      )}
       <Toast toast={toast} onDone={() => setToast(null)} aboveFab={showFab} />
     </>
   );

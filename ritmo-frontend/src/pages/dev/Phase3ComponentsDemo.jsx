@@ -12,6 +12,10 @@ import RangeTag from "../../ui/domain/RangeTag";
 import AgendaList from "../../ui/domain/AgendaList";
 import ReviewCard from "../../ui/domain/ReviewCard";
 import EventDateRow from "../../ui/domain/EventDateRow";
+import WhenField from "../../ui/domain/WhenField";
+import ScheduleSummary from "../../ui/domain/ScheduleSummary";
+import Switch from "../../ui/primitives/Switch";
+import { describeSchedule } from "../../hooks/data/formSchedule";
 import RangeCalendar from "../../ui/domain/RangeCalendar";
 import DayRing, { DayRingLegend } from "../../ui/charts/DayRing";
 import { CirclePill, MobilePageTitle } from "../../ui/shell/MobileShell";
@@ -70,6 +74,9 @@ const MONEY_FILTERS =["Todos", "Ingresos", "Gastos", "Programados", "Vivienda y 
 const RING_STATES = ["normal", "normal", "done", "normal", "selected", "future", "future"];
 
 function Phase3ComponentsDemo() {
+  const [when, setWhen] = useState(() => ({ start: getBogotaNow().dateKey, end: addDays(getBogotaNow().dateKey, 2), multi: true }));
+  const [noTime, setNoTime] = useState(false);
+  const [completion, setCompletion] = useState("once");
   const today = getBogotaNow().dateKey;
   const [tasks, setTasks] = useState(() => sampleTasks(today));
   const [tasksView, setTasksView] = useState("stack");
@@ -234,6 +241,20 @@ function Phase3ComponentsDemo() {
         <EventDateRow title="Almuerzo familiar" dateKey={addDays(today, 2)} line="12:30 – 2:30 p. m. · Pacho" color={categoryColors[0]} onOpen={() => {}} />
         <EventDateRow title={LONG_TITLE} dateKey={addDays(today, 20)} line="24 – 27 dic · Todo el día · 4 días" color={categoryColors[3]} onOpen={() => {}} />
         <EventDateRow title="Reunión" dateKey={addDays(today, -1)} line="9:00 – 10:00 a. m." color={categoryColors[1]} done onOpen={() => {}} />
+      </div>
+
+      <h3 className={styles.h3}>Formularios · WhenField, Switch, resumen y segmento de formulario</h3>
+      <div data-phone="form-390" style={{ ...phoneFrame(390), background: "var(--surface)", display: "flex", flexDirection: "column", gap: 14 }}>
+        <WhenField idPrefix="demo-when" value={when} onChange={setWhen} />
+        <Switch label="Sin hora" checked={noTime} onChange={setNoTime} />
+        <ScheduleSummary text={describeSchedule({ ...when, noTime, startTime: "09:00", endTime: "11:00" })} />
+        <SegmentedControl
+          variant="form"
+          label="¿Cómo se completa?"
+          options={[{ value: "once", label: "Una vez al final" }, { value: "daily", label: "Cada día" }]}
+          value={completion}
+          onChange={setCompletion}
+        />
       </div>
 
       <h3 className={styles.h3}>ReviewCard · normal y compacta</h3>
