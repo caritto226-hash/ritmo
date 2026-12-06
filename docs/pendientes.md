@@ -51,8 +51,8 @@ Estados: **Pendiente** · **Parcial** (una parte funciona) · **Resuelto**.
 | 32 | Todas | Fechas y horas guardadas en UTC (`habit_completions.completed_at`, `tasks.creation_date` y las demás que usan `NOW()` o `CURRENT_TIMESTAMP`) | Escribir la hora de Bogotá desde la API (`getNowInBogota()`, como `tasks.completed_at` y `task_day_completions.completed_at`) o fijar la zona de la conexión. Ver sección 5 | Media | Pendiente |
 | 33 | Desarrollo | Base local de pruebas | Ver sección 5 | Alta | Pendiente |
 | 34 | Tareas | Marcar los días de una tarea en modo diario desde la interfaz | La API ya lo permite (`PUT`/`DELETE /tasks/:id/days/:date`, `completedDays` en la respuesta, `tasksService.setDay` en el frontend); faltan el campo en el formulario (rango y modo) y el check por día en las filas | Media | **Resuelto (Fase 3):** el formulario tiene "¿Cuándo?" (un día o varios) y "¿Cómo se completa?"; el check de la fila marca el día visto y el detalle tiene "Completar toda la tarea" |
-| 35 | Eventos | "Día N de M" en los eventos de varios días | Los selectores ya lo calculan (`formatEventRangeDay`, `rangeDay` y `timeLabel` en `selectGridDay`); falta mostrarlo en `EventsWeb` y `EventsMobile`, y el campo de fecha final en el formulario | Media | Pendiente (cambio visual) |
-| 36 | Postman | Peticiones de la Fase 1 en la colección | Agregar a `tools/postman/build-collection.js`: crear una tarea con rango (`end_date`, `completionMode: "daily"`), `PUT /tasks/:id/days/:date`, `DELETE /tasks/:id/days/:date` y los casos de error (día futuro, fuera del rango, tarea en modo `once`, rango más largo que la repetición). También un evento con rango y duración mayor a 1440 | Media | Pendiente |
+| 35 | Eventos | "Día N de M" en los eventos de varios días | Los selectores ya lo calculan (`formatEventRangeDay`, `rangeDay` y `timeLabel` en `selectGridDay`); falta mostrarlo en `EventsWeb` y `EventsMobile`, y el campo de fecha final en el formulario | Media | **Resuelto (Fase 3):** las filas de la agenda y de Eventos muestran "Día N de M" (`RangeTag`) y el formulario tiene la fecha final en "¿Cuándo?" |
+| 36 | Postman | Peticiones de la Fase 1 en la colección | Agregar a `tools/postman/build-collection.js`: crear una tarea con rango (`end_date`, `completionMode: "daily"`), `PUT /tasks/:id/days/:date`, `DELETE /tasks/:id/days/:date` y los casos de error (día futuro, fuera del rango, tarea en modo `once`, rango más largo que la repetición). También un evento con rango y duración mayor a 1440 | Media | **Resuelto en parte (Fase 3):** carpeta "Rango y modo diario" en Tareas (crear con rango, marcar y desmarcar días, día repetido sin duplicar, día futuro, fuera del rango, fecha inválida y tarea en modo `once`). Falta el evento con rango y duración mayor a 1440 |
 | 37 | Tareas (API) | El campo de la fecha no se llama igual al crear y al editar | Ver sección 5. Revisar en la Fase 3 | Baja | Pendiente |
 | 38 | Eventos | Estado propio "no asistió" | Hoy "No asistí" (tarjeta Revisa) guarda el evento como `cancelado`, que ya no cuenta como pasado sin marcar. Un estado `no_asistio` en `events.status` (migración SQL y validación de la API) permitiría distinguir "lo cancelé antes" de "no fui" en estadísticas | Baja | Pendiente |
 | 39 | Calendario | Pantalla `/calendar` (mes, semana y día con tareas, eventos, pagos y hábitos) | ENTREGA_FASE3 3.9 y 4.7. Quedó fuera de la entrega de la Fase 3: la píldora "Calendario" de Tareas y Eventos, el widget Calendario del Inicio web y "Calendario" del menú y del rail web están ocultos con `FEATURES.calendar`. Sin la píldora, en Tareas y Eventos móvil se cambia de día con la tira de la semana | Media | Pendiente |
@@ -98,9 +98,9 @@ También queda pendiente en el Inicio:
 2. **Sección 3 · Rachas y constancia en pantalla.** No necesita cambios en la base de datos y completa las pantallas de Hábitos e Inicio.
 3. **#27 · Correo de recuperación de contraseña.** Necesario antes de publicar en producción.
 4. **#24 y #25 · Eliminar hábitos y eventos repetidos.** Cambian cómo se borran o cancelan datos del usuario.
-5. **#34 y #35 · Rangos y modo diario en la interfaz.** El backend y los selectores ya están; falta el formulario y mostrarlo.
+5. **#39 · Pantalla Calendario.** Hecho #34 y #35 (rangos y modo diario en la interfaz).
 6. **#5 (lo que falta) y #32 · `completed_at` en eventos y una sola zona horaria para todo lo que se guarda.** Habilita la actividad por horas y las comparaciones semanales; revisar el vencimiento de los tokens antes de #27.
-7. **#36 · Peticiones de la Fase 1 en Postman.**
+7. **#36 · Evento con rango en Postman** (lo de tareas ya está).
 8. **Arreglos rápidos:** #13 y #14 (colores y categorías por defecto), #26 (formato de fecha).
 9. **#9 · Recordatorio de eventos.**
 10. **#4 y #3 · Eventos en `todayRitmo` y resumen por mes.** El cliente ya los calcula; solo ahorran trabajo.
@@ -187,6 +187,7 @@ La API devuelve la fecha de los eventos con hora y la de las tareas y los movimi
 
 - **Qué pasa:** `POST /tasks` recibe la fecha como `date`, y `PUT /tasks/:id` la recibe como `due_date` (también acepta `date`). La respuesta la devuelve como `dueDate`. Los campos nuevos de la Fase 1 siguen convenciones distintas: `end_date` (como `start_at` y `end_at`) y `completionMode` (como `categoryId`).
 - **Propuesta (Fase 3):** definir un solo estilo para los campos del cuerpo y aceptar el nombre anterior un tiempo, para no romper el frontend, la app móvil ni la colección de Postman.
+- **Revisado en la Fase 3 (5 dic 2026), sin cambios en la API:** que `POST` y `PUT /tasks` acepten los dos nombres (`date` y `due_date`); después el frontend manda `date` en todas partes, y `due_date` se sigue aceptando mientras exista la APK publicada que lo usa. Cambiarlo toca el contrato, así que queda para aprobarlo aparte.
 
 ## 29. Quitar el override de tar en el frontend
 `ritmo-frontend/package.json` fuerza `tar ^8.1.1` porque `@capacitor/cli` (8 y 9) aún pide `tar ^7.5.3`, que tiene una vulnerabilidad alta (GHSA-9hmx-4f52-v64x). Quitar el override cuando Capacitor dependa de tar 8 y `npm audit` siga en 0.

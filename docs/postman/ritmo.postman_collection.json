@@ -258,6 +258,11 @@
 			"type": "string"
 		},
 		{
+			"key": "rangeTaskId",
+			"value": "",
+			"type": "string"
+		},
+		{
 			"key": "reactivableCatId",
 			"value": "",
 			"type": "string"
@@ -2782,6 +2787,356 @@
 										"exec": [
 											"pm.test('Responde 200', () => pm.response.to.have.status(200));",
 											"pm.test('Sin repetición', () => pm.expect(pm.response.json().data.recurrenceFrequency).to.eql(null));"
+										]
+									}
+								}
+							]
+						}
+					]
+				},
+				{
+					"name": "Rango y modo diario",
+					"description": "Tarea de varios días (end_date) que se marca cada día: PUT/DELETE /tasks/:id/days/:date.",
+					"item": [
+						{
+							"name": "Crear tarea de varios días en modo diario",
+							"request": {
+								"description": "De ayer a mañana, con hora de inicio el primer día y de fin el último (bloque continuo).",
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/tasks",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"tasks"
+									]
+								},
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"title\": \"Rango diario Postman\",\n  \"description\": \"\",\n  \"date\": \"{{yesterday}}\",\n  \"end_date\": \"{{tomorrow}}\",\n  \"start_at\": \"{{yesterday}}T09:00\",\n  \"end_at\": \"{{tomorrow}}T11:00\",\n  \"completionMode\": \"daily\",\n  \"priority\": \"media\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Responde 201', () => pm.response.to.have.status(201));",
+											"pm.test('Guarda rangeTaskId', () => {",
+											"  const id = pm.response.json().data.id;",
+											"  pm.expect(id).to.be.a('number');",
+											"  pm.collectionVariables.set('rangeTaskId', id);",
+											"});",
+											"pm.test('Guarda el rango y el modo diario', () => { const t = pm.response.json().data; pm.expect(t.dueDate).to.eql(pm.variables.get('yesterday')); pm.expect(String(t.endDate).slice(0, 10)).to.eql(pm.variables.get('tomorrow')); pm.expect(t.completionMode).to.eql('daily'); pm.expect(t.completedDays).to.eql([]); });"
+										]
+									}
+								}
+							]
+						},
+						{
+							"name": "Marcar ayer",
+							"request": {
+								"description": "PUT marca un día del rango que ya pasó.",
+								"method": "PUT",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl}}/api/tasks/{{rangeTaskId}}/days/{{yesterday}}",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"tasks",
+										"{{rangeTaskId}}",
+										"days",
+										"{{yesterday}}"
+									]
+								}
+							},
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Responde 200', () => pm.response.to.have.status(200));",
+											"pm.test('Ayer queda marcado', () => pm.expect(pm.response.json().data.completedDays).to.eql([pm.variables.get('yesterday')]));"
+										]
+									}
+								}
+							]
+						},
+						{
+							"name": "Marcar hoy",
+							"request": {
+								"description": "PUT marca hoy; los días quedan en orden.",
+								"method": "PUT",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl}}/api/tasks/{{rangeTaskId}}/days/{{today}}",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"tasks",
+										"{{rangeTaskId}}",
+										"days",
+										"{{today}}"
+									]
+								}
+							},
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Responde 200', () => pm.response.to.have.status(200));",
+											"pm.test('Ayer y hoy marcados', () => pm.expect(pm.response.json().data.completedDays).to.eql([pm.variables.get('yesterday'), pm.variables.get('today')]));"
+										]
+									}
+								}
+							]
+						},
+						{
+							"name": "Marcar hoy otra vez",
+							"request": {
+								"description": "Marcar un día ya marcado no lo duplica.",
+								"method": "PUT",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl}}/api/tasks/{{rangeTaskId}}/days/{{today}}",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"tasks",
+										"{{rangeTaskId}}",
+										"days",
+										"{{today}}"
+									]
+								}
+							},
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Responde 200', () => pm.response.to.have.status(200));",
+											"pm.test('Sigue con dos días', () => pm.expect(pm.response.json().data.completedDays).to.have.lengthOf(2));"
+										]
+									}
+								}
+							]
+						},
+						{
+							"name": "Desmarcar hoy",
+							"request": {
+								"description": "DELETE quita la marca del día.",
+								"method": "DELETE",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl}}/api/tasks/{{rangeTaskId}}/days/{{today}}",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"tasks",
+										"{{rangeTaskId}}",
+										"days",
+										"{{today}}"
+									]
+								}
+							},
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Responde 200', () => pm.response.to.have.status(200));",
+											"pm.test('Solo queda ayer', () => pm.expect(pm.response.json().data.completedDays).to.eql([pm.variables.get('yesterday')]));"
+										]
+									}
+								}
+							]
+						},
+						{
+							"name": "Marcar mañana",
+							"request": {
+								"description": "Un día que aún no llega no se puede marcar.",
+								"method": "PUT",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl}}/api/tasks/{{rangeTaskId}}/days/{{tomorrow}}",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"tasks",
+										"{{rangeTaskId}}",
+										"days",
+										"{{tomorrow}}"
+									]
+								}
+							},
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Responde 400', () => pm.response.to.have.status(400));",
+											"pm.test(\"Mensaje: No puedes marcar un día que aún no llega\", () => pm.expect(pm.response.json().message).to.eql(\"No puedes marcar un día que aún no llega\"));"
+										]
+									}
+								}
+							]
+						},
+						{
+							"name": "Marcar un día fuera del rango",
+							"request": {
+								"description": "Hace 7 días la tarea no existía.",
+								"method": "PUT",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl}}/api/tasks/{{rangeTaskId}}/days/{{sevenDaysAgo}}",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"tasks",
+										"{{rangeTaskId}}",
+										"days",
+										"{{sevenDaysAgo}}"
+									]
+								}
+							},
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Responde 400', () => pm.response.to.have.status(400));",
+											"pm.test(\"Mensaje: El día está fuera del rango de la tarea\", () => pm.expect(pm.response.json().message).to.eql(\"El día está fuera del rango de la tarea\"));"
+										]
+									}
+								}
+							]
+						},
+						{
+							"name": "Día con formato inválido",
+							"request": {
+								"description": ":date debe ser YYYY-MM-DD.",
+								"method": "PUT",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl}}/api/tasks/{{rangeTaskId}}/days/2026-02-30",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"tasks",
+										"{{rangeTaskId}}",
+										"days",
+										"2026-02-30"
+									]
+								}
+							},
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Responde 400', () => pm.response.to.have.status(400));",
+											"pm.test(\"Mensaje: El día debe tener formato YYYY-MM-DD y ser válido\", () => pm.expect(pm.response.json().message).to.eql(\"El día debe tener formato YYYY-MM-DD y ser válido\"));"
+										]
+									}
+								}
+							]
+						},
+						{
+							"name": "Marcar por días una tarea de una vez",
+							"request": {
+								"description": "Una tarea en modo once no se marca por días.",
+								"method": "PUT",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl}}/api/tasks/{{taskMinId}}/days/{{today}}",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"tasks",
+										"{{taskMinId}}",
+										"days",
+										"{{today}}"
+									]
+								}
+							},
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Responde 400', () => pm.response.to.have.status(400));",
+											"pm.test(\"Mensaje: Esta tarea se marca una sola vez, no por días\", () => pm.expect(pm.response.json().message).to.eql(\"Esta tarea se marca una sola vez, no por días\"));"
+										]
+									}
+								}
+							]
+						},
+						{
+							"name": "Eliminar la tarea de varios días",
+							"request": {
+								"description": "Limpia la tarea del rango.",
+								"method": "DELETE",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl}}/api/tasks/{{rangeTaskId}}",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"tasks",
+										"{{rangeTaskId}}"
+									]
+								}
+							},
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Responde 200', () => pm.response.to.have.status(200));",
+											"pm.test(\"Mensaje: Tarea eliminada correctamente\", () => pm.expect(pm.response.json().message).to.eql(\"Tarea eliminada correctamente\"));"
 										]
 									}
 								}

@@ -307,6 +307,33 @@ const tasks = F('2. Tareas', 'CRUD, estados, tareas repetidas, validaciones y ai
 		}),
 		R('Quitar la repetición', 'recurrenceFrequency null deja la tarea sin repetición.', 'PUT', '/api/tasks/{{nextTaskId}}', { body: { recurrenceFrequency: null }, tests: [st(200), `pm.test('Sin repetición', () => pm.expect(pm.response.json().data.recurrenceFrequency).to.eql(null));`] }),
 	]),
+	F('Rango y modo diario', 'Tarea de varios días (end_date) que se marca cada día: PUT/DELETE /tasks/:id/days/:date.', [
+		R('Crear tarea de varios días en modo diario', 'De ayer a mañana, con hora de inicio el primer día y de fin el último (bloque continuo).', 'POST', '/api/tasks', {
+			body: { title: 'Rango diario Postman', description: '', date: '{{yesterday}}', end_date: '{{tomorrow}}', start_at: '{{yesterday}}T09:00', end_at: '{{tomorrow}}T11:00', completionMode: 'daily', priority: 'media' },
+			tests: [
+				st(201),
+				saveId('.data.id', 'rangeTaskId'),
+				`pm.test('Guarda el rango y el modo diario', () => { const t = pm.response.json().data; pm.expect(t.dueDate).to.eql(pm.variables.get('yesterday')); pm.expect(String(t.endDate).slice(0, 10)).to.eql(pm.variables.get('tomorrow')); pm.expect(t.completionMode).to.eql('daily'); pm.expect(t.completedDays).to.eql([]); });`,
+			],
+		}),
+		R('Marcar ayer', 'PUT marca un día del rango que ya pasó.', 'PUT', '/api/tasks/{{rangeTaskId}}/days/{{yesterday}}', {
+			tests: [st(200), `pm.test('Ayer queda marcado', () => pm.expect(pm.response.json().data.completedDays).to.eql([pm.variables.get('yesterday')]));`],
+		}),
+		R('Marcar hoy', 'PUT marca hoy; los días quedan en orden.', 'PUT', '/api/tasks/{{rangeTaskId}}/days/{{today}}', {
+			tests: [st(200), `pm.test('Ayer y hoy marcados', () => pm.expect(pm.response.json().data.completedDays).to.eql([pm.variables.get('yesterday'), ${today}]));`],
+		}),
+		R('Marcar hoy otra vez', 'Marcar un día ya marcado no lo duplica.', 'PUT', '/api/tasks/{{rangeTaskId}}/days/{{today}}', {
+			tests: [st(200), `pm.test('Sigue con dos días', () => pm.expect(pm.response.json().data.completedDays).to.have.lengthOf(2));`],
+		}),
+		R('Desmarcar hoy', 'DELETE quita la marca del día.', 'DELETE', '/api/tasks/{{rangeTaskId}}/days/{{today}}', {
+			tests: [st(200), `pm.test('Solo queda ayer', () => pm.expect(pm.response.json().data.completedDays).to.eql([pm.variables.get('yesterday')]));`],
+		}),
+		R('Marcar mañana', 'Un día que aún no llega no se puede marcar.', 'PUT', '/api/tasks/{{rangeTaskId}}/days/{{tomorrow}}', { tests: err(400, 'No puedes marcar un día que aún no llega') }),
+		R('Marcar un día fuera del rango', 'Hace 7 días la tarea no existía.', 'PUT', '/api/tasks/{{rangeTaskId}}/days/{{sevenDaysAgo}}', { tests: err(400, 'El día está fuera del rango de la tarea') }),
+		R('Día con formato inválido', ':date debe ser YYYY-MM-DD.', 'PUT', '/api/tasks/{{rangeTaskId}}/days/2026-02-30', { tests: err(400, 'El día debe tener formato YYYY-MM-DD y ser válido') }),
+		R('Marcar por días una tarea de una vez', 'Una tarea en modo once no se marca por días.', 'PUT', '/api/tasks/{{taskMinId}}/days/{{today}}', { tests: err(400, 'Esta tarea se marca una sola vez, no por días') }),
+		R('Eliminar la tarea de varios días', 'Limpia la tarea del rango.', 'DELETE', '/api/tasks/{{rangeTaskId}}', { tests: err(200, 'Tarea eliminada correctamente') }),
+	]),
 	F('Validaciones', 'Datos inválidos al crear, editar y cambiar estado.', [
 		R('Sin título', 'El título es obligatorio.', 'POST', '/api/tasks', { body: { title: '', description: 'x', date: '{{today}}' }, tests: err(400, 'El título es obligatorio') }),
 		R('Título de 46 caracteres', 'El título admite hasta 45 caracteres.', 'POST', '/api/tasks', { pre: "pm.variables.set('longTitle', 't'.repeat(46));", body: { title: '{{longTitle}}', description: 'x', date: '{{today}}' }, tests: err(400, 'El título no puede superar los 45 caracteres') }),
