@@ -44,7 +44,8 @@ assert.deepEqual(gymWeek, [null, null, null, null, null, undefined, null]);
 
 // Esta semana (lun 30 nov – vie 4 dic): read 3/5 + water 1/5 (empezó el 30) = 4/10 = 40 %.
 // Semana pasada (lun 23 – vie 27): read 2/5, water no existía = 40 %. Delta 0.
-assert.deepEqual(selectHabitWeekRate(habits, log, today), { pct: 40, delta: 0 });
+// done / total: "Esta semana · 4 de 10" (Hábitos móvil).
+assert.deepEqual(selectHabitWeekRate(habits, log, today), { pct: 40, delta: 0, done: 4, total: 10 });
 
 const heat = selectHeatCells(habits, log, selectHeatKeys(today), today);
 assert.equal(heat.length, 35);

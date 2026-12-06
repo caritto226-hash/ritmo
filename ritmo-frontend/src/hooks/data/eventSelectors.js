@@ -9,6 +9,8 @@ import {
   formatClockWithPeriod,
   formatShortDay,
   getWeekKeys,
+  MONTHS_SHORT,
+  parseDateKey,
   toDateKey,
 } from "../../utils/dates";
 import { getEventTimeLabel, getEventTimeRange, isEventCanceled, isEventDone, selectDayEvents } from "./todaySelectors";
@@ -226,4 +228,59 @@ export function selectDefaultEvent(events, todayKey, nowHours) {
     .sort(compareEvents)[0];
   if (current) return current;
   return selectNextEvent(events, todayKey, nowHours)?.event ?? null;
+}
+
+// "24 – 27 dic" o "30 dic – 2 ene".
+function formatSpan(days) {
+  const from = parseDateKey(days.start);
+  const to = parseDateKey(days.end);
+  return from.month === to.month
+    ? `${from.day} – ${to.day} ${MONTHS_SHORT[to.month]}`
+    : `${from.day} ${MONTHS_SHORT[from.month]} – ${to.day} ${MONTHS_SHORT[to.month]}`;
+}
+
+/**
+ * Línea bajo el título en la vista apilada (Eventos · apilada.png): "12:30 – 2:30 p. m. · Pacho",
+ * "Todo el día" o, con varios días, "24 – 27 dic · Todo el día · 4 días" (con hora, la del
+ * bloque entero en lugar de "Todo el día"). El lugar va al final cuando existe.
+ */
+export function formatEventStackLine(event) {
+  const days = getEventRange(event);
+  const place = event.location?.trim();
+  let parts;
+  if (isMultiDay(days)) {
+    const first = getEventTimeRange(event);
+    const count = listRangeKeys(days).length;
+    parts = [formatSpan(days), first ? formatClockWithPeriod(first.start) : "Todo el día", `${count} días`];
+  } else {
+    parts = [formatEventTime(event)];
+  }
+  if (place) parts.push(place);
+  return parts.join(" · ");
+}
+
+/**
+ * Vista apilada de Eventos (ENTREGA_FASE3 3.4, decisiones de la Parte B):
+ * - review: todos los que pasaron sin marcar (isEventPastUnmarked; un cancelado no cuenta).
+ * - day: los del día elegido (los que lo tocan en su rango), sin los de review.
+ * - week: programados que empiezan del día siguiente al fin de la semana del día elegido (weekStart).
+ * - later: programados que empiezan después de esa semana.
+ * Los realizados solo aparecen en day (en gris); los cancelados no aparecen (como en selectDayEvents).
+ */
+export function selectEventAgenda(events, selectedKey, todayKey, nowHours, weekStart = "monday") {
+  const weekEnd = getWeekKeys(selectedKey, weekStart)[6];
+  const review = events.filter((event) => isEventPastUnmarked(event, todayKey, nowHours)).sort(compareEvents);
+  const reviewIds = new Set(review.map((event) => event.id));
+  const day = selectDayEvents(events, selectedKey).filter((event) => !reviewIds.has(event.id));
+  const upcoming = events
+    .filter((event) => event.status === "programado" && !reviewIds.has(event.id))
+    .map((event) => ({ event, start: getEventRange(event)?.start || "" }))
+    .filter(({ start }) => start > selectedKey)
+    .sort((a, b) => compareEvents(a.event, b.event));
+  return {
+    review,
+    day,
+    week: upcoming.filter(({ start }) => start <= weekEnd).map(({ event }) => event),
+    later: upcoming.filter(({ start }) => start > weekEnd).map(({ event }) => event),
+  };
 }

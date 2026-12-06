@@ -128,6 +128,12 @@ export default function useEvents({ notify } = {}) {
     return changeStatus(event, "cancelado", "Evento cancelado.");
   }
 
+  // "No asistí" (ReviewCard): por ahora es el estado "cancelado"; un estado propio "no asistió"
+  // queda en docs/pendientes.md.
+  function missEvent(event) {
+    return changeStatus(event, "cancelado", "Listo: lo marcamos como no asistido.");
+  }
+
   function restoreEvent(event) {
     return changeStatus(event, "programado", "Evento restaurado.");
   }
@@ -202,6 +208,7 @@ export default function useEvents({ notify } = {}) {
     isPending: (id) => Boolean(pending[id]),
     toggleEvent,
     cancelEvent,
+    missEvent,
     restoreEvent,
     saveEvent,
     duplicateEvent,

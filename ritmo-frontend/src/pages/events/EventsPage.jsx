@@ -20,7 +20,8 @@ import EventsMobile from "./EventsMobile";
  */
 function EventsPage() {
   const { isWeb, notify, comingSoon } = useShell();
-  const { weekStart } = usePreferences().preferences;
+  const { preferences, setPreference } = usePreferences();
+  const { weekStart, eventsView } = preferences;
   const now = useNow();
   const data = useEvents({ notify });
   const todayKey = now.dateKey;
@@ -34,7 +35,7 @@ function EventsPage() {
 
   useShellRail([
     { label: "Inicio", icon: "home", to: "/dashboard", end: true },
-    { label: "Calendario", icon: "calendarDays", to: "/events" },
+    ...whenEnabled(FEATURES.calendar, { label: "Calendario", icon: "calendarDays", to: "/calendar" }),
     ...whenEnabled(FEATURES.meetings, { label: "Reuniones", icon: "users", onClick: () => comingSoon("Reuniones") }),
     ...whenEnabled(FEATURES.places, { label: "Lugares", icon: "pin", onClick: () => comingSoon("Lugares") }),
   ]);
@@ -52,7 +53,10 @@ function EventsPage() {
     now,
     onSelectDay: setSelectedKey,
     onPickDate: () => setPickingDate(true),
+    view: eventsView,
+    onViewChange: (value) => setPreference("eventsView", value),
     onToggle: data.toggleEvent,
+    onMissed: data.missEvent,
     onCancel: data.cancelEvent,
     onRestore: data.restoreEvent,
     isPending: data.isPending,

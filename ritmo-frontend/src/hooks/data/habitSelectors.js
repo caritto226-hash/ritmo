@@ -314,16 +314,16 @@ export function selectHeatCells(todayHabits, log, heatKeys, todayKey) {
 export function selectHabitWeekRate(todayHabits, log, todayKey, weekStart = "monday") {
   const start = getWeekStart(todayKey, weekStart);
   const elapsed = Array.from({ length: daysBetween(start, todayKey) + 1 }, (_, index) => addDays(start, index));
-  const rate = (keys) => {
-    const totals = keys.reduce((sum, key) => {
-      const summary = daySummary(todayHabits, log, key, todayKey);
-      return { done: sum.done + summary.done, total: sum.total + summary.total };
-    }, { done: 0, total: 0 });
-    return totals.total ? Math.round((totals.done / totals.total) * 100) : null;
-  };
-  const pct = rate(elapsed);
-  const previous = rate(elapsed.map((key) => addDays(key, -7)));
-  return { pct, delta: pct === null || previous === null ? null : pct - previous };
+  const totalsOf = (keys) => keys.reduce((sum, key) => {
+    const summary = daySummary(todayHabits, log, key, todayKey);
+    return { done: sum.done + summary.done, total: sum.total + summary.total };
+  }, { done: 0, total: 0 });
+  const rate = (totals) => (totals.total ? Math.round((totals.done / totals.total) * 100) : null);
+  const week = totalsOf(elapsed);
+  const pct = rate(week);
+  const previous = rate(totalsOf(elapsed.map((key) => addDays(key, -7))));
+  // done / total: cumplimientos de la semana hasta hoy ("Esta semana · 1 de 5" de Hábitos móvil).
+  return { pct, delta: pct === null || previous === null ? null : pct - previous, done: week.done, total: week.total };
 }
 
 // ── Días anteriores (GET /habits/progress) ──────────────────────────────────────────────────

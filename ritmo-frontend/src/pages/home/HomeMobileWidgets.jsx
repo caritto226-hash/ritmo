@@ -8,6 +8,7 @@ import HalfGauge from "../../ui/charts/HalfGauge";
 import LollipopTimeline from "../../ui/charts/LollipopTimeline";
 import getLollipopRange from "../../ui/charts/lollipopRange";
 import MoneyCard from "../../ui/domain/MoneyCard";
+import AlertPill from "../../ui/primitives/AlertPill";
 import { NO_DATA } from "../../ui/designPreview";
 import cx from "../../ui/cx";
 import { formatCurrency } from "../../utils/financeFormat";
@@ -33,7 +34,8 @@ function WidgetHead({ icon, iconClass, title, filled = false }) {
   );
 }
 
-export function SummaryWidget({ ritmo, summaryLine }) {
+// overdueCount > 0: línea "• N vencida(s) de días anteriores · Ver" que lleva a Tareas (3.1).
+export function SummaryWidget({ ritmo, summaryLine, overdueCount = 0, onOverdue }) {
   const parts = [
     { label: "Tareas", value: `${ritmo.tasks.done}/${ritmo.tasks.total}` },
     { label: "Hábitos", value: `${ritmo.habits.done}/${ritmo.habits.total}` },
@@ -56,6 +58,15 @@ export function SummaryWidget({ ritmo, summaryLine }) {
           ))}
         </div>
       </div>
+      {overdueCount > 0 && (
+        <button type="button" className={cx(styles.overdueLine, styles.raised)} onClick={onOverdue}>
+          <span className={styles.overdueDot} aria-hidden="true" />
+          <span className={styles.overdueText}>
+            {plural(overdueCount, "vencida", "vencidas")} de días anteriores
+          </span>
+          <span className={styles.overdueSee}>Ver</span>
+        </button>
+      )}
       <p className={cx(styles.summaryLine, styles.raised)}>{summaryLine}</p>
     </>
   );
@@ -130,6 +141,17 @@ export function FinanceWidget({ summary, finance, message, todayKey }) {
   const hasDue = summary.items.some((item) => item.scheduledDate.slice(0, 10) <= todayKey);
   let unit = "por confirmar";
   if (!hasDue && summary.items.length > 0) unit = summary.mode === "tomorrow" ? "mañana" : "próximos";
+  // Saldo negativo (3.1): "Disponible" + monto grande + AlertPill con el mensaje.
+  if (message.kind === "negative" && finance) {
+    return (
+      <>
+        <WidgetHead icon="wallet" iconClass={styles.iconMint} title="Finanzas" />
+        <span className={styles.financeLabel}>Disponible</span>
+        <span className={styles.financeAmount}>{formatCurrency(finance.balance)}</span>
+        <AlertPill className={styles.financeAlert}>{message.text}</AlertPill>
+      </>
+    );
+  }
   return (
     <>
       <WidgetHead icon="wallet" iconClass={styles.iconMint} title="Finanzas" />

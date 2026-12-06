@@ -21,12 +21,11 @@ const CREATE_SHORTCUTS = {
   "/tasks": "Nueva tarea",
   "/events": "Nuevo evento",
   "/habits": "Nuevo hábito",
+  "/expenses": "Nuevo movimiento",
 };
 
-// Finanzas: por ahora sin "+" (los accesos rápidos de la pantalla crean ingresos, gastos y
-// recurrentes); en la Parte B su Fab abrirá "Nuevo movimiento". Recurrentes es una subpantalla
-// con "Volver" propio: sin barra superior, barra inferior ni Fab.
-const NO_ADD_PATHS = ["/expenses"];
+// Recurrentes es una subpantalla con "Volver" propio: sin barra superior, barra inferior ni Fab.
+const NO_ADD_PATHS = [];
 const SUB_SCREENS = ["/expenses/recurrences"];
 
 /**
@@ -121,7 +120,7 @@ function MainLayout() {
   // Rail del Inicio; cada pantalla puede poner el suyo con useShellRail.
   const homeRail = [
     { label: "Inicio", icon: "home", to: "/dashboard", end: true },
-    { label: "Calendario", icon: "calendarDays", to: "/events" },
+    ...whenEnabled(FEATURES.calendar, { label: "Calendario", icon: "calendarDays", to: "/calendar" }),
     ...whenEnabled(FEATURES.journal, { label: "Mi journal", icon: "journal", onClick: () => comingSoon("Mi journal") }),
     { label: "Categorías", icon: "tag", onClick: () => setSheet("categories") },
     { label: "Ajustes", icon: "settings", onClick: () => setSheet("settings") },

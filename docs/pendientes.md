@@ -54,6 +54,8 @@ Estados: **Pendiente** · **Parcial** (una parte funciona) · **Resuelto**.
 | 35 | Eventos | "Día N de M" en los eventos de varios días | Los selectores ya lo calculan (`formatEventRangeDay`, `rangeDay` y `timeLabel` en `selectGridDay`); falta mostrarlo en `EventsWeb` y `EventsMobile`, y el campo de fecha final en el formulario | Media | Pendiente (cambio visual) |
 | 36 | Postman | Peticiones de la Fase 1 en la colección | Agregar a `tools/postman/build-collection.js`: crear una tarea con rango (`end_date`, `completionMode: "daily"`), `PUT /tasks/:id/days/:date`, `DELETE /tasks/:id/days/:date` y los casos de error (día futuro, fuera del rango, tarea en modo `once`, rango más largo que la repetición). También un evento con rango y duración mayor a 1440 | Media | Pendiente |
 | 37 | Tareas (API) | El campo de la fecha no se llama igual al crear y al editar | Ver sección 5. Revisar en la Fase 3 | Baja | Pendiente |
+| 38 | Eventos | Estado propio "no asistió" | Hoy "No asistí" (tarjeta Revisa) guarda el evento como `cancelado`, que ya no cuenta como pasado sin marcar. Un estado `no_asistio` en `events.status` (migración SQL y validación de la API) permitiría distinguir "lo cancelé antes" de "no fui" en estadísticas | Baja | Pendiente |
+| 39 | Calendario | Pantalla `/calendar` (mes, semana y día con tareas, eventos, pagos y hábitos) | ENTREGA_FASE3 3.9 y 4.7. Quedó fuera de la entrega de la Fase 3: la píldora "Calendario" de Tareas y Eventos, el widget Calendario del Inicio web y "Calendario" del menú y del rail web están ocultos con `FEATURES.calendar`. Sin la píldora, en Tareas y Eventos móvil se cambia de día con la tira de la semana | Media | Pendiente |
 
 ## 2. Funciones ocultas con bandera
 
@@ -70,6 +72,7 @@ Desde la Fase 1 estos botones y accesos no se muestran (antes avisaban "Próxima
 | Reportes | Menú lateral de Finanzas web | `reports` | #22 |
 | Fila "Recordatorio" | Detalle de evento | `eventReminder` | #9 |
 | Deltas junto a las cifras | Encabezados de Tareas y Eventos web | `taskDeltas`, `eventDeltas` | #5 |
+| Calendario | Píldora de Tareas y Eventos móvil, widget del Inicio web, menú y rail web | `calendar` | #39 |
 
 Los datos que faltan se siguen mostrando con "—" y "Próximamente" (por ejemplo, las cifras de rachas y constancia de Hábitos, sección 3).
 

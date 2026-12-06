@@ -11,6 +11,7 @@ import EmptyState from "../../ui/primitives/EmptyState";
 import RangeTag from "../../ui/domain/RangeTag";
 import AgendaList from "../../ui/domain/AgendaList";
 import ReviewCard from "../../ui/domain/ReviewCard";
+import EventDateRow from "../../ui/domain/EventDateRow";
 import RangeCalendar from "../../ui/domain/RangeCalendar";
 import DayRing, { DayRingLegend } from "../../ui/charts/DayRing";
 import { CirclePill, MobilePageTitle } from "../../ui/shell/MobileShell";
@@ -168,6 +169,14 @@ function Phase3ComponentsDemo() {
           />
         </Card>
       </div>
+      <EmptyState
+        framed
+        compact
+        icon="clock"
+        title="No hay tareas con hora hoy"
+        actions={[{ label: "Ver las 24 h", icon: "clock", onClick: () => {} }]}
+      />
+      <span className={styles.caption}>framed: borde punteado, para listas sin tarjeta (Tareas y Eventos por horas).</span>
 
       <h3 className={styles.h3}>RangeTag</h3>
       <div className={styles.row}>
@@ -219,6 +228,13 @@ function Phase3ComponentsDemo() {
         groups={[]}
         empty={<EmptyState compact title="No tienes tareas este día" actions={[{ label: "Crear tarea", onClick: () => {} }]} />}
       />
+
+      <h3 className={styles.h3}>EventDateRow · vista apilada de Eventos</h3>
+      <div className={styles.grid}>
+        <EventDateRow title="Almuerzo familiar" dateKey={addDays(today, 2)} line="12:30 – 2:30 p. m. · Pacho" color={categoryColors[0]} onOpen={() => {}} />
+        <EventDateRow title={LONG_TITLE} dateKey={addDays(today, 20)} line="24 – 27 dic · Todo el día · 4 días" color={categoryColors[3]} onOpen={() => {}} />
+        <EventDateRow title="Reunión" dateKey={addDays(today, -1)} line="9:00 – 10:00 a. m." color={categoryColors[1]} done onOpen={() => {}} />
+      </div>
 
       <h3 className={styles.h3}>ReviewCard · normal y compacta</h3>
       <div className={styles.grid}>

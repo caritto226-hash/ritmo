@@ -48,6 +48,7 @@ export function SummaryLines({ summary, todayKey, lineFor, note: customNote }) {
             const line = lineFor(item);
             return (
               <li key={item.occurrenceId ?? item.id} className={cx(styles.line, line.late && styles.lineLate)}>
+                {line.lead && <><strong className={styles.lineLead}>{line.lead}</strong>{" · "}</>}
                 {line.text}
               </li>
             );

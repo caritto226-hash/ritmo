@@ -6,20 +6,21 @@ import PillButton from "../../ui/primitives/PillButton";
 import Chip from "../../ui/primitives/Chip";
 import Icon from "../../ui/icons/Icon";
 import MoneyCard from "../../ui/domain/MoneyCard";
+import AlertPill from "../../ui/primitives/AlertPill";
 import TxRow from "../../ui/domain/TxRow";
-import cx from "../../ui/cx";
 import { formatCurrency, formatSignedAmount, getDayGroupLabel } from "../../utils/financeFormat";
 import { isIncome, TYPE_CHIPS } from "../../hooks/data/financeSelectors";
 import styles from "./FinanceMobile.module.css";
 
 const HIDDEN = "$ •••••";
 
-// Finanzas móvil (Finanzas.dc.html). La barra superior (menú y campana) la pone MainLayout.
+// Finanzas móvil (Finanzas.png, ENTREGA_FASE3 3.6). La barra superior (menú) y el Fab ("Nuevo
+// movimiento") los pone MainLayout; aquí quedan las píldoras Recurrentes y Categorías.
 function FinanceMobile(props) {
   const {
     loading, today, monthLabel, onPickMonth, emptyText, balance, hidden, onToggleHidden, reminders,
-    groups, categories, filter, onFilter, query, onQuery, isFiltering, onResetFilters, onCreate,
-    onCategories, onSettle, onOpenMovement,
+    groups, categories, filter, onFilter, query, onQuery, isFiltering, onResetFilters,
+    onCategories, onSettle, onOpenMovement, onRecurrences,
   } = props;
   const [searchOpen, setSearchOpen] = useState(Boolean(query));
   const searchRef = useRef(null);
@@ -33,13 +34,6 @@ function FinanceMobile(props) {
     setSearchOpen(true);
     requestAnimationFrame(() => searchRef.current?.focus());
   }
-
-  const quickActions = [
-    { id: "income", label: "Ingreso", icon: "plus", onClick: () => onCreate("income") },
-    { id: "expense", label: "Gasto", icon: "minus", onClick: () => onCreate("expense") },
-    { id: "recurring", label: "Recurrente", icon: "repeat", onClick: () => onCreate("expense", true) },
-    { id: "categories", label: "Categorías", icon: "tag", onClick: onCategories },
-  ];
 
   return (
     <>
@@ -67,6 +61,7 @@ function FinanceMobile(props) {
           </button>
         </div>
         <div className={styles.balanceAmount}>{hidden ? HIDDEN : formatCurrency(balance.balance)}</div>
+        {balance.alert && !hidden && <AlertPill tone="dark" className={styles.balanceAlert}>{balance.alert}</AlertPill>}
         <div className={styles.minis}>
           <div className={styles.mini}>
             <span className={styles.miniLabel}>
@@ -83,23 +78,29 @@ function FinanceMobile(props) {
             <span className={styles.miniValue}>{hidden ? HIDDEN : formatCurrency(balance.expenses)}</span>
           </div>
         </div>
+        {balance.scheduledLine && (
+          <p className={styles.scheduledLine}>
+            Programado este mes: {hidden ? HIDDEN : formatCurrency(balance.scheduledLine.scheduled)}
+            {" · "}Al cierre: {hidden ? HIDDEN : formatCurrency(balance.scheduledLine.atClose)}
+          </p>
+        )}
       </Card>
 
-      <nav className={styles.quick} aria-label="Accesos rápidos">
-        {quickActions.map((action) => (
-          <button key={action.id} type="button" className={styles.quickAction} onClick={action.onClick}>
-            <span className={cx(styles.quickTile, styles[action.id])}>
-              <Icon name={action.icon} size={22} strokeWidth={2} />
-            </span>
-            {action.label}
-          </button>
-        ))}
+      <nav className={styles.pills} aria-label="Accesos de Finanzas">
+        <PillButton size="md" icon="repeat" className={styles.pill} onClick={onRecurrences}>Recurrentes</PillButton>
+        <PillButton size="md" icon="tag" className={styles.pill} onClick={onCategories}>Categorías</PillButton>
       </nav>
 
       {loading ? (
         <p role="status" className={styles.loading}>Cargando finanzas…</p>
       ) : (
         <>
+          {reminders.length === 0 ? (
+            <p className={styles.allClearLine}>
+              <span>Por confirmar: <strong>todo al día ✓</strong></span>
+              <Link to="/expenses/recurrences" className={styles.link}>Ver pagos</Link>
+            </p>
+          ) : (
           <section className={styles.block} aria-labelledby="m-pend">
             <div className={styles.blockHead}>
               <h2 id="m-pend" className={styles.h2}>
@@ -111,9 +112,9 @@ function FinanceMobile(props) {
               {reminders.map((reminder) => (
                 <MoneyCard key={reminder.occurrenceId} reminder={reminder} variant="pendingMobile" today={today} onSettle={onSettle} />
               ))}
-              {reminders.length === 0 && <div className={styles.allClear}>Todo al día ✓</div>}
             </div>
           </section>
+          )}
 
           <section className={styles.block} aria-labelledby="m-mov">
             <div className={styles.blockHead}>
@@ -175,13 +176,15 @@ function FinanceMobile(props) {
             <div className={styles.list}>
               {groups.map((group) => (
                 <Fragment key={group.day}>
-                  <h3 className={styles.dayLabel}>{getDayGroupLabel(group.day, today)}</h3>
+                  <h3 className={group.scheduled ? styles.scheduledLabel : styles.dayLabel}>
+                    {group.scheduled ? `Programado · ${getDayGroupLabel(group.day, today).toLowerCase()}` : getDayGroupLabel(group.day, today)}
+                  </h3>
                   {group.items.map((item) => (
                     <TxRow
                       key={item.id}
                       variant="mobile"
                       title={item.concept}
-                      note={item.category?.name || "Sin categoría"}
+                      note={`${item.category?.name || "Sin categoría"}${group.scheduled ? " · aún no se descuenta" : ""}`}
                       color={item.category?.color}
                       icon={item.category?.icon || "tag"}
                       amount={formatSignedAmount(item.amount)}

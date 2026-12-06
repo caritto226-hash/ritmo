@@ -25,6 +25,11 @@ export function isTaskOverdue(task, todayKey) {
   return !isTaskDone(task) && range !== null && range.end < todayKey;
 }
 
+// Modo diario (#34): tarea de varios días que se marca día por día (completedDays).
+export function isDailyTask(task) {
+  return task?.completionMode === "daily" && isMultiDay(getTaskRange(task));
+}
+
 // En curso: tarea de varios días sin completar y con hoy dentro de su rango.
 export function isTaskInProgress(task, todayKey) {
   const range = getTaskRange(task);

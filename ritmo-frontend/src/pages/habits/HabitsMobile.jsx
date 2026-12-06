@@ -7,6 +7,7 @@ import {
   HABIT_LOG_WINDOW_DAYS,
   isHabitDone,
   selectHabitProgress,
+  selectHabitWeekRate,
   selectNextReminder,
   selectTodaySummary,
   splitByToday,
@@ -30,10 +31,19 @@ function dayPhrase(dateKey) {
  * (habits ya llega con su avance); los futuros están bloqueados y los de hace más de 6 días son de
  * solo lectura (isEditable).
  */
+// "0 días", "1 día", "12 días"; sin dato, "—".
+function daysText(value) {
+  if (value === null || value === undefined) return "—";
+  return `${value} ${value === 1 ? "día" : "días"}`;
+}
+
 function HabitsMobile({
   dayWords,
   habits,
   todayHabits,
+  history,
+  stats,
+  weekStart,
   log,
   selectedDate,
   isToday,
@@ -57,6 +67,16 @@ function HabitsMobile({
   const summary = selectTodaySummary(habits);
   const next = selectNextReminder(habits, now.hours);
   const groups = splitByToday(habits);
+  const streak = stats?.streak ?? null;
+  const weekRate = selectHabitWeekRate(todayHabits, history ?? log, todayKey, weekStart);
+  const figures = [
+    { label: "Racha", value: daysText(streak?.current) },
+    { label: "Esta semana", value: weekRate.total ? `${weekRate.done} de ${weekRate.total}` : "—" },
+    { label: "Mejor racha", value: daysText(streak?.best) },
+  ];
+  // "Agregar" recordatorio: abre el primer hábito sin hora; sin hábitos, "Nuevo hábito".
+  const withoutTime = todayHabits.find((habit) => !habit.reminderTime);
+  const addReminder = withoutTime ? () => onEdit(withoutTime) : onCreate;
 
   function renderRow(habit) {
     const progress = selectHabitProgress(habit);
@@ -93,15 +113,26 @@ function HabitsMobile({
         action={onStats ? <CirclePill icon="barChart" onClick={onStats}>Progreso</CirclePill> : null}
       />
 
-      <HabitCalendar
-        todayHabits={todayHabits}
-        log={log}
-        weekKeys={weekKeys}
-        todayKey={todayKey}
-        selectedDate={selectedDate}
-        onSelectDate={onSelectDate}
-        previewWeek={P?.mobileWeek}
-      />
+      <dl className={styles.figures}>
+        {figures.map((figure) => (
+          <div key={figure.label} className={styles.figure}>
+            <dt className={styles.figureLabel}>{figure.label}</dt>
+            <dd className={styles.figureValue}>{figure.value}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <section className={styles.calendarCard} aria-label="Semana de hábitos">
+        <HabitCalendar
+          todayHabits={todayHabits}
+          log={log}
+          weekKeys={weekKeys}
+          todayKey={todayKey}
+          selectedDate={selectedDate}
+          onSelectDate={onSelectDate}
+          previewWeek={P?.mobileWeek}
+        />
+      </section>
 
       {!isEditable && (
         <p role="status" className={styles.readonly}>
@@ -137,9 +168,12 @@ function HabitsMobile({
           <NextReminderCard
             variant="mobile"
             titleId="m-next"
-            title={next ? next.label : "Sin recordatorios"}
+            title={next?.label}
+            empty={!next}
             onEdit={next ? () => onEdit(next.habit) : undefined}
-            editLabel={next ? `Editar recordatorio de ${next.habit.name}` : "Editar recordatorio (no hay recordatorios)"}
+            editLabel={next ? `Editar recordatorio de ${next.habit.name}` : undefined}
+            onAdd={addReminder}
+            addLabel={withoutTime ? `Agregar recordatorio a ${withoutTime.name}` : "Agregar recordatorio: nuevo hábito"}
           />
         </>
       )}
