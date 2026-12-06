@@ -25,6 +25,9 @@
 
 .row:last-child { border-bottom: none; }
 
+/* La vencida destacada conserva su caja completa aunque sea la última fila. */
+.row.highlight:last-child { border-bottom: 1.5px solid var(--text-late); }
+
 .row:focus-visible {
   outline: 2px solid var(--text);
   outline-offset: 2px;
