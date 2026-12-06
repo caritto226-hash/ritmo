@@ -103,6 +103,9 @@
   line-height: 1.35;
 }
 
+/* Un monto no se parte entre el signo y las cifras. */
+.nowrap { white-space: nowrap; }
+
 /* ── Recurrentes y Categorías (el Fab abre "Nuevo movimiento") ── */
 .pills {
   display: flex;

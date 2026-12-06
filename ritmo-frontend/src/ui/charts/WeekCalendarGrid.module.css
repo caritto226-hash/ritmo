@@ -162,6 +162,13 @@
   font-size: 13px;
   font-weight: 600;
   line-height: 1.2;
+  /* Un título largo en un bloque de 1 h se cortaba a media línea: máximo 2 líneas con "…". */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  flex-shrink: 0;
 }
 
 .blockRange {

@@ -139,13 +139,18 @@
   gap: 8px;
 }
 
-.saldoMinis3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* Con Programado: la tarjeta mide ~300 px y tres columnas parten los montos ("$2.00 / 0.000").
+   Ingresos y Gastos siguen en dos columnas y Programado ocupa la fila de abajo. */
+.saldoMinis3 > :nth-child(3) { grid-column: 1 / -1; }
 
 .saldoClose {
   margin: 4px 0 0;
   font-size: var(--fs-meta);
   color: var(--on-dark-2);
 }
+
+/* Un monto no se parte entre el signo y las cifras. */
+.nowrap { white-space: nowrap; }
 
 .saldoMini {
   border-radius: 16px;
@@ -166,8 +171,13 @@
 .saldoMiniValue {
   font-size: 18px;
   font-weight: 500;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
+
+/* Montos de 11 o más caracteres ("$101.999.999"): un paso menos para que quepan sin cortarse. */
+.saldoMiniValueLong { font-size: 15px; }
 
 /* ── Gastos de la semana ── */
 .week.week {

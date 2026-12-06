@@ -83,8 +83,10 @@ function FinanceMobile(props) {
         </div>
         {balance.scheduledLine && (
           <p className={styles.scheduledLine}>
-            Programado este mes: {hidden ? HIDDEN : formatCurrency(balance.scheduledLine.scheduled)}
-            {" · "}Al cierre: {hidden ? HIDDEN : formatCurrency(balance.scheduledLine.atClose)}
+            Programado este mes:{" "}
+            <span className={styles.nowrap}>{hidden ? HIDDEN : formatCurrency(balance.scheduledLine.scheduled)}</span>
+            {" · "}Al cierre:{" "}
+            <span className={styles.nowrap}>{hidden ? HIDDEN : formatCurrency(balance.scheduledLine.atClose)}</span>
           </p>
         )}
       </Card>
