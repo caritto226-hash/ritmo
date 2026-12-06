@@ -354,4 +354,7 @@
   text-overflow: ellipsis;
 }
 
+.financeAmountL { font-size: 21px; }
+.financeAmountXL { font-size: 17px; letter-spacing: -0.3px; }
+
 .financeAlert { margin-top: 10px; font-size: 13px; }

@@ -64,13 +64,20 @@ function BalanceCard({ balance, hidden, onToggleHidden }) {
         {minis.map((mini) => (
           <div key={mini.key} className={styles.saldoMini}>
             <span className={styles.saldoMiniLabel}>{mini.label}</span>
-            <span className={styles.saldoMiniValue}>{hidden ? HIDDEN : formatCurrency(mini.value)}</span>
+            <span
+              className={cx(
+                styles.saldoMiniValue,
+                !hidden && formatCurrency(mini.value).length > 10 && styles.saldoMiniValueLong,
+              )}
+            >
+              {hidden ? HIDDEN : formatCurrency(mini.value)}
+            </span>
           </div>
         ))}
       </div>
       {scheduledLine && (
         <p className={styles.saldoClose}>
-          Al cierre del mes: {hidden ? HIDDEN : formatCurrency(scheduledLine.atClose)}
+          Al cierre del mes: <span className={styles.nowrap}>{hidden ? HIDDEN : formatCurrency(scheduledLine.atClose)}</span>
         </p>
       )}
     </Card>

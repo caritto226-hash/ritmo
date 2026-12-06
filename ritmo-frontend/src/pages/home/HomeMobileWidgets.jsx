@@ -137,6 +137,14 @@ export function TasksWidget({ summary, doneCount, todayKey }) {
 
 // Finanzas: pagos y cobros por confirmar de hoy y vencidos (o los de mañana) y el saldo del mes.
 // message: selectFinanceMessage (saldo negativo → por confirmar → próximos → nada pendiente).
+// El widget mide media pantalla: un monto de 10 o más caracteres ("−$1.234.567") no cabe a 26 px
+// y se cortaría con "…". Se baja un paso solo en ese caso; los montos normales siguen a 26 px.
+function amountSizeClass(text) {
+  if (text.length > 11) return styles.financeAmountXL;
+  if (text.length > 9) return styles.financeAmountL;
+  return "";
+}
+
 export function FinanceWidget({ summary, finance, message, todayKey }) {
   const hasDue = summary.items.some((item) => item.scheduledDate.slice(0, 10) <= todayKey);
   let unit = "por confirmar";
@@ -147,7 +155,9 @@ export function FinanceWidget({ summary, finance, message, todayKey }) {
       <>
         <WidgetHead icon="wallet" iconClass={styles.iconMint} title="Finanzas" />
         <span className={styles.financeLabel}>Disponible</span>
-        <span className={styles.financeAmount}>{formatCurrency(finance.balance)}</span>
+        <span className={`${styles.financeAmount} ${amountSizeClass(formatCurrency(finance.balance))}`}>
+          {formatCurrency(finance.balance)}
+        </span>
         <AlertPill className={styles.financeAlert}>{message.text}</AlertPill>
       </>
     );

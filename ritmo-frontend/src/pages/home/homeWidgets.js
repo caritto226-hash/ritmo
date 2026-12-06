@@ -15,7 +15,8 @@ export const WEB_LAYOUT_PLATFORM = "web-f3";
 // (aprobados). "cal" (Calendario) solo existe con FEATURES.calendar: sin él no está en el
 // catálogo, no se ofrece en "Agregar widget" y un layout que lo tenga lo descarta.
 export const WEB_WIDGETS = {
-  ritmo: { title: "Tu ritmo de hoy", sizes: [1], tall: true, href: "/tasks", openLabel: "Ver agenda" },
+  // Solo en la fila 1 (4.2): ya no ocupa dos filas, que dejaba un hueco a la derecha de la fila 2.
+  ritmo: { title: "Tu ritmo de hoy", sizes: [1], href: "/tasks", openLabel: "Ver agenda" },
   agenda: { title: "Agenda", sizes: [2, 3, 4], href: "/events", openLabel: "Abrir Eventos" },
   pagos: { title: "Pagos y cobros", sizes: [1, 2, 3], href: "/expenses", openLabel: "Ver recurrentes" },
   ...(FEATURES.calendar ? { cal: { title: "Calendario", sizes: [1, 2], href: "/calendar", openLabel: "Abrir calendario" } } : {}),

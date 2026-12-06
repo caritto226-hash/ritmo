@@ -33,6 +33,9 @@ assert.equal("cal" in WEB_WIDGETS, false);
 assert.equal(WEB_DEFAULT.some((item) => item.id === "cal"), false);
 const row2 = WEB_DEFAULT.filter((item) => ["tareas", "eventos", "habitos"].includes(item.id));
 assert.equal(row2.reduce((sum, item) => sum + item.span, 0), 4);
+// Tu ritmo va solo en la fila 1: si ocupara dos filas, la fila 2 tendría 3 columnas libres y
+// Hábitos (2) bajaría a la fila 3 dejando un hueco.
+assert.equal(WEB_WIDGETS.ritmo.tall, undefined);
 assert.deepEqual(WEB_DEFAULT.map((item) => item.span).reduce((a, b) => a + b, 0) % 4, 0);
 
 // Tarjeta "Hoy" de Hábitos web.
