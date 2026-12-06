@@ -6,8 +6,10 @@
   display: flex;
   flex-direction: column;
   gap: 18px;
-  padding: 16px var(--gutter-mobile)
-    calc(var(--tabbar-h) + var(--tabbar-bottom) + 24px + env(safe-area-inset-bottom, 0px));
+  /* Arriba, la barra de estado del teléfono (--safe-top); abajo, la barra de pestañas y la de
+     navegación de Android (--safe-bottom), para que la última fila quede completa a la vista. */
+  padding: calc(16px + var(--safe-top)) var(--gutter-mobile)
+    calc(var(--tabbar-h) + var(--tabbar-bottom) + 24px + var(--safe-bottom));
   background: var(--bg);
   font-family: var(--font-sans);
   color: var(--text);
@@ -15,7 +17,7 @@
 
 /* Con Fab: el final de la pantalla sube sobre el "+" (60 + 16 sobre la barra). */
 .withFab {
-  padding-bottom: calc(var(--tabbar-h) + var(--tabbar-bottom) + var(--fab-gap) + var(--fab-size) + 16px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(var(--tabbar-h) + var(--tabbar-bottom) + var(--fab-gap) + var(--fab-size) + 16px + var(--safe-bottom));
 }
 
 /* Hoy: márgenes de 16 y separación de 12 entre widgets */
@@ -153,7 +155,7 @@
   position: fixed;
   left: var(--tabbar-inset);
   right: var(--tabbar-inset);
-  bottom: calc(var(--tabbar-bottom) + env(safe-area-inset-bottom, 0px));
+  bottom: calc(var(--tabbar-bottom) + var(--safe-bottom));
   z-index: 40;
   height: var(--tabbar-h);
   box-sizing: border-box;

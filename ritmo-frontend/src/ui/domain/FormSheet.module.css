@@ -207,10 +207,10 @@
    es el contenedor con scroll; el fondo tapa lo que pasa por debajo. */
 .stickyActions {
   position: sticky;
-  bottom: calc(-28px - env(safe-area-inset-bottom, 0px));
+  bottom: calc(-28px - var(--safe-bottom));
   z-index: 1;
-  margin: 0 -20px calc(-28px - env(safe-area-inset-bottom, 0px));
-  padding: 12px 20px calc(20px + env(safe-area-inset-bottom, 0px));
+  margin: 0 -20px calc(-28px - var(--safe-bottom));
+  padding: 12px 20px calc(20px + var(--safe-bottom));
   background: var(--surface);
   display: flex;
   flex-direction: column;

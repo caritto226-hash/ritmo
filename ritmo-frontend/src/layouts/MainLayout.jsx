@@ -15,6 +15,7 @@ import { CategoriesSheet, NewActivitySheet, SettingsSheet } from "./ShellSheets"
 import ShellCreateForm from "./ShellCreateForm";
 import { DATA_CHANGED_EVENT } from "../hooks/data/useToday";
 import { getBogotaNow } from "../utils/dates";
+import { syncSystemBars } from "../utils/systemBars";
 import { FEATURES, whenEnabled } from "../constants/features";
 import styles from "./MainLayout.module.css";
 
@@ -61,6 +62,7 @@ function MainLayout() {
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
+    syncSystemBars(theme);
   }, [theme]);
 
   useEffect(() => {

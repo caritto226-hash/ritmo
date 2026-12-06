@@ -2,7 +2,7 @@
 .fab {
   position: fixed;
   right: var(--gutter-mobile);
-  bottom: calc(var(--tabbar-bottom) + var(--tabbar-h) + var(--fab-gap) + env(safe-area-inset-bottom, 0px));
+  bottom: calc(var(--tabbar-bottom) + var(--tabbar-h) + var(--fab-gap) + var(--safe-bottom));
   z-index: var(--z-fab);
   flex: none;
   width: var(--fab-size);

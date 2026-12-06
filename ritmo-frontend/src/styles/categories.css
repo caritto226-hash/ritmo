@@ -28,10 +28,10 @@
   box-sizing: border-box;
   width: 100%;
   max-width: 520px;
-  max-height: calc(100dvh - 24px);
+  max-height: calc(100dvh - 24px - var(--safe-top));
   overflow-y: auto;
   transform: translateX(-50%);
-  padding: 20px 20px calc(28px + env(safe-area-inset-bottom, 0px));
+  padding: 20px 20px calc(28px + var(--safe-bottom));
   border-radius: var(--radius-card) var(--radius-card) 0 0;
   background: var(--surface);
   box-shadow: var(--shadow-sheet);
@@ -790,13 +790,13 @@
   .category-color-picker-popover {
     top: auto !important;
     right: 12px;
-    bottom: max(12px, env(safe-area-inset-bottom, 0px));
+    bottom: max(12px, var(--safe-bottom));
     left: 12px !important;
     width: auto;
     max-width: none;
     max-height: min(75dvh, 520px);
     margin: 0;
-    padding: 20px 18px max(20px, env(safe-area-inset-bottom, 0px));
+    padding: 20px 18px max(20px, var(--safe-bottom));
     border-radius: var(--radius-card);
   }
 

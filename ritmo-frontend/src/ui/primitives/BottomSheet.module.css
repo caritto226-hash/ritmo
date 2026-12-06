@@ -22,12 +22,13 @@
   position: relative;
   box-sizing: border-box;
   width: 100%;
-  max-height: calc(100dvh - 24px);
+  /* La hoja no sube por debajo de la barra de estado ni queda bajo la de navegación (§7). */
+  max-height: calc(100dvh - 24px - var(--safe-top));
   overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 18px;
-  padding: 10px 20px calc(28px + env(safe-area-inset-bottom, 0px));
+  padding: 10px 20px calc(28px + var(--safe-bottom));
   background: var(--surface);
   border-radius: var(--radius-card) var(--radius-card) 0 0;
   box-shadow: var(--shadow-sheet);
