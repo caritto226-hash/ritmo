@@ -36,6 +36,8 @@ import {
 } from "../../utils/dates";
 import { EVENTS_PREVIEW } from "./eventsPreview";
 import { FEATURES } from "../../constants/features";
+import Skeleton from "../../ui/primitives/Skeleton";
+import ErrorState from "../../ui/primitives/ErrorState";
 import styles from "./EventsWeb.module.css";
 
 // Fila "Recordatorio" del detalle: sin respaldo en la API; oculta mientras la bandera esté apagada.
@@ -64,6 +66,7 @@ function EventsWeb({
   weekStart,
   loading,
   error,
+  onRetry,
   todayKey,
   selectedKey,
   now,
@@ -163,10 +166,12 @@ function EventsWeb({
         />
       </ShellTitle>
 
-      {error && <p role="alert" className={styles.alert}>{error}</p>}
+      {error && !loading && (
+        <ErrorState compact what="eventos" message={`${error} Lo que ya tenías sigue guardado.`} onRetry={onRetry} />
+      )}
 
       {loading ? (
-        <p role="status" className={styles.loading}>Cargando tus eventos…</p>
+        <Skeleton label="Cargando tus eventos…" week={false} rows={4} />
       ) : (
         <div className={styles.layout}>
           {view === "stack" ? (

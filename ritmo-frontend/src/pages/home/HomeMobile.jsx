@@ -19,7 +19,8 @@ import {
   SummaryWidget,
   TasksWidget,
 } from "./HomeMobileWidgets";
-import styles from "./HomeMobile.module.css";
+import Skeleton from "../../ui/primitives/Skeleton";
+import ErrorState from "../../ui/primitives/ErrorState";
 
 const HABIT_ICON_FALLBACK = "heart-pulse";
 
@@ -43,6 +44,7 @@ function HomeMobile({
   firstName,
   loading,
   error,
+  onRetry,
   editing,
   onToggleEditing,
   selectedKey,
@@ -146,10 +148,12 @@ function HomeMobile({
       />
 
       {editing && <MobileEditBanner onAdd={() => setAddOpen(true)} onReset={layout.reset} />}
-      {error && <p role="alert" className={styles.alert}>{error}</p>}
+      {error && !loading && (
+        <ErrorState compact what="datos de hoy" message={`${error} Lo que ya tenías sigue guardado.`} onRetry={onRetry} />
+      )}
 
       {loading ? (
-        <p role="status" className={styles.loading}>Cargando tu día…</p>
+        <Skeleton label="Cargando tu día…" week rows={3} />
       ) : (
         <MobileWidgetGrid
           widgets={widgets}

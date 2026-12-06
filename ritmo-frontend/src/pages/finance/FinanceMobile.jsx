@@ -10,6 +10,9 @@ import AlertPill from "../../ui/primitives/AlertPill";
 import TxRow from "../../ui/domain/TxRow";
 import { formatCurrency, formatSignedAmount, getDayGroupLabel } from "../../utils/financeFormat";
 import { isIncome, TYPE_CHIPS } from "../../hooks/data/financeSelectors";
+import Skeleton from "../../ui/primitives/Skeleton";
+import ErrorState from "../../ui/primitives/ErrorState";
+import EmptyState from "../../ui/primitives/EmptyState";
 import styles from "./FinanceMobile.module.css";
 
 const HIDDEN = "$ •••••";
@@ -18,7 +21,7 @@ const HIDDEN = "$ •••••";
 // movimiento") los pone MainLayout; aquí quedan las píldoras Recurrentes y Categorías.
 function FinanceMobile(props) {
   const {
-    loading, today, monthLabel, onPickMonth, emptyText, balance, hidden, onToggleHidden, reminders,
+    loading, error, onRetry, today, monthLabel, onPickMonth, emptyText, balance, hidden, onToggleHidden, reminders,
     groups, categories, filter, onFilter, query, onQuery, isFiltering, onResetFilters,
     onCategories, onSettle, onOpenMovement, onRecurrences,
   } = props;
@@ -91,8 +94,11 @@ function FinanceMobile(props) {
         <PillButton size="md" icon="tag" className={styles.pill} onClick={onCategories}>Categorías</PillButton>
       </nav>
 
+      {error && !loading && (
+        <ErrorState compact what="finanzas" message={`${error} Lo que ya tenías sigue guardado.`} onRetry={onRetry} />
+      )}
       {loading ? (
-        <p role="status" className={styles.loading}>Cargando finanzas…</p>
+        <Skeleton label="Cargando finanzas…" week={false} rows={3} />
       ) : (
         <>
           {reminders.length === 0 ? (
@@ -195,12 +201,12 @@ function FinanceMobile(props) {
                 </Fragment>
               ))}
               {groups.length === 0 && (
-                <div className={styles.noRows}>
-                  <p className={styles.noRowsText}>{emptyText}</p>
-                  {isFiltering && (
-                    <button type="button" className={styles.textLink} onClick={onResetFilters}>Ver todos los del mes</button>
-                  )}
-                </div>
+                <EmptyState
+                  compact
+                  icon="wallet"
+                  title={emptyText}
+                  actions={isFiltering ? [{ label: "Ver todos los del mes", icon: "", onClick: onResetFilters }] : []}
+                />
               )}
             </div>
           </section>

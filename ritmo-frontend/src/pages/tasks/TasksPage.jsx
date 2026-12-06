@@ -73,6 +73,7 @@ function TasksPage() {
     categories: data.categories,
     loading: data.loading,
     error: data.error,
+    onRetry: data.reload,
     todayKey,
     selectedKey,
     weekStart,

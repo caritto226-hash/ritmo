@@ -1,5 +1,4 @@
 import { CirclePill, MobilePageTitle } from "../../ui/shell/MobileShell";
-import PillButton from "../../ui/primitives/PillButton";
 import HabitRow from "../../ui/domain/HabitRow";
 import NextReminderCard from "../../ui/domain/NextReminderCard";
 import {
@@ -15,6 +14,9 @@ import {
 import { formatLongDate } from "../../utils/dates";
 import HabitCalendar from "./HabitCalendar";
 import { HABITS_PREVIEW } from "./habitsPreview";
+import Skeleton from "../../ui/primitives/Skeleton";
+import ErrorState from "../../ui/primitives/ErrorState";
+import EmptyState from "../../ui/primitives/EmptyState";
 import styles from "./HabitsMobile.module.css";
 
 const HABIT_ICON_FALLBACK = "heart-pulse";
@@ -52,6 +54,7 @@ function HabitsMobile({
   onSelectDate,
   loading,
   error,
+  onRetry,
   now,
   onToggle,
   onIncrement,
@@ -140,10 +143,12 @@ function HabitsMobile({
         </p>
       )}
 
-      {error && <p role="alert" className={styles.alert}>{error}</p>}
+      {error && !loading && (
+        <ErrorState compact what="hábitos" message={`${error} Lo que ya tenías sigue guardado.`} onRetry={onRetry} />
+      )}
 
       {loading ? (
-        <p role="status" className={styles.loading}>Cargando tus hábitos…</p>
+        <Skeleton label="Cargando tus hábitos…" week rows={3} />
       ) : (
         <>
           <div className={styles.rows}>
@@ -153,15 +158,15 @@ function HabitsMobile({
             )}
             {groups.offDay.map(renderRow)}
             {habits.length === 0 && todayHabits.length > 0 && (
-              <div className={styles.empty}>
-                <p className={styles.emptyText}>Tus hábitos empezaron después de este día.</p>
-              </div>
+              <EmptyState compact icon="flame" title="Tus hábitos empezaron después de este día." />
             )}
             {todayHabits.length === 0 && (
-              <div className={styles.empty}>
-                <p className={styles.emptyText}>Aún no tienes hábitos. Registra el primero y márcalo cada día.</p>
-                <PillButton variant="primary" size="md" icon="plus" onClick={onCreate}>Nuevo hábito</PillButton>
-              </div>
+              <EmptyState
+                icon="flame"
+                title="Aún no tienes hábitos"
+                message="Registra el primero y márcalo cada día."
+                actions={[{ label: "Nuevo hábito", onClick: onCreate }]}
+              />
             )}
           </div>
 

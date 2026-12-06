@@ -27,6 +27,9 @@ import {
 } from "../../hooks/data/taskSelectors";
 import { formatAgendaDay, formatClockWithPeriod, formatShortDay, parseDateKey, WEEKDAYS } from "../../utils/dates";
 import { FEATURES } from "../../constants/features";
+import Skeleton from "../../ui/primitives/Skeleton";
+import ErrorState from "../../ui/primitives/ErrorState";
+import EmptyState from "../../ui/primitives/EmptyState";
 import styles from "./TasksWeb.module.css";
 
 const STATUS_TABS = [
@@ -54,6 +57,7 @@ function TasksWeb({
   categories,
   loading,
   error,
+  onRetry,
   todayKey,
   selectedKey,
   weekStart,
@@ -65,6 +69,7 @@ function TasksWeb({
   onToggle,
   isPending,
   onOpen,
+  onCreate,
   comingSoon,
 }) {
   const [status, setStatus] = usePageState("web.status", "all");
@@ -135,10 +140,12 @@ function TasksWeb({
         />
       </ShellTitle>
 
-      {error && <p role="alert" className={styles.alert}>{error}</p>}
+      {error && !loading && (
+        <ErrorState compact what="tareas" message={`${error} Lo que ya tenías sigue guardado.`} onRetry={onRetry} />
+      )}
 
       {loading ? (
-        <p role="status" className={styles.loading}>Cargando tus tareas…</p>
+        <Skeleton label="Cargando tus tareas…" week={false} rows={4} />
       ) : (
         <div className={styles.layout}>
           <div className={styles.mainColumn}>
@@ -192,7 +199,20 @@ function TasksWeb({
                   onToggle={(row) => onToggle(taskById.get(row.id), selectedKey)}
                   onOpen={(row) => onOpen(taskById.get(row.id))}
                   isPending={(row) => isPending(row.id)}
-                  empty={<p className={styles.noRows}>No hay tareas con estos filtros este día.</p>}
+                  empty={tasks.length === 0 ? (
+                    <EmptyState
+                      compact
+                      title="Aún no tienes tareas"
+                      message="Crea la primera y márcala cuando la termines."
+                      actions={[{ label: "Crear tarea", onClick: onCreate }]}
+                    />
+                  ) : (
+                    <EmptyState
+                      compact
+                      title={status === "all" && categoryKey === "all" ? "No hay tareas este día" : "No hay tareas con estos filtros este día"}
+                      actions={[{ label: "Crear tarea", onClick: onCreate }]}
+                    />
+                  )}
                 />
               ) : (
               <div className={styles.table}>
@@ -213,7 +233,9 @@ function TasksWeb({
                     />
                   );
                 })}
-                {rows.length === 0 && <p className={styles.noRows}>No hay tareas con estos filtros.</p>}
+                {rows.length === 0 && (
+                  <EmptyState compact title={listView === "archive" ? "Aún no hay tareas completadas" : "No hay tareas próximas"} />
+                )}
               </div>
               )}
             </Card>

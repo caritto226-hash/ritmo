@@ -203,6 +203,8 @@ export default function useEvents({ notify } = {}) {
     categories,
     loading,
     error,
+    // "Reintentar" de ErrorState.
+    reload: load,
     isPending: (id) => Boolean(pending[id]),
     toggleEvent,
     cancelEvent,
