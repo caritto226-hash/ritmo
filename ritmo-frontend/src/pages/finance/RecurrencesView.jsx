@@ -9,6 +9,9 @@ import Icon from "../../ui/icons/Icon";
 import TxRow from "../../ui/domain/TxRow";
 import { describeSettled, isIncome } from "../../hooks/data/financeSelectors";
 import { formatCurrency, getDueLabel } from "../../utils/financeFormat";
+import Skeleton from "../../ui/primitives/Skeleton";
+import ErrorState from "../../ui/primitives/ErrorState";
+import EmptyState from "../../ui/primitives/EmptyState";
 import styles from "./RecurrencesView.module.css";
 
 function plainAmount(item) {
@@ -22,7 +25,7 @@ function plainAmount(item) {
  * Los pendientes son los que devuelve GET /expenses/recurrences/reminders (aparecen 2 días antes de
  * su fecha, el mismo día si son diarios); no se filtran en el cliente.
  */
-function RecurrencesView({ isWeb, loading, today, reminders, settled, lastPaid, onBack, onCreate, onOpenReminder, onOpenRecurrence }) {
+function RecurrencesView({ isWeb, loading, error, onRetry, today, reminders, settled, lastPaid, onBack, onCreate, onOpenReminder, onOpenRecurrence }) {
   const [tab, setTab] = usePageState("tab", null);
   // Sin elección, abre en "Por confirmar" si hay pendientes; si no, en "Al día".
   const shownTab = tab ?? (reminders.length > 0 ? "pending" : "settled");
@@ -71,14 +74,23 @@ function RecurrencesView({ isWeb, loading, today, reminders, settled, lastPaid, 
         />
       ));
 
+  const errorBlock = error && !loading && (
+    <ErrorState compact what="recurrentes" message={`${error} Lo que ya tenías sigue guardado.`} onRetry={onRetry} />
+  );
   const body = loading ? (
-    <p role="status" className={styles.loading}>Cargando recurrentes…</p>
+    <Skeleton label="Cargando recurrentes…" week={false} rows={4} />
   ) : (
     <div className={styles.listCard} role="region" aria-label={shownTab === "pending" ? "Por confirmar" : "Al día"}>
-      {rows.length > 0 ? rows : (
-        <p className={styles.empty}>
-          {shownTab === "pending" ? "Nada por confirmar. Todo al día ✓" : "Aún no hay pagos al día."}
-        </p>
+      {errorBlock}
+      {rows.length > 0 ? rows : shownTab === "pending" ? (
+        <EmptyState compact icon="check" title="Nada por confirmar. Todo al día ✓" />
+      ) : (
+        <EmptyState
+          compact
+          icon="repeat"
+          title="Aún no hay pagos al día."
+          actions={[{ label: "Nuevo recurrente", onClick: onCreate }]}
+        />
       )}
     </div>
   );

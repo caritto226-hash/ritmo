@@ -169,6 +169,7 @@ function HomePage() {
     firstName: profile?.name?.trim().split(/\s+/)[0] || "",
     loading: today.loading,
     error: today.error,
+    onRetry: () => today.reload(),
     editing,
     onToggleEditing: () => setEditing((value) => !value),
     selectedKey,

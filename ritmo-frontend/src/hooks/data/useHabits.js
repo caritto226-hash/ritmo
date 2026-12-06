@@ -343,6 +343,8 @@ export default function useHabits({ notify, todayKey, weekStart = "monday" } = {
     categories,
     loading,
     error,
+    // "Reintentar" de ErrorState.
+    reload: load,
     isPending: (id) => Boolean(pending[id]),
     toggleHabit,
     incrementHabit,

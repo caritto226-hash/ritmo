@@ -16,6 +16,8 @@ import {
 } from "../../hooks/data/taskSelectors";
 import { FEATURES } from "../../constants/features";
 import { formatLongDate, formatShortDay } from "../../utils/dates";
+import Skeleton from "../../ui/primitives/Skeleton";
+import ErrorState from "../../ui/primitives/ErrorState";
 import styles from "./TasksMobile.module.css";
 
 /**
@@ -29,6 +31,7 @@ function TasksMobile({
   tasks,
   loading,
   error,
+  onRetry,
   todayKey,
   selectedKey,
   weekStart,
@@ -95,10 +98,12 @@ function TasksMobile({
 
       <ViewToggle value={view} onChange={onViewChange} label="Vista de tareas" />
 
-      {error && <p role="alert" className={styles.alert}>{error}</p>}
+      {error && !loading && (
+        <ErrorState compact what="tareas" message={`${error} Lo que ya tenías sigue guardado.`} onRetry={onRetry} />
+      )}
 
       {loading ? (
-        <p role="status" className={styles.loading}>Cargando tus tareas…</p>
+        <Skeleton label="Cargando tus tareas…" week={false} rows={3} />
       ) : (
         <>
           <div className={styles.progress}>

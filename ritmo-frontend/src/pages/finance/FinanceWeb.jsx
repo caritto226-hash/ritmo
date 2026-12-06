@@ -15,6 +15,9 @@ import { NO_DATA } from "../../ui/designPreview";
 import cx from "../../ui/cx";
 import { formatCurrency, formatSignedAmount, getDayGroupLabel } from "../../utils/financeFormat";
 import { isIncome, TYPE_CHIPS, weekDiffText } from "../../hooks/data/financeSelectors";
+import Skeleton from "../../ui/primitives/Skeleton";
+import ErrorState from "../../ui/primitives/ErrorState";
+import EmptyState from "../../ui/primitives/EmptyState";
 import styles from "./FinanceWeb.module.css";
 
 const HIDDEN = "$ •••••";
@@ -159,9 +162,9 @@ function CategoriesCard({ shares, monthName }) {
 // Finanzas web (FinanzasWeb.dc.html, ENTREGA_FASE3 4.6).
 function FinanceWeb(props) {
   const {
-    loading, today, monthLabel, monthName, onPickMonth, emptyText, balance, hidden, onToggleHidden, week, shares,
+    loading, error, onRetry, today, monthLabel, monthName, onPickMonth, emptyText, balance, hidden, onToggleHidden, week, shares,
     reminders, reminderTotals, groups, noteFor, categories, filter, onFilter, query, onQuery,
-    isFiltering, onResetFilters, onSettle, onOpenMovement,
+    isFiltering, onResetFilters, onCreate, onSettle, onOpenMovement,
   } = props;
 
   return (
@@ -178,8 +181,11 @@ function FinanceWeb(props) {
         />
       </ShellTitle>
 
+      {error && !loading && (
+        <ErrorState compact what="finanzas" message={`${error} Lo que ya tenías sigue guardado.`} onRetry={onRetry} />
+      )}
       {loading ? (
-        <p role="status" className={styles.loading}>Cargando finanzas…</p>
+        <Skeleton label="Cargando finanzas…" week={false} rows={4} />
       ) : (
         <div className={styles.main}>
           <div className={styles.top}>
@@ -270,12 +276,14 @@ function FinanceWeb(props) {
                 </Fragment>
               ))}
               {groups.length === 0 && (
-                <div className={styles.noRows}>
-                  <p className={styles.noRowsText}>{emptyText}</p>
-                  {isFiltering && (
-                    <PillButton variant="soft" size="sm" onClick={onResetFilters}>Ver todos los del mes</PillButton>
-                  )}
-                </div>
+                <EmptyState
+                  compact
+                  icon="wallet"
+                  title={emptyText}
+                  actions={isFiltering
+                    ? [{ label: "Ver todos los del mes", icon: "", onClick: onResetFilters }]
+                    : [{ label: "Nuevo movimiento", onClick: () => onCreate("expense") }]}
+                />
               )}
             </div>
           </Card>

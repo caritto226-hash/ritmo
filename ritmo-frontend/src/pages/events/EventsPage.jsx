@@ -49,6 +49,7 @@ function EventsPage() {
     weekStart,
     loading: data.loading,
     error: data.error,
+    onRetry: data.reload,
     todayKey,
     selectedKey,
     now,

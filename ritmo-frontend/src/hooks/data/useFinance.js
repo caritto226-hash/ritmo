@@ -38,6 +38,8 @@ export default function useFinance({ notify } = {}) {
   // Ya cargado en esta visita a la ruta: la página se volvió a montar al cruzar los 760 px.
   const restoredRef = useRef(!loading);
   const [busy, setBusy] = useState(false);
+  // Error de la última carga (ErrorState con Reintentar); "" si salió bien.
+  const [error, setError] = useState("");
   const busyRef = useRef(false);
   const activeRef = useRef(true);
   const notifyRef = useRef(notify);
@@ -58,7 +60,7 @@ export default function useFinance({ notify } = {}) {
     });
     setData((current) => ({ ...current, ...loaded }));
     setLoading(false);
-    if (failedError) notifyRef.current?.(apiMessage(failedError, "No se pudieron cargar las finanzas"), "error");
+    setError(failedError ? apiMessage(failedError, "No se pudieron cargar las finanzas.") : "");
     return !failedError;
   }, [setData, setLoading]);
 
@@ -196,6 +198,9 @@ export default function useFinance({ notify } = {}) {
   return {
     ...data,
     loading,
+    error,
+    // "Reintentar" de ErrorState.
+    reload: () => load(),
     busy,
     saveMovement,
     deleteMovement,

@@ -21,6 +21,8 @@ import {
   TasksWidget,
   WeekExpensesWidget,
 } from "./HomeWebWidgets";
+import Skeleton from "../../ui/primitives/Skeleton";
+import ErrorState from "../../ui/primitives/ErrorState";
 import styles from "./HomeWeb.module.css";
 
 const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
@@ -41,6 +43,7 @@ function HomeWeb({
   firstName,
   loading,
   error,
+  onRetry,
   editing,
   onToggleEditing,
   selectedKey,
@@ -213,10 +216,12 @@ function HomeWeb({
       </ShellTitle>
 
       {editing && <EditBanner onReset={layout.reset} onDone={onToggleEditing} />}
-      {error && <p role="alert" className={styles.alert}>{error}</p>}
+      {error && !loading && (
+        <ErrorState compact what="datos de hoy" message={`${error} Lo que ya tenías sigue guardado.`} onRetry={onRetry} />
+      )}
 
       {loading ? (
-        <p role="status" className={styles.loading}>Cargando tu día…</p>
+        <Skeleton label="Cargando tu día…" week rows={3} />
       ) : (
         <WidgetGrid
           widgets={widgets}

@@ -19,6 +19,8 @@ import {
 import { FEATURES } from "../../constants/features";
 import { formatLongDate } from "../../utils/dates";
 import EventStackList from "./EventStackList";
+import Skeleton from "../../ui/primitives/Skeleton";
+import ErrorState from "../../ui/primitives/ErrorState";
 import styles from "./EventsMobile.module.css";
 
 function toggleLabel(event) {
@@ -43,6 +45,7 @@ function EventsMobile({
   weekStart,
   loading,
   error,
+  onRetry,
   todayKey,
   selectedKey,
   now,
@@ -101,10 +104,12 @@ function EventsMobile({
 
       <ViewToggle value={view} onChange={onViewChange} label="Vista de eventos" />
 
-      {error && <p role="alert" className={styles.alert}>{error}</p>}
+      {error && !loading && (
+        <ErrorState compact what="eventos" message={`${error} Lo que ya tenías sigue guardado.`} onRetry={onRetry} />
+      )}
 
       {loading ? (
-        <p role="status" className={styles.loading}>Cargando tus eventos…</p>
+        <Skeleton label="Cargando tus eventos…" week={false} rows={3} />
       ) : view === "stack" ? (
         <EventStackList
           events={events}

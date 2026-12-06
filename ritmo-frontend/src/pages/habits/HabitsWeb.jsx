@@ -27,6 +27,9 @@ import {
 } from "../../hooks/data/habitSelectors";
 import HabitCalendar from "./HabitCalendar";
 import { HABITS_PREVIEW } from "./habitsPreview";
+import Skeleton from "../../ui/primitives/Skeleton";
+import ErrorState from "../../ui/primitives/ErrorState";
+import EmptyState from "../../ui/primitives/EmptyState";
 import styles from "./HabitsWeb.module.css";
 
 const HABIT_ICON_FALLBACK = "heart-pulse";
@@ -53,6 +56,7 @@ function HabitsWeb({
   onSelectDate,
   loading,
   error,
+  onRetry,
   now,
   onToggle,
   onIncrement,
@@ -138,10 +142,12 @@ function HabitsWeb({
         />
       </ShellTitle>
 
-      {error && <p role="alert" className={styles.alert}>{error}</p>}
+      {error && !loading && (
+        <ErrorState compact what="hábitos" message={`${error} Lo que ya tenías sigue guardado.`} onRetry={onRetry} />
+      )}
 
       {loading ? (
-        <p role="status" className={styles.loading}>Cargando tus hábitos…</p>
+        <Skeleton label="Cargando tus hábitos…" week rows={3} />
       ) : (
         <div className={styles.layout}>
           <div className={styles.main}>
@@ -177,14 +183,17 @@ function HabitsWeb({
               )}
               {habits.length === 0 && todayHabits.length > 0 && (
                 <Card className={styles.emptyCard}>
-                  <p className={styles.empty}>Tus hábitos empezaron después de este día.</p>
+                  <EmptyState compact icon="flame" title="Tus hábitos empezaron después de este día." />
                 </Card>
               )}
               {todayHabits.length === 0 && (
                 <Card className={styles.emptyCard}>
-                  <h2 className={styles.emptyTitle}>Aún no tienes hábitos</h2>
-                  <p className={styles.empty}>Registra el primero y márcalo cada día.</p>
-                  <PillButton variant="primary" icon="plus" onClick={onCreate}>Nuevo hábito</PillButton>
+                  <EmptyState
+                    icon="flame"
+                    title="Aún no tienes hábitos"
+                    message="Registra el primero y márcalo cada día."
+                    actions={[{ label: "Nuevo hábito", onClick: onCreate }]}
+                  />
                 </Card>
               )}
             </div>

@@ -145,6 +145,8 @@ function FinancePage({ view = "summary" }) {
 
   const shared = {
     loading: data.loading,
+    error: data.error,
+    onRetry: data.reload,
     today: todayKey,
     monthLabel: formatMonthLabel(monthKey, isWeb ? "long" : "short"),
     onPickMonth: () => setMonthPickerOpen(true),
@@ -182,6 +184,8 @@ function FinancePage({ view = "summary" }) {
         <RecurrencesView
           isWeb={isWeb}
           loading={data.loading}
+          error={data.error}
+          onRetry={data.reload}
           today={todayKey}
           reminders={sortedReminders}
           settled={selectSettledRecurrences(recurrences, reminders)}

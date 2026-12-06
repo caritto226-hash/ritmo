@@ -72,6 +72,7 @@ function HabitsPage() {
     onSelectDate: data.selectDate,
     loading: data.loading,
     error: data.error,
+    onRetry: data.reload,
     now,
     onToggle: toggleHabit,
     onIncrement: data.incrementHabit,

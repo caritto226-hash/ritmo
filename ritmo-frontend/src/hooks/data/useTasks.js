@@ -208,6 +208,8 @@ export default function useTasks({ notify } = {}) {
     categories,
     loading,
     error,
+    // "Reintentar" de ErrorState.
+    reload: load,
     isPending: (id) => Boolean(pending[id]),
     toggleTask,
     toggleTaskDay,
