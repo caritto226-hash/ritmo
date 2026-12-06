@@ -83,6 +83,18 @@ const PREFERENCE_FIELDS = [
   },
 ];
 
+// Vistas (Ajustes.png, ENTREGA_FASE3 3.10): cómo se abren Tareas y Eventos. El mismo valor cambia
+// con el ViewToggle de cada pantalla.
+const VIEW_OPTIONS = [
+  { value: "hours", label: "Por horas" },
+  { value: "stack", label: "Apilada" },
+];
+
+const VIEW_FIELDS = [
+  { name: "tasksView", label: "Tareas", hint: "Cómo se abre Mis tareas: en la línea de horas o en una lista por bloques." },
+  { name: "eventsView", label: "Eventos", hint: "Cómo se abre Mis eventos: en la línea de horas o en una lista por fechas." },
+];
+
 // Ajustes: cuenta, preferencias (tema, inicio de semana y pagos pendientes), personalizar el
 // inicio y categorías. preferences / onPreferenceChange(name, value): hooks/usePreferences.js.
 export function SettingsSheet({ open, onClose, userName, email, preferences, onPreferenceChange, onCustomize, onCategories, onLogout }) {
@@ -110,6 +122,23 @@ export function SettingsSheet({ open, onClose, userName, email, preferences, onP
           />
         </div>
       ))}
+
+      <section className={styles.section} aria-labelledby="settings-views">
+        <h3 id="settings-views" className={styles.sectionTitle}>Vistas</h3>
+        {VIEW_FIELDS.map((field) => (
+          <div key={field.name} className={styles.field}>
+            <span className={styles.fieldLabel}>{field.label}</span>
+            <span className={styles.fieldHint}>{field.hint}</span>
+            <SegmentedControl
+              label={`Vista de ${field.label}`}
+              variant="mobile"
+              value={preferences[field.name]}
+              onChange={(value) => onPreferenceChange(field.name, value)}
+              options={VIEW_OPTIONS}
+            />
+          </div>
+        ))}
+      </section>
 
       <SheetRow icon="layout" title="Personalizar el inicio" description="Ordena, cambia el tamaño o quita widgets" onClick={onCustomize} />
       <SheetRow icon="tag" title="Categorías" description="Nombres, íconos y colores" onClick={onCategories} />
