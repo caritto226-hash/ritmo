@@ -38,8 +38,6 @@ export function groupAgenda(rows, { lateLabel = "Vencidas" } = {}) {
     .filter((group) => group.entries.length > 0);
 }
 
-const durationText = (minutes) => (minutes >= 60 && minutes % 60 === 0 ? `${minutes / 60} h` : `${minutes} min`);
-
 // "4 – 6 dic" o "30 dic – 2 ene"
 function formatDaySpan(range) {
   const from = parseDateKey(range.start);
@@ -49,7 +47,8 @@ function formatDaySpan(range) {
     : `${from.day} ${MONTHS_SHORT[from.month]} – ${to.day} ${MONTHS_SHORT[to.month]}`;
 }
 
-// Columna de hora: inicio arriba; fin ("a 4:00 p. m.") o duración ("30 min") abajo.
+// Columna de hora (decisión Parte A): inicio arriba con a. m./p. m.; abajo la hora de fin (la
+// guardada o inicio + duración). Sin hora de fin ni duración, solo el inicio.
 function taskTime(task, range, timeRange, dateKey, todayKey, late) {
   if (late) {
     const { day, month, weekday } = parseDateKey(range.end);
@@ -63,11 +62,11 @@ function taskTime(task, range, timeRange, dateKey, todayKey, late) {
   if (timeRange.edge === "start") return { top: formatClockWithPeriod(timeRange.start), bottom: null };
   if (timeRange.edge === "end") return { top: formatClockWithPeriod(timeRange.end), bottom: null };
   const savedEnd = toHours(task.endAt);
-  if (savedEnd !== null && savedEnd > timeRange.start) {
-    return { top: formatClockWithPeriod(timeRange.start), bottom: `a ${formatClockWithPeriod(savedEnd)}` };
-  }
   const minutes = Number(task.duration);
-  return { top: formatClockWithPeriod(timeRange.start), bottom: minutes > 0 ? durationText(minutes) : null };
+  let end = null;
+  if (savedEnd !== null && savedEnd > timeRange.start) end = savedEnd;
+  else if (minutes > 0) end = timeRange.start + minutes / 60;
+  return { top: formatClockWithPeriod(timeRange.start), bottom: end === null ? null : formatClockWithPeriod(end) };
 }
 
 // "Venció ayer" / "Venció hace N días" (desde el último día del rango).

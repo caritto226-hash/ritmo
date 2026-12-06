@@ -59,12 +59,14 @@ assert.deepEqual(untimedRow.time, { top: "Hoy", bottom: null });
 assert.equal(untimedRow.color, "#B9DECD");
 assert.equal(untimedRow.category, "Personal");
 
-// Con hora: fin guardado ("a 4:00 p. m.") o duración ("30 min"); completada sin tachar = done.
-assert.deepEqual(toTaskAgendaRow(afternoon, today, today).time, { top: "2:00 p. m.", bottom: "a 4:00 p. m." });
+// Con hora: inicio arriba y hora de fin abajo (la guardada o inicio + duración); sin fin ni
+// duración, solo el inicio. Completada sin tachar = done.
+assert.deepEqual(toTaskAgendaRow(afternoon, today, today).time, { top: "2:00 p. m.", bottom: "4:00 p. m." });
 const morningRow = toTaskAgendaRow(morning, today, today);
-assert.deepEqual(morningRow.time, { top: "9:00 a. m.", bottom: "30 min" });
+assert.deepEqual(morningRow.time, { top: "9:00 a. m.", bottom: "9:30 a. m." });
 assert.equal(morningRow.done, true);
-assert.deepEqual(toTaskAgendaRow({ ...morning, duration: 120 }, today, today).time.bottom, "2 h");
+assert.deepEqual(toTaskAgendaRow({ ...morning, duration: 180 }, today, today).time.bottom, "12:00 p. m.");
+assert.deepEqual(toTaskAgendaRow({ ...morning, duration: null }, today, today).time, { top: "9:00 a. m.", bottom: null });
 
 // Varios días: día del medio "Todo el día · 3 – 5 dic", "Día 2 de 3"; primer día "desde",
 // último "hasta" (y se ubica por la hora de fin).

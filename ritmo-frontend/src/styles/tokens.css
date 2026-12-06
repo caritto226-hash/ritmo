@@ -36,6 +36,10 @@
   --primary: #121212;
   --on-primary: #FFFFFF;
 
+  /* SegmentedControl móvil: segmento elegido blanco, sin borde (en claro no cambia). */
+  --segment-selected-bg: var(--surface);
+  --segment-selected-ring: transparent;
+
   /* ── Hover (no definido en el spec; derivado y discreto) ── */
   --hover-muted: #E3E5E8;
   --hover-soft: #E8E9EC;
@@ -47,8 +51,9 @@
   --accent: #a99ec7;
   --on-accent: #121212;
   --accent-strong: #7c66b7;
-  /* Texto de "vencido" en los resúmenes del Inicio: el morado del tema (5,7:1 sobre blanco). */
-  --text-late: var(--accent-strong);
+  /* Texto de lo vencido o por revisar (decisión Parte A): 5,74:1 sobre --surface, 5,36 sobre --bg,
+     5,06 sobre --late-bg y 4,53 en el peor caso (tarjeta --late-card-bg sobre --bg). */
+  --text-late: #6f58ab;
   /* Tarjeta de pago o cobro vencido: lavanda del tema al 22 % (#a99ec738) con borde blanco. */
   --late-card-bg: color-mix(in srgb, var(--accent) 22%, transparent);
   --late-card-border: var(--surface);
@@ -289,6 +294,10 @@
 
   --primary: #F2F2F3;
   --on-primary: #121212;
+  /* SegmentedControl móvil (decisión Parte A): gris medio con borde --text-3. El borde queda a
+     5,5:1 contra la pista (--surface-muted) y el texto a 8,4:1 sobre el gris. */
+  --segment-selected-bg: #44464D;
+  --segment-selected-ring: var(--text-3);
   --hover-muted: #303136;
   --hover-soft: #2C2D31;
   --hover-surface: #222327;

@@ -43,6 +43,7 @@
   overflow-wrap: anywhere;
 }
 
+/* Hora de fin (o mes / rango de días): más clara y más pequeña que el inicio. */
 .timeBottom {
   font-size: var(--fs-meta);
   color: var(--text-3);
