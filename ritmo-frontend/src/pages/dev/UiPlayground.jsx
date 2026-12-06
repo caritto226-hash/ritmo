@@ -32,12 +32,12 @@ const COLOR_TOKENS = [
   "--lav-grey-2", "--lime-soft", "--lilac", "--income", "--danger", "--danger-strong", "--danger-bg",
   "--danger-chip", "--warning", "--notify", "--ritmo-gradient", "--dark-card", "--bubble-gradient",
   "--text-late", "--late-bg", "--late-on-dark-bg", "--late-on-dark-text", "--range-band",
+  "--segment-selected-bg", "--segment-selected-ring",
 ];
 
 const RAIL_DEMO = [
   { label: "Inicio", icon: "home", to: "/dev/ui", end: true },
   { label: "Calendario", icon: "calendarDays" },
-  { label: "Mi journal", icon: "journal" },
   { label: "Categorías", icon: "tag" },
   { label: "Ajustes", icon: "settings" },
 ];
