@@ -91,3 +91,24 @@
   font-weight: 500;
   color: var(--text-3);
 }
+
+/* Ajustes · Vistas (ENTREGA_FASE3 3.10): título de sección, y cada preferencia con su línea. */
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sectionTitle {
+  margin: 4px 0 0;
+  font-size: 17px;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.fieldHint {
+  margin-top: -2px;
+  font-size: var(--fs-meta);
+  color: var(--text-2);
+  line-height: 1.4;
+}
