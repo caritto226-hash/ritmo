@@ -102,12 +102,17 @@ function TasksPage() {
           }}
           onDuplicate={data.duplicateTask}
           onDelete={data.deleteTask}
+          onCompleteAll={async (task) => {
+            await data.toggleTask(task);
+            setDetailId(null);
+          }}
         />
       )}
 
       {form && (
         <TaskFormModal
           task={form.task}
+          defaultDate={selectedKey}
           categories={data.categories}
           onClose={() => setForm(null)}
           onSubmit={data.saveTask}

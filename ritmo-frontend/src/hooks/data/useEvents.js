@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import eventsService from "../../services/events.service";
+import { buildEventPayload } from "./formSchedule";
 import categoriesService from "../../services/categories.service";
 import { isEventDone } from "./todaySelectors";
 import { usePageState } from "../../ui/shell/ShellContext";
@@ -11,6 +12,13 @@ function apiMessage(error, fallback) {
 // La API devuelve la hora como "HH:mm:ss"; el formulario y la API trabajan con "HH:mm".
 function timeOf(value) {
   return value ? String(value).slice(0, 5) : null;
+}
+
+/** Crea o edita un evento sin pasar por el hook (formularios del shell). Lanza el error de la API. */
+export async function submitEvent(form, original) {
+  const payload = buildEventPayload(form);
+  if (original) await eventsService.update(original.id, payload);
+  else await eventsService.create(payload);
 }
 
 /**
@@ -141,20 +149,10 @@ export default function useEvents({ notify } = {}) {
   // Mismo payload que la pantalla anterior (Events.jsx). Sin hora = evento de todo el día; la
   // duración es opcional y no aplica a todo el día. Lanza el error para que el formulario lo
   // muestre sin cerrarse.
+  // form: eventFormFrom (formSchedule.js). Lanza el error para que el formulario lo muestre.
   async function saveEvent(form, original) {
-    const payload = {
-      title: form.title,
-      description: form.description || null,
-      event_date: form.event_date,
-      event_time: form.allDay ? null : form.event_time,
-      duration: form.allDay || form.duration === "" ? null : Number(form.duration),
-      location: form.location || null,
-      categoryId: form.categoryId ? Number(form.categoryId) : null,
-      recurrenceFrequency: form.recurrenceFrequency || null,
-    };
     try {
-      if (original) await eventsService.update(original.id, payload);
-      else await eventsService.create(payload);
+      await submitEvent(form, original);
     } catch (saveError) {
       throw new Error(apiMessage(saveError, "No se pudo guardar el evento"), { cause: saveError });
     }

@@ -1,59 +1,34 @@
 import { useState } from "react";
 import BottomSheet from "../../ui/primitives/BottomSheet";
 import PillButton from "../../ui/primitives/PillButton";
-import DateCalendar from "../../components/DateCalendar";
+import SegmentedControl from "../../ui/primitives/SegmentedControl";
+import Switch from "../../ui/primitives/Switch";
+import WhenField from "../../ui/domain/WhenField";
+import ScheduleSummary from "../../ui/domain/ScheduleSummary";
 import TimePicker from "../../components/TimePicker";
 import CategorySelect from "../../components/CategorySelect";
 import CategoryManager from "../../components/CategoryManager";
 import { TASK_STATUS_LABELS } from "../../hooks/data/taskSelectors";
+import { describeSchedule, formatDayName, taskFormFrom, validateSchedule } from "../../hooks/data/formSchedule";
 import { RECURRENCE_FREQUENCIES } from "../../constants/recurrence";
 import styles from "../../ui/domain/FormSheet.module.css";
 
-const emptyForm = {
-  title: "",
-  description: "",
-  categoryId: "",
-  date: "",
-  startTime: "",
-  endTime: "",
-  duration: "",
-  priority: "media",
-  status: "pendiente",
-  recurrenceFrequency: "",
-};
-
-// "2026-11-05 08:00:00" o "2026-11-05T08:00" → "08:00" (valor del TimePicker).
-function timeOf(dateTime) {
-  const match = typeof dateTime === "string" ? dateTime.match(/[ T](\d{2}:\d{2})/) : null;
-  return match ? match[1] : "";
-}
-
-function formFromTask(task) {
-  return {
-    title: task.title,
-    description: task.description || "",
-    date: task.dueDate ? task.dueDate.slice(0, 10) : "",
-    startTime: timeOf(task.startAt),
-    endTime: timeOf(task.endAt),
-    duration: task.duration || "",
-    categoryId: task.categoryId ? String(task.categoryId) : "",
-    priority: task.priority.toLowerCase(),
-    status: task.status,
-    recurrenceFrequency: task.recurrenceFrequency || "",
-  };
-}
+const COMPLETION_MODES = [
+  { value: "once", label: "Una vez al final" },
+  { value: "daily", label: "Cada día" },
+];
 
 /**
- * Crear o editar una tarea. Mismos campos y validaciones de la pantalla anterior (Tasks.jsx):
- * título (45), descripción obligatoria (2000), categoría (opcional, con "crear categoría"),
- * repetir (solo con categoría recurrente), fecha obligatoria, duración (solo al crear),
- * prioridad y estado (solo al editar). Más hora de inicio y fin opcionales (start_at / end_at):
- * el fin exige inicio y debe ser posterior. onSubmit(form, task) guarda y lanza Error si falla.
- * Se monta solo mientras está abierto: el formulario arranca de cero en cada apertura.
+ * Crear o editar una tarea (Nueva tarea.png, ENTREGA_FASE3 3.7). Orden: Título → Categoría y
+ * Prioridad → ¿Cuándo? (un día o varios, con RangeCalendar) → "Sin hora" o Hora de inicio y de fin
+ * (bloque continuo, con su resumen) → con varios días, ¿Cómo se completa? (una vez al final o cada
+ * día) → Estado (al editar) → "+ Agregar descripción". El botón principal queda fijo abajo.
+ * defaultDate: día elegido en la pantalla. onSubmit(form, task) guarda y lanza Error si falla.
  */
-function TaskFormModal({ task, categories, onClose, onSubmit, onCategoriesChanged }) {
+function TaskFormModal({ task, categories, defaultDate = "", onClose, onSubmit, onCategoriesChanged }) {
   const isEditing = Boolean(task);
-  const [form, setForm] = useState(() => (task ? formFromTask(task) : emptyForm));
+  const [form, setForm] = useState(() => taskFormFrom(task, defaultDate));
+  const [showDescription, setShowDescription] = useState(() => Boolean(task?.description));
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [managingCategories, setManagingCategories] = useState(false);
@@ -62,39 +37,35 @@ function TaskFormModal({ task, categories, onClose, onSubmit, onCategoriesChange
 
   const selectedCategory = categories.find((category) => String(category.id) === form.categoryId);
   const showRecurrence = selectedCategory?.isRecurring || Boolean(form.recurrenceFrequency);
+  const isRange = form.multi && form.end && form.end > form.start;
+  const summary = describeSchedule(form);
 
-  function handleChange(event) {
-    const { name, value } = event.target;
-    setForm((previous) => ({ ...previous, [name]: value }));
+  function update(changes) {
+    setForm((previous) => ({ ...previous, ...changes }));
     setError("");
   }
 
+  function handleChange(event) {
+    update({ [event.target.name]: event.target.value });
+  }
+
   function clearTime(name) {
-    setForm((previous) => ({ ...previous, [name]: "" }));
+    update({ [name]: "" });
     setClearedTimes((previous) => ({ ...previous, [name]: previous[name] + 1 }));
-    setError("");
   }
 
   async function handleSubmit(event) {
     event.preventDefault();
     if (saving) return;
-
-    if (!form.date) {
-      setError("Selecciona una fecha para la tarea");
+    if (!form.title.trim()) {
+      setError("Escribe el título de la tarea");
       return;
     }
-
-    if (form.endTime && !form.startTime) {
-      setError("Elige la hora de inicio antes de la de fin");
+    const scheduleError = validateSchedule(form);
+    if (scheduleError) {
+      setError(scheduleError);
       return;
     }
-
-    // "HH:mm" se compara bien como texto.
-    if (form.startTime && form.endTime && form.endTime <= form.startTime) {
-      setError("La hora de fin debe ser posterior a la de inicio");
-      return;
-    }
-
     setSaving(true);
     try {
       await onSubmit(form, task);
@@ -120,7 +91,7 @@ function TaskFormModal({ task, categories, onClose, onSubmit, onCategoriesChange
 
   return (
     <BottomSheet open onClose={onClose} title={isEditing ? "Editar tarea" : "Nueva tarea"} busy={saving}>
-      <form className={styles.form} onSubmit={handleSubmit}>
+      <form className={styles.form} onSubmit={handleSubmit} noValidate>
         <div className={styles.field}>
           <label htmlFor="task-title" className={styles.label}>Título</label>
           <input
@@ -135,36 +106,30 @@ function TaskFormModal({ task, categories, onClose, onSubmit, onCategoriesChange
           />
         </div>
 
-        {error && <p className={styles.error} role="alert">{error}</p>}
-
-        <div className={styles.field}>
-          <label htmlFor="task-description" className={styles.label}>Descripción</label>
-          <textarea
-            id="task-description"
-            name="description"
-            className={styles.textarea}
-            maxLength={2000}
-            value={form.description}
-            onChange={handleChange}
-            required
-          />
-        </div>
-
-        <div className={styles.field}>
-          <span className={styles.label}>Categoría</span>
-          <CategorySelect
-            categories={categories}
-            value={form.categoryId}
-            inactiveCategory={isEditing ? task.category : null}
-            onChange={(categoryId) => setForm((previous) => ({
-              ...previous,
-              categoryId,
-              recurrenceFrequency: categories.find((category) => String(category.id) === categoryId)?.isRecurring
-                ? previous.recurrenceFrequency
-                : "",
-            }))}
-            onCreateCategory={() => setManagingCategories(true)}
-          />
+        <div className={styles.row}>
+          <div className={styles.field}>
+            <span className={styles.label}>Categoría</span>
+            <CategorySelect
+              categories={categories}
+              value={form.categoryId}
+              inactiveCategory={isEditing ? task.category : null}
+              onChange={(categoryId) => update({
+                categoryId,
+                recurrenceFrequency: categories.find((category) => String(category.id) === categoryId)?.isRecurring
+                  ? form.recurrenceFrequency
+                  : "",
+              })}
+              onCreateCategory={() => setManagingCategories(true)}
+            />
+          </div>
+          <div className={styles.field}>
+            <label htmlFor="task-priority" className={styles.label}>Prioridad</label>
+            <select id="task-priority" name="priority" className={styles.select} value={form.priority} onChange={handleChange}>
+              <option value="alta">Alta</option>
+              <option value="media">Media</option>
+              <option value="baja">Baja</option>
+            </select>
+          </div>
         </div>
 
         {showRecurrence && (
@@ -185,73 +150,83 @@ function TaskFormModal({ task, categories, onClose, onSubmit, onCategoriesChange
           </div>
         )}
 
-        <div className={styles.calendar}>
-          <DateCalendar name="date" value={form.date} onChange={handleChange} label="Fecha" required />
-        </div>
+        <WhenField idPrefix="task-when" value={form} onChange={(when) => update(when)} />
 
-        <div className={styles.row}>
-          {[["startTime", "Hora de inicio"], ["endTime", "Hora de fin"]].map(([name, label]) => (
-            <div key={name} className={`${styles.field} ${styles.timeField}`}>
-              <TimePicker key={clearedTimes[name]} name={name} value={form[name]} onChange={handleChange} label={label} />
-              {form[name] && (
-                <button
-                  type="button"
-                  className={styles.clearTime}
-                  onClick={() => clearTime(name)}
-                  aria-label={`Quitar ${label.toLowerCase()}`}
-                >
-                  Quitar
-                </button>
-              )}
-            </div>
-          ))}
-        </div>
+        <Switch label="Sin hora" checked={form.noTime} onChange={(noTime) => update({ noTime })} />
 
-        <div className={styles.row}>
-          {!isEditing && (
-            <div className={styles.field}>
-              <label htmlFor="task-duration" className={styles.label}>Duración (min)</label>
-              <input
-                id="task-duration"
-                type="number"
-                min="1"
-                max="1440"
-                name="duration"
-                className={styles.input}
-                value={form.duration}
-                onChange={handleChange}
-              />
-            </div>
-          )}
+        {!form.noTime && (
+          <div className={styles.row}>
+            {[["startTime", "Hora de inicio"], ["endTime", "Hora de fin"]].map(([name, label]) => (
+              <div key={name} className={`${styles.field} ${styles.timeField}`}>
+                <TimePicker key={clearedTimes[name]} name={name} value={form[name]} onChange={handleChange} label={label} />
+                {form[name] && (
+                  <button
+                    type="button"
+                    className={styles.clearTime}
+                    onClick={() => clearTime(name)}
+                    aria-label={`Quitar ${label.toLowerCase()}`}
+                  >
+                    Quitar
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+
+        <ScheduleSummary text={summary} />
+
+        {isRange && (
           <div className={styles.field}>
-            <label htmlFor="task-priority" className={styles.label}>Prioridad</label>
-            <select id="task-priority" name="priority" className={styles.select} value={form.priority} onChange={handleChange}>
-              <option value="alta">Alta</option>
-              <option value="media">Media</option>
-              <option value="baja">Baja</option>
+            <span className={styles.label}>¿Cómo se completa?</span>
+            <SegmentedControl
+              variant="form"
+              label="¿Cómo se completa?"
+              options={COMPLETION_MODES}
+              value={form.completionMode}
+              onChange={(completionMode) => update({ completionMode })}
+            />
+            <span className={styles.hint}>
+              {form.completionMode === "daily"
+                ? `Marcas cada día por separado, hasta el ${formatDayName(form.end)}.`
+                : `Vence si no la completas al terminar el ${formatDayName(form.end)}.`}
+            </span>
+          </div>
+        )}
+
+        {isEditing && (
+          <div className={styles.field}>
+            <label htmlFor="task-status" className={styles.label}>Estado</label>
+            <select id="task-status" name="status" className={styles.select} value={form.status} onChange={handleChange}>
+              {Object.entries(TASK_STATUS_LABELS).map(([value, label]) => (
+                <option value={value} key={value}>{label}</option>
+              ))}
             </select>
           </div>
-          {isEditing && (
-            <div className={styles.field}>
-              <label htmlFor="task-status" className={styles.label}>Estado</label>
-              <select id="task-status" name="status" className={styles.select} value={form.status} onChange={handleChange}>
-                {Object.entries(TASK_STATUS_LABELS).map(([value, label]) => (
-                  <option value={value} key={value}>{label}</option>
-                ))}
-              </select>
-            </div>
-          )}
-        </div>
+        )}
 
-        <div className={styles.actions}>
+        {showDescription ? (
+          <div className={styles.field}>
+            <label htmlFor="task-description" className={styles.label}>Descripción</label>
+            <textarea
+              id="task-description"
+              name="description"
+              className={styles.textarea}
+              maxLength={2000}
+              value={form.description}
+              onChange={handleChange}
+            />
+          </div>
+        ) : (
+          <button type="button" className={styles.addLink} onClick={() => setShowDescription(true)}>+ Agregar descripción</button>
+        )}
+
+        {error && <p className={styles.error} role="alert">{error}</p>}
+
+        <div className={styles.stickyActions}>
           <PillButton type="submit" variant="primary" size="cta" block disabled={saving}>
             {saving ? "Guardando…" : isEditing ? "Guardar cambios" : "Crear tarea"}
           </PillButton>
-          {isEditing && (
-            <button type="button" className={styles.textButton} onClick={onClose} disabled={saving}>
-              Cancelar edición
-            </button>
-          )}
         </div>
       </form>
     </BottomSheet>

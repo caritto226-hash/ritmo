@@ -1,0 +1,56 @@
+/* Nueva tarea.png: segmento, campos Desde / Hasta (el activo con borde negro de 2 px) y el
+   calendario en una caja con borde. */
+.when {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-3);
+}
+
+.edges {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.edge {
+  min-height: 56px;
+  box-sizing: border-box;
+  padding: 8px 14px;
+  border: 1px solid var(--line-ring);
+  border-radius: var(--radius-box-sm);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  font-family: inherit;
+  color: var(--text);
+  cursor: pointer;
+  text-align: left;
+}
+
+.edgeActive {
+  border: 2px solid var(--text);
+  padding: 7px 13px;
+}
+
+.edge:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
+.edgeLabel {
+  font-size: var(--fs-small);
+  color: var(--text-2);
+}
+
+.edgeValue {
+  font-size: var(--fs-body);
+  font-weight: 500;
+  white-space: nowrap;
+}

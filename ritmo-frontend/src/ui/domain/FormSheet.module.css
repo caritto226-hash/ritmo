@@ -169,3 +169,51 @@
   opacity: var(--disabled-opacity);
   cursor: not-allowed;
 }
+
+/* Resumen calculado bajo las horas (Nueva tarea.png): caja gris, 13 px. */
+.summary {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: var(--radius-box-sm);
+  background: var(--surface-muted);
+  font-size: var(--fs-meta);
+  color: var(--text);
+  line-height: 1.4;
+}
+
+.hint {
+  font-size: var(--fs-meta);
+  color: var(--text-2);
+  line-height: 1.4;
+}
+
+/* "+ Agregar descripción" / "+ Agregar nota" (Nuevo movimiento.png). */
+.addLink {
+  align-self: flex-start;
+  min-height: var(--touch-min);
+  padding: 0;
+  border: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: var(--fs-body);
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.addLink:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; border-radius: 8px; }
+
+/* Botón principal fijo abajo, visible sin desplazar el formulario (ENTREGA_FASE3 3.7). La hoja
+   es el contenedor con scroll; el fondo tapa lo que pasa por debajo. */
+.stickyActions {
+  position: sticky;
+  bottom: calc(-28px - env(safe-area-inset-bottom, 0px));
+  z-index: 1;
+  margin: 0 -20px calc(-28px - env(safe-area-inset-bottom, 0px));
+  padding: 12px 20px calc(20px + env(safe-area-inset-bottom, 0px));
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.summary strong { font-weight: 700; }
