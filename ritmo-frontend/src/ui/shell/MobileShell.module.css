@@ -57,7 +57,9 @@
 .spacer { flex: 1; }
 
 /* Título */
+/* Contenedor "pagetitle": en anchos angostos la píldora de la derecha queda solo con su ícono. */
 .titleRow {
+  container: pagetitle / inline-size;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -72,8 +74,12 @@
   min-width: 0;
 }
 
+/* El título no se parte: si algo no cabe (un nombre muy largo), termina en "…". */
 .h1 {
   margin: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   font-size: 30px;
   font-weight: 400;
   letter-spacing: -0.6px;
@@ -126,6 +132,20 @@
   justify-content: center;
   background: var(--surface);
   color: var(--text);
+}
+
+/* 360–390 px (fila de título de menos de 370 px): solo el ícono, 48×48. El texto sigue siendo el
+   nombre accesible del botón (oculto a la vista, no a los lectores de pantalla). */
+@container pagetitle (max-width: 370px) {
+  .circlePill { position: relative; gap: 0; padding: 0 6px; }
+  .circlePillLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 
 /* Barra inferior flotante */

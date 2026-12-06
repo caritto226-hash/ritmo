@@ -7,16 +7,17 @@ const VIEW_TOGGLE_OPTIONS = [
 
 /**
  * "Por horas / Apilada" de Tareas y Eventos (ENTREGA_FASE3 §2). value: "hours" | "stack", el valor
- * guardado en las preferencias tasksView / eventsView. variant: mobile (ancho completo) | web.
+ * guardado en las preferencias tasksView / eventsView. Siempre SegmentedControl variant="mobile",
+ * también en web (una sola apariencia en toda la app); el ancho lo da className o el contenedor.
  */
-function ViewToggle({ value, onChange, label = "Vista", variant = "mobile", className }) {
+function ViewToggle({ value, onChange, label = "Vista", className }) {
   return (
     <SegmentedControl
       options={VIEW_TOGGLE_OPTIONS}
       value={value}
       onChange={onChange}
       label={label}
-      variant={variant}
+      variant="mobile"
       className={className}
     />
   );

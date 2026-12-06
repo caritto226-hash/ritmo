@@ -79,7 +79,8 @@ function lateText(range, todayKey) {
  * Fila de AgendaRow para una tarea en dateKey:
  * { key, id, kind, title, color, time: { top, bottom }, category, priority, note, rangeLabel,
  *   timeLabel, done, late, daily, slotHours }.
- * note: "Venció hace N días" (vencida) o "N de M días" (modo diario). timeLabel: "desde …" /
+ * note: "Venció hace N días" (vencida) o "N de M días hechos" (solo modo diario; en modo "una vez"
+ * no hay conteo, solo el RangeTag "Día N de M"). timeLabel: "desde …" /
  * "hasta …" del primer o último día de un bloque de varios días.
  */
 export function toTaskAgendaRow(task, dateKey, todayKey) {
@@ -93,7 +94,7 @@ export function toTaskAgendaRow(task, dateKey, todayKey) {
   else if (daily) {
     const days = listRangeKeys(range);
     const doneDays = (task.completedDays || []).filter((key) => days.includes(key)).length;
-    note = `${doneDays} de ${days.length} días`;
+    note = `${doneDays} de ${days.length} días hechos`;
   }
 
   return {

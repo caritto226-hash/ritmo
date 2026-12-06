@@ -71,14 +71,15 @@ export function MobilePageTitle({ title, subtitle, action }) {
   );
 }
 
-// Píldora con círculo blanco interno: "Personalizar", "Calendario", "Progreso".
+// Píldora con círculo blanco interno: "Personalizar", "Calendario", "Progreso". Dentro de
+// MobilePageTitle, en 360–390 px queda solo el ícono; el texto sigue como nombre accesible.
 export function CirclePill({ icon, pressed, children, ...rest }) {
   return (
     <button type="button" aria-pressed={pressed} className={styles.circlePill} {...rest}>
       <span className={styles.circlePillIcon} aria-hidden="true">
         <Icon name={icon} size={17} strokeWidth={1.8} />
       </span>
-      {children}
+      <span className={styles.circlePillLabel}>{children}</span>
     </button>
   );
 }

@@ -19,15 +19,17 @@ function defaultCheckLabel(row) {
  *   late, daily }.
  * variant mobile: barra de color · hora · título y meta · check. variant table (web): las mismas
  * piezas en 6 columnas (barra · hora · título · categoría · prioridad · check).
- * Completada: gris con check negro, nunca tachada. Vencida: borde y textos --text-late.
+ * Completada: gris con check negro, nunca tachada. Vencida: borde, fecha y meta en --text-late; el
+ * título sigue en --text. La tabla en un contenedor de menos de 720 px usa la fila móvil.
  * onOpen abre el detalle al tocar el título; onToggle marca el check (en modo diario, el día).
  */
 function AgendaRow({ row, variant = "mobile", onToggle, onOpen, disabled = false, checkLabel }) {
   const table = variant === "table";
-  const meta = row.late
-    ? [row.note, row.priority]
-    : [!table && row.category, !table && row.priority, row.note];
-  const metaText = meta.filter(Boolean).join(" · ");
+  const join = (parts) => parts.filter(Boolean).join(" · ");
+  // Fila móvil: categoría · prioridad · nota (vencida: nota · prioridad).
+  const metaText = join(row.late ? [row.note, row.priority] : [row.category, row.priority, row.note]);
+  // Tabla ancha: categoría y prioridad van en sus columnas; la meta lleva solo la nota.
+  const tableMetaText = row.note || "";
   const Title = onOpen ? "button" : "span";
 
   return (
@@ -48,10 +50,13 @@ function AgendaRow({ row, variant = "mobile", onToggle, onOpen, disabled = false
           >
             {row.title}
           </Title>
-          {table && <RangeTag label={row.rangeLabel} time={row.timeLabel} />}
+          {table && <RangeTag label={row.rangeLabel} time={row.timeLabel} className={styles.tagWide} />}
         </div>
-        {metaText && <span className={styles.meta}>{metaText}</span>}
-        {!table && <RangeTag label={row.rangeLabel} time={row.timeLabel} className={styles.tag} />}
+        {!table && metaText && <span className={styles.meta}>{metaText}</span>}
+        {/* Tabla: la meta corta se ve en la tabla ancha y la completa cuando cae a la fila móvil. */}
+        {table && tableMetaText && <span className={cx(styles.meta, styles.metaWide)}>{tableMetaText}</span>}
+        {table && metaText && <span className={cx(styles.meta, styles.metaNarrow)}>{metaText}</span>}
+        <RangeTag label={row.rangeLabel} time={row.timeLabel} className={cx(styles.tag, table && styles.tagNarrow)} />
       </div>
       {table && <span className={styles.cell}>{row.category}</span>}
       {table && <span className={styles.cell}>{row.priority || ""}</span>}
