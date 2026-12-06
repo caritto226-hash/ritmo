@@ -3,7 +3,7 @@ import { DESIGN_PREVIEW } from "../designPreview";
 import Icon from "../icons/Icon";
 import IconButton from "../primitives/IconButton";
 import cx from "../cx";
-import { MAIN_NAV } from "./navigation";
+import { MOBILE_TABS } from "./navigation";
 import styles from "./MobileShell.module.css";
 
 /**
@@ -87,7 +87,7 @@ export function CirclePill({ icon, pressed, children, ...rest }) {
 export function BottomTabBar({ contained = false }) {
   return (
     <nav aria-label="Principal" className={cx(styles.tabBar, contained && styles.tabBarContained)}>
-      {MAIN_NAV.map((item) => (
+      {MOBILE_TABS.map((item) => (
         <NavLink key={item.to} to={item.to} className={styles.tab}>
           {({ isActive }) => (
             <>

@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { usePageState, useShell, useShellRail } from "../../ui/shell/ShellContext";
 import useEvents from "../../hooks/data/useEvents";
 import useNow from "../../hooks/useNow";
@@ -23,15 +24,26 @@ function EventsPage() {
   const { preferences, setPreference } = usePreferences();
   const { weekStart, eventsView } = preferences;
   const now = useNow();
+  const location = useLocation();
+  const navigate = useNavigate();
   const data = useEvents({ notify });
   const todayKey = now.dateKey;
   const events = useMemo(() => markPastUnmarked(data.events, todayKey, now.hours), [data.events, todayKey, now.hours]);
   const [selectedKey, setSelectedKey] = usePageState("selectedKey", todayKey);
   const [form, setForm] = useState(null);
-  const [detailId, setDetailId] = useState(null);
+  // Desde /calendar con { openId }: la página se monta con el detalle de ese evento abierto.
+  const [detailId, setDetailId] = useState(() => location.state?.openId ?? null);
   const [pickingDate, setPickingDate] = useState(false);
 
   useCreateIntent(() => setForm({ event: null }));
+
+  // Desde /calendar: { date } abre ese día (el detalle con openId ya se abrió al montar).
+  const fromCalendar = location.state?.date ? location.state : null;
+  useEffect(() => {
+    if (!fromCalendar) return;
+    setSelectedKey(fromCalendar.date);
+    navigate(location.pathname, { replace: true, state: null });
+  }, [fromCalendar, setSelectedKey, navigate, location.pathname]);
 
   useShellRail([
     { label: "Inicio", icon: "home", to: "/dashboard", end: true },
@@ -55,6 +67,7 @@ function EventsPage() {
     now,
     onSelectDay: setSelectedKey,
     onPickDate: () => setPickingDate(true),
+    onOpenCalendar: () => navigate("/calendar", { state: { date: selectedKey } }),
     view: eventsView,
     onViewChange: (value) => setPreference("eventsView", value),
     onToggle: data.toggleEvent,

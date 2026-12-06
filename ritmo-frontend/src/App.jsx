@@ -16,6 +16,7 @@ const TasksPage = lazy(() => import("./pages/tasks/TasksPage"));
 const HabitsPage = lazy(() => import("./pages/habits/HabitsPage"));
 const EventsPage = lazy(() => import("./pages/events/EventsPage"));
 const FinancePage = lazy(() => import("./pages/finance/FinancePage"));
+const CalendarPage = lazy(() => import("./pages/calendar/CalendarPage"));
 
 // Catálogo del sistema de diseño: solo existe en desarrollo (no entra al build de producción).
 const UiPlayground = import.meta.env.DEV ? lazy(() => import("./pages/dev/UiPlayground")) : null;
@@ -42,6 +43,7 @@ function App() {
           <Route path="/events" element={<EventsPage />} />
           <Route path="/expenses" element={<FinancePage />} />
           <Route path="/expenses/recurrences" element={<FinancePage view="recurrences" />} />
+          <Route path="/calendar" element={<CalendarPage />} />
         </Route>
 
         {UiPlayground && <Route path="/dev/ui" element={<UiPlayground />} />}

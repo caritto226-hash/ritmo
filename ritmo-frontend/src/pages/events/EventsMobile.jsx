@@ -52,7 +52,7 @@ function EventsMobile({
   view,
   onViewChange,
   onSelectDay,
-  onPickDate,
+  onOpenCalendar,
   onToggle,
   onMissed,
   isPending,
@@ -90,7 +90,7 @@ function EventsMobile({
       <MobilePageTitle
         title="Mis eventos"
         subtitle={formatLongDate(selectedKey)}
-        action={FEATURES.calendar ? <CirclePill icon="calendar" onClick={onPickDate}>Calendario</CirclePill> : null}
+        action={FEATURES.calendar ? <CirclePill icon="calendar" onClick={onOpenCalendar}>Calendario</CirclePill> : null}
       />
 
       <WeekStrip

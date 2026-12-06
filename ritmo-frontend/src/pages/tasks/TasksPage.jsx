@@ -23,20 +23,21 @@ function TasksPage() {
   const { preferences, setPreference } = usePreferences();
   const { weekStart, tasksView } = preferences;
   const now = useNow();
+  const location = useLocation();
+  const navigate = useNavigate();
   const data = useTasks({ notify });
   const todayKey = now.dateKey;
   const [selectedKey, setSelectedKey] = usePageState("selectedKey", todayKey);
   const [view, setView] = usePageState("view", "day");
   const [form, setForm] = useState(null);
-  const [detailId, setDetailId] = useState(null);
+  // Desde /calendar con { openId }: la página se monta con el detalle de esa tarea abierto.
+  const [detailId, setDetailId] = useState(() => location.state?.openId ?? null);
   const [pickingDate, setPickingDate] = useState(false);
   const [managingCategories, setManagingCategories] = useState(false);
 
   useCreateIntent(() => setForm({ task: null }));
 
   // "Ver" de las vencidas (Hoy móvil): vuelve a hoy, donde el bloque "Vencidas" va arriba.
-  const location = useLocation();
-  const navigate = useNavigate();
   const focusOverdue = Boolean(location.state?.focusOverdue);
   useEffect(() => {
     if (!focusOverdue) return;
@@ -44,6 +45,15 @@ function TasksPage() {
     setView("day");
     navigate(location.pathname, { replace: true, state: null });
   }, [focusOverdue, todayKey, setSelectedKey, setView, navigate, location.pathname]);
+
+  // Desde /calendar: { date } abre ese día (el detalle con openId ya se abrió al montar).
+  const fromCalendar = location.state?.date ? location.state : null;
+  useEffect(() => {
+    if (!fromCalendar) return;
+    setSelectedKey(fromCalendar.date);
+    setView("day");
+    navigate(location.pathname, { replace: true, state: null });
+  }, [fromCalendar, setSelectedKey, setView, navigate, location.pathname]);
 
   useShellRail([
     { label: "Inicio", icon: "home", to: "/dashboard", end: true },
@@ -82,6 +92,7 @@ function TasksPage() {
     onViewChange: (value) => setPreference("tasksView", value),
     onSelectDay: selectDay,
     onPickDate: () => setPickingDate(true),
+    onOpenCalendar: () => navigate("/calendar", { state: { date: selectedKey } }),
     onToggle: toggle,
     isPending: data.isPending,
     onOpen: (task) => setDetailId(task.id),

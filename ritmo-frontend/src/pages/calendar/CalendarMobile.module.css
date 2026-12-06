@@ -1,0 +1,33 @@
+/* Calendario móvil (PropCalendarioMes, ENTREGA_FASE3 3.9) */
+
+.today { flex-shrink: 0; }
+
+.month { gap: 10px; }
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.dayTitle {
+  margin: 4px 0 0;
+  font-size: var(--fs-h2);
+  font-weight: 400;
+}
+
+.dayNav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dayNavTitle {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  text-align: center;
+  font-size: var(--fs-h2);
+  font-weight: 400;
+}

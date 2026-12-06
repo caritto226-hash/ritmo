@@ -55,7 +55,10 @@ Estados: **Pendiente** · **Parcial** (una parte funciona) · **Resuelto**.
 | 36 | Postman | Peticiones de la Fase 1 en la colección | Agregar a `tools/postman/build-collection.js`: crear una tarea con rango (`end_date`, `completionMode: "daily"`), `PUT /tasks/:id/days/:date`, `DELETE /tasks/:id/days/:date` y los casos de error (día futuro, fuera del rango, tarea en modo `once`, rango más largo que la repetición). También un evento con rango y duración mayor a 1440 | Media | **Resuelto en parte (Fase 3):** carpeta "Rango y modo diario" en Tareas (crear con rango, marcar y desmarcar días, día repetido sin duplicar, día futuro, fuera del rango, fecha inválida y tarea en modo `once`). Falta el evento con rango y duración mayor a 1440 |
 | 37 | Tareas (API) | El campo de la fecha no se llama igual al crear y al editar | Ver sección 5. Revisar en la Fase 3 | Baja | Pendiente |
 | 38 | Eventos | Estado propio "no asistió" | Hoy "No asistí" (tarjeta Revisa) guarda el evento como `cancelado`, que ya no cuenta como pasado sin marcar. Un estado `no_asistio` en `events.status` (migración SQL y validación de la API) permitiría distinguir "lo cancelé antes" de "no fui" en estadísticas | Baja | Pendiente |
-| 39 | Calendario | Pantalla `/calendar` (mes, semana y día con tareas, eventos, pagos y hábitos) | ENTREGA_FASE3 3.9 y 4.7. Quedó fuera de la entrega de la Fase 3: la píldora "Calendario" de Tareas y Eventos, el widget Calendario del Inicio web y "Calendario" del menú y del rail web están ocultos con `FEATURES.calendar`. Sin la píldora, en Tareas y Eventos móvil se cambia de día con la tira de la semana | Media | Pendiente |
+| 39 | Calendario | Pantalla `/calendar` (mes, semana y día con tareas, eventos, pagos y hábitos) | ENTREGA_FASE3 3.9 y 4.7 | Media | **Resuelto en versión reducida (v1.3):** vistas Mes y Día, filtros, puntos por tipo, franja de varios días, rejilla web con etiquetas y "+N más", panel del día y "Nueva actividad" en el día elegido. `FEATURES.calendar` en `true`. Sale de lo que ya se carga (selectores en `calendarSelectors.js`), sin endpoint nuevo. Falta lo de #40, #41 y #42 |
+| 40 | Calendario | Vista Semana | El segmento de `/calendar` solo tiene Día y Mes. Falta la vista Semana del diseño (Calendario · semana.png) | Media | Pendiente |
+| 41 | Calendario (API) | `GET /calendar?from&to` | Hoy el Calendario pide todas las tareas, eventos, recordatorios y recurrentes, y arma el mes en el cliente; el avance de hábitos sí se pide por mes (`/habits/progress`). Un endpoint por rango evitaría traer todo cuando haya muchos datos. Los pagos solo muestran los recordatorios pendientes y la próxima fecha de cada recurrente: los meses siguientes no se proyectan | Baja | Pendiente |
+| 42 | Calendario, Finanzas | "Nueva actividad" → "Movimiento" desde el Calendario no toma el día elegido | El formulario de movimiento (`ExpenseFormModal`) no recibe una fecha inicial; tareas y eventos sí la reciben | Baja | Pendiente |
 
 ## 2. Funciones ocultas con bandera
 
@@ -72,7 +75,8 @@ Desde la Fase 1 estos botones y accesos no se muestran (antes avisaban "Próxima
 | Reportes | Menú lateral de Finanzas web | `reports` | #22 |
 | Fila "Recordatorio" | Detalle de evento | `eventReminder` | #9 |
 | Deltas junto a las cifras | Encabezados de Tareas y Eventos web | `taskDeltas`, `eventDeltas` | #5 |
-| Calendario | Píldora de Tareas y Eventos móvil, widget del Inicio web, menú y rail web | `calendar` | #39 |
+
+`calendar` (Calendario: píldora de Tareas y Eventos móvil, widget del Inicio web, menú y rail web) ya está en `true` desde la v1.3 (#39).
 
 Los datos que faltan se siguen mostrando con "—" y "Próximamente" (por ejemplo, las cifras de rachas y constancia de Hábitos, sección 3).
 
@@ -98,7 +102,7 @@ También queda pendiente en el Inicio:
 2. **Sección 3 · Rachas y constancia en pantalla.** No necesita cambios en la base de datos y completa las pantallas de Hábitos e Inicio.
 3. **#27 · Correo de recuperación de contraseña.** Necesario antes de publicar en producción.
 4. **#24 y #25 · Eliminar hábitos y eventos repetidos.** Cambian cómo se borran o cancelan datos del usuario.
-5. **#39 · Pantalla Calendario.** Hecho #34 y #35 (rangos y modo diario en la interfaz).
+5. **#40 · Vista Semana del Calendario** (Mes y Día ya están, #39).
 6. **#5 (lo que falta) y #32 · `completed_at` en eventos y una sola zona horaria para todo lo que se guarda.** Habilita la actividad por horas y las comparaciones semanales; revisar el vencimiento de los tokens antes de #27.
 7. **#36 · Evento con rango en Postman** (lo de tareas ya está).
 8. **Arreglos rápidos:** #13 y #14 (colores y categorías por defecto), #26 (formato de fecha).
