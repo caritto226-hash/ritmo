@@ -21,7 +21,7 @@ import {
 } from "../../hooks/data/todaySelectors";
 import { isTaskOverdue } from "../../hooks/data/taskSelectors";
 import { selectMonthSummary, selectScheduledThisMonth, selectWeekSpending, toMonthKey } from "../../hooks/data/financeSelectors";
-import { markPastUnmarked } from "../../hooks/data/eventSelectors";
+import { isEventPastUnmarked, markPastUnmarked } from "../../hooks/data/eventSelectors";
 import {
   selectDuePayments,
   selectFinanceMessage,
@@ -40,6 +40,7 @@ import {
   MOBILE_WIDGETS,
   WEB_DEFAULT,
   WEB_INTRODUCED,
+  WEB_LAYOUT_PLATFORM,
   WEB_WIDGETS,
 } from "./homeWidgets";
 import HomeWeb from "./HomeWeb";
@@ -80,7 +81,7 @@ function HomePage() {
 
   const notifyError = useCallback((message) => notify(message, "error"), [notify]);
   const storageKey = profile?.id ? HOME_LAYOUT_KEY(profile.id) : null;
-  const webLayout = useWidgetLayout({ storageKey, platform: "web", catalog: WEB_WIDGETS, defaults: WEB_DEFAULT, introduced: WEB_INTRODUCED, onError: notifyError });
+  const webLayout = useWidgetLayout({ storageKey, platform: WEB_LAYOUT_PLATFORM, catalog: WEB_WIDGETS, defaults: WEB_DEFAULT, introduced: WEB_INTRODUCED, onError: notifyError });
   const mobileLayout = useWidgetLayout({ storageKey, platform: "mobile", catalog: MOBILE_WIDGETS, defaults: MOBILE_DEFAULT, introduced: MOBILE_INTRODUCED, onError: notifyError });
 
   const { data } = today;
@@ -117,6 +118,11 @@ function HomePage() {
       overdueTasks,
       overdueCount: overdueTasks.length,
       events: markPastUnmarked(selectDayEvents(data.events, todayKey), todayKey, nowHours),
+      // Eventos que pasaron sin marcar (de cualquier día), el más reciente primero: ReviewCard
+      // compacta del widget Eventos web (4.2). Un cancelado ("No asistí") ya no cuenta.
+      reviewEvents: data.events
+        .filter((event) => isEventPastUnmarked(event, todayKey, nowHours))
+        .sort((a, b) => (toDateKey(b.eventDate) || "").localeCompare(toDateKey(a.eventDate) || "")),
       habits: data.habits,
       // Todos los pagos y cobros pendientes (widgets de Pagos) y los que cuentan según
       // paymentsVisibleFrom (frase del resumen y widget de Finanzas).
@@ -169,6 +175,8 @@ function HomePage() {
     onSelectDay: setSelectedKey,
     onToggleTask: today.toggleTask,
     onToggleEvent: today.toggleEvent,
+    onMissEvent: today.missEvent,
+    onOverdue: () => navigate("/tasks", { state: { focusOverdue: true } }),
     onToggleHabit: toggleHabit,
     // Hoja de Hábitos (móvil): + suma uno y la cifra o el reloj abren HabitProgressSheet.
     onIncrementHabit: today.incrementHabit,

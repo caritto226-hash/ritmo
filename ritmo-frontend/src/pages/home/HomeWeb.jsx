@@ -1,14 +1,13 @@
-import { usePageState } from "../../ui/shell/ShellContext";
+import { usePageState, useShell } from "../../ui/shell/ShellContext";
 import ShellTitle from "../../ui/shell/ShellTitle";
 import PageTitle from "../../ui/shell/PageTitle";
 import IconButton from "../../ui/primitives/IconButton";
 import PillButton from "../../ui/primitives/PillButton";
 import WidgetGrid, { AddWidgetButton, EditBanner } from "../../ui/widgets/WidgetGrid";
 import { selectAgendaItems } from "../../hooks/data/todaySelectors";
-import { addDays, formatAgendaDay, formatClockWithPeriod, formatDayPill, parseDateKey } from "../../utils/dates";
+import { addDays, formatAgendaDay, formatClockWithPeriod, MONTHS, parseDateKey } from "../../utils/dates";
 import { WEB_WIDGETS } from "./homeWidgets";
 import { FEATURES } from "../../constants/features";
-import { isHabitDone } from "../../hooks/data/todaySelectors";
 import useQuote from "./useQuote";
 import HomeWeekWidget from "./HomeWeekWidget";
 import {
@@ -25,6 +24,11 @@ import {
 import styles from "./HomeWeb.module.css";
 
 const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
+// "Diciembre" junto al título de Finanzas.
+const formatMonthName = (dateKey) => {
+  const name = MONTHS[parseDateKey(dateKey).month] || "";
+  return name.charAt(0).toUpperCase() + name.slice(1);
+};
 
 /**
  * Inicio web (Inicio.dc.html). Semana, la Agenda y el Calendario comparten el día elegido
@@ -43,16 +47,17 @@ function HomeWeb({
   onSelectDay,
   onToggleTask,
   onToggleEvent,
+  onMissEvent,
+  onOverdue,
   onToggleHabit,
   onIncrementHabit,
-  onAdjustHabit,
-  onOpenStreak,
   isPending,
   onSettle,
   comingSoon,
   layout,
 }) {
   const { todayKey, summaries } = model;
+  const { openNewActivity } = useShell();
   const [viewMonth, setViewMonth] = usePageState("web.viewMonth", () => parseDateKey(todayKey));
   const [filter, setFilter] = usePageState("web.filter", "all");
   const { quote, next: nextQuote } = useQuote();
@@ -86,30 +91,43 @@ function HomeWeb({
       ariaLabel: `${entry.kind === "event" ? "Evento" : "Tarea"}: ${entry.item.title}, ${formatClockWithPeriod(entry.range.start)}${entry.done ? ", hecho" : ""}`,
     }));
 
-  const pendingOut = model.reminders.out.length;
-  // Cifra junto al título: cuántos pendientes tiene lo que el widget muestra.
+  // Cifra junto al título: cuántos pendientes tiene lo que el widget muestra. En Tareas, si hoy
+  // hay vencidas, "1 vencida" (Inicio web.png).
   const pendingMeta = (summary, one, many) => (summary.mode === "empty" ? "" : plural(summary.items.length, one, many));
+  const tasksMeta = isToday && model.overdueCount > 0
+    ? plural(model.overdueCount, "vencida", "vencidas")
+    : pendingMeta(summaries.tasks, "pendiente", "pendientes");
   const metaFor = {
-    pagos: `${pendingOut} por pagar`,
-    tareas: pendingMeta(summaries.tasks, "pendiente", "pendientes"),
-    eventos: pendingMeta(summaries.events, "pendiente", "pendientes"),
+    tareas: tasksMeta,
+    eventos: model.reviewEvents.length > 0
+      ? plural(model.reviewEvents.length, "por revisar", "por revisar")
+      : pendingMeta(summaries.events, "pendiente", "pendientes"),
     habitos: `${model.ritmo.habits.done}/${model.ritmo.habits.total} hoy`,
-    fin: pendingMeta(summaries.payments, "por confirmar", "por confirmar"),
+    fin: formatMonthName(todayKey),
   };
 
   const contentFor = {
     semana: () => (
       <HomeWeekWidget selectedKey={selectedKey} todayKey={todayKey} weekStart={model.weekStart} markedDates={model.markedDates} onSelect={selectDay} />
     ),
-    eventos: () => <EventsWidget summary={summaries.events} todayKey={todayKey} onToggle={onToggleEvent} isPending={isPending} />,
+    eventos: () => (
+      <EventsWidget
+        summary={summaries.events}
+        review={model.reviewEvents}
+        todayKey={todayKey}
+        onToggle={onToggleEvent}
+        onMiss={onMissEvent}
+        isPending={isPending}
+      />
+    ),
     ritmo: () => (
       <RitmoWidget
         ritmo={model.ritmo}
         summaryLine={model.summaryLine}
         quote={quote}
         onNextQuote={nextQuote}
-        onEditQuotes={FEATURES.editQuotes ? () => comingSoon("Editar tus frases") : undefined}
-        streakDays={model.streak?.current}
+        overdueCount={model.overdueCount}
+        onOverdue={onOverdue}
       />
     ),
     agenda: () => (
@@ -121,9 +139,10 @@ function HomeWeb({
         onPrev={() => selectDay(addDays(selectedKey, -1))}
         onNext={() => selectDay(addDays(selectedKey, 1))}
         now={isToday ? now.hours : null}
+        onAdd={openNewActivity}
       />
     ),
-    pagos: () => <PagosWidget groups={model.reminders} today={todayKey} onSettle={onSettle} />,
+    pagos: () => <PagosWidget groups={model.reminders} due={summaries.payments.mode === "day" ? summaries.payments.top : []} today={todayKey} onSettle={onSettle} />,
     cal: () => (
       <CalendarWidget
         year={viewMonth.year}
@@ -144,16 +163,12 @@ function HomeWeb({
         ritmo={model.ritmo.habits}
         todayKey={todayKey}
         onToggle={onToggleHabit}
+        onIncrement={onIncrementHabit}
         isPending={isPending}
         streak={model.streak}
-        counterHabit={model.counterHabit}
-        onOpenStreak={onOpenStreak}
-        onCounter={(habit) => (isHabitDone(habit) ? onAdjustHabit(habit) : onIncrementHabit(habit))}
       />
     ),
-    fin: () => (
-      <FinanceWidget summary={summaries.payments} finance={model.finance} message={model.financeMessage} todayKey={todayKey} onSettle={onSettle} />
-    ),
+    fin: () => <FinanceWidget finance={model.finance} scheduled={model.scheduledThisMonth} message={model.financeMessage} />,
     gastos: () => <WeekExpensesWidget week={model.week} />,
   };
 
@@ -184,9 +199,7 @@ function HomeWeb({
           actions={
             <>
               {FEATURES.search && <IconButton icon="search" label="Buscar" onClick={() => comingSoon("Búsqueda")} />}
-              <PillButton icon="calendar" onClick={() => selectDay(todayKey)} aria-label={`Hoy, ${formatDayPill(todayKey)}. Volver la agenda a hoy`}>
-                {formatDayPill(todayKey)}
-              </PillButton>
+              {/* Una sola forma de cambiar de día (4.2): las píldoras de Semana; sin botón de fecha. */}
               <AddWidgetButton
                 hidden={layout.hidden.map((id) => ({ id, title: WEB_WIDGETS[id].title }))}
                 onAdd={layout.add}

@@ -35,6 +35,7 @@ function EventsPage() {
 
   useShellRail([
     { label: "Inicio", icon: "home", to: "/dashboard", end: true },
+    { label: "Eventos", icon: "calendar", to: "/events" },
     ...whenEnabled(FEATURES.calendar, { label: "Calendario", icon: "calendarDays", to: "/calendar" }),
     ...whenEnabled(FEATURES.meetings, { label: "Reuniones", icon: "users", onClick: () => comingSoon("Reuniones") }),
     ...whenEnabled(FEATURES.places, { label: "Lugares", icon: "pin", onClick: () => comingSoon("Lugares") }),

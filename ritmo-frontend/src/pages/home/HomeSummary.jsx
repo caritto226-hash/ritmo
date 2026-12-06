@@ -70,7 +70,8 @@ export function MoreLink({ more, to, module }) {
   );
 }
 
-export function TaskRows({ tasks, todayKey, onToggle, isPending }) {
+// highlightLate: la vencida va en caja con borde --text-late (widget Tareas web).
+export function TaskRows({ tasks, todayKey, onToggle, isPending, highlightLate = false }) {
   return tasks.map((task) => {
     const meta = taskMeta(task, todayKey);
     return (
@@ -79,6 +80,7 @@ export function TaskRows({ tasks, todayKey, onToggle, isPending }) {
         title={task.title}
         meta={meta.text}
         metaLate={meta.late}
+        highlight={highlightLate && meta.late}
         disabled={isPending("task", task.id)}
         onToggle={() => onToggle(task)}
         toggleLabel={`Completar: ${task.title}`}

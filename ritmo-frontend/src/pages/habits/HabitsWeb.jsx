@@ -6,13 +6,12 @@ import HabitCard from "../../ui/domain/HabitCard";
 import NextReminderCard from "../../ui/domain/NextReminderCard";
 import ProgressRing from "../../ui/charts/ProgressRing";
 import HeatMap from "../../ui/charts/HeatMap";
-import ReminderLine from "../../ui/charts/ReminderLine";
+import Icon from "../../ui/icons/Icon";
 import {
   HABIT_LOG_WINDOW_DAYS,
   appliesToday as appliesTodayOf,
   formatHabitMeta,
   getHabitTint,
-  getTodayMessage,
   isHabitDone,
   selectCardWeek,
   selectHabitProgress,
@@ -21,12 +20,11 @@ import {
   selectHeatCells,
   selectHeatKeys,
   selectNextReminder,
-  selectReminderLine,
+  selectMissingMessage,
   selectTodaySummary,
   selectWeekLetters,
   splitByToday,
 } from "../../hooks/data/habitSelectors";
-import { formatHourLabel } from "../../utils/dates";
 import HabitCalendar from "./HabitCalendar";
 import { HABITS_PREVIEW } from "./habitsPreview";
 import styles from "./HabitsWeb.module.css";
@@ -34,32 +32,6 @@ import styles from "./HabitsWeb.module.css";
 const HABIT_ICON_FALLBACK = "heart-pulse";
 
 const days = (count) => `${count} ${count === 1 ? "día" : "días"}`;
-
-// "+8%", "−3%" o "=" contra los mismos días de la semana pasada (undefined: sin semana para comparar).
-function formatRateDelta(delta) {
-  if (delta === null) return undefined;
-  if (delta === 0) return "=";
-  return `${delta > 0 ? "+" : "−"}${Math.abs(delta)}%`;
-}
-
-// "Recordatorios cada 3 horas" del mockup (vista previa): ya tomados según el conteo real del
-// primer hábito de cantidad (0 si no hay ninguno).
-function previewReminderLine(nowHours, count) {
-  const pos = (hours) => 4 + ((hours - 7) / 12) * 92;
-  return {
-    progress: Math.min(92, Math.max(0, pos(nowHours) - 4)),
-    points: HABITS_PREVIEW.reminders.times.map((hours, index) => {
-      const past = hours <= nowHours;
-      return {
-        key: String(hours),
-        left: pos(hours),
-        label: formatHourLabel(hours),
-        state: past ? (index < count / 2 ? "done" : "missed") : "upcoming",
-        ariaLabel: formatHourLabel(hours),
-      };
-    }),
-  };
-}
 
 /**
  * Hábitos web (HabitosWeb.dc.html). El calendario de la semana (HabitCalendar, fuera del mockup)
@@ -138,37 +110,19 @@ function HabitsWeb({
   // Cifras de la semana y las rachas: siempre de hoy. Los deltas solo salen cuando hay con qué
   // compararlos ("+1": hoy ya sumó a la racha; "récord": la racha actual es la mejor).
   const streak = stats?.streak ?? null;
-  const todayComplete = todaySummary.total > 0 && todaySummary.done === todaySummary.total;
   const weekRate = selectHabitWeekRate(todayHabits, history, todayKey, weekStart);
+  // Sin deltas "—" (4.5): "0 días · Racha", "0/1 hoy · Cumplidos", "1 de 5 · Esta semana".
   const titleStats = [
-    {
-      value: streak ? streak.current : null,
-      delta: streak && todayComplete && streak.current > 0 ? "+1" : undefined,
-      deltaTone: "positive",
-      label: "Días de racha",
-    },
+    { value: streak ? days(streak.current) : null, label: "Racha" },
     { value: `${summary.done}/${summary.total}`, delta: isToday ? "hoy" : dayWords.title.toLowerCase(), label: "Cumplidos" },
-    {
-      value: weekRate.pct === null ? "0%" : `${weekRate.pct}%`,
-      delta: formatRateDelta(weekRate.delta),
-      deltaTone: weekRate.delta < 0 ? "negative" : "positive",
-      label: "Esta semana",
-    },
-    {
-      value: streak ? streak.best : null,
-      delta: streak && streak.best > 0 && streak.current === streak.best ? "récord" : undefined,
-      label: "Mejor racha",
-    },
+    { value: weekRate.total ? `${weekRate.done} de ${weekRate.total}` : null, label: "Esta semana" },
+    { value: streak ? days(streak.best) : null, label: "Mejor racha" },
   ];
-
-  const firstCount = todayHabits.map(selectHabitProgress).find((progress) => progress?.type === "count");
-  const line = P ? previewReminderLine(now.hours, firstCount?.count ?? 0) : selectReminderLine(todayHabits, now.hours);
-  const reminderCount = line.points.length;
-  const reminderMeta = P
-    ? P.reminders.meta
-    : reminderCount === 0
-      ? "Sin recordatorios"
-      : `${reminderCount} ${reminderCount === 1 ? "hora" : "horas"} con recordatorio`;
+  // "Agregar" recordatorio: abre el primer hábito sin hora; sin hábitos, "Nuevo hábito".
+  const withoutTime = todayHabits.find((habit) => !habit.reminderTime);
+  // Tarjeta punteada "Agregar un hábito" si sobra una celda en la rejilla de 2.
+  const cardCount = groups.today.length + groups.offDay.length;
+  const showAddCard = todayHabits.length > 0 && cardCount % 2 === 1 && groups.offDay.length === 0;
 
   const heatCells = selectHeatCells(todayHabits, history, selectHeatKeys(todayKey, weekStart), todayKey);
   const activeDays = heatCells.filter((cell) => !cell.future && cell.level > 0).length;
@@ -180,12 +134,7 @@ function HabitsWeb({
           breadcrumb={[{ label: "Inicio", to: "/dashboard" }, { label: "Hábitos" }]}
           title="Mis hábitos"
           stats={titleStats}
-          actions={
-            <>
-              {onStats && <PillButton icon="barChart" onClick={onStats}>Estadísticas</PillButton>}
-              <PillButton variant="primary" icon="plus" onClick={onCreate}>Nuevo hábito</PillButton>
-            </>
-          }
+          actions={onStats ? <PillButton icon="barChart" onClick={onStats}>Estadísticas</PillButton> : null}
         />
       </ShellTitle>
 
@@ -220,6 +169,12 @@ function HabitsWeb({
                 <h2 className={styles.groupLabel}>{isToday ? "No toca hoy" : "No tocaba ese día"}</h2>
               )}
               {groups.offDay.map(renderCard)}
+              {showAddCard && (
+                <button type="button" className={styles.addCard} onClick={onCreate}>
+                  <Icon name="plus" size={22} strokeWidth={1.8} />
+                  Agregar un hábito
+                </button>
+              )}
               {habits.length === 0 && todayHabits.length > 0 && (
                 <Card className={styles.emptyCard}>
                   <p className={styles.empty}>Tus hábitos empezaron después de este día.</p>
@@ -233,18 +188,6 @@ function HabitsWeb({
                 </Card>
               )}
             </div>
-
-            <Card aria-labelledby="h-rec">
-              <CardHeader titleId="h-rec" title="Recordatorios de hoy" meta={reminderMeta} className={styles.cardHeader} />
-              <ReminderLine
-                points={line.points}
-                progress={line.progress}
-                ariaLabel={reminderCount === 0
-                  ? "Sin recordatorios hoy"
-                  : `Recordatorios de hoy: ${line.points.map((point) => point.ariaLabel).join("; ")}`}
-                emptyText="Agrega una hora de recordatorio a un hábito para verla aquí."
-              />
-            </Card>
           </div>
 
           <div className={styles.side}>
@@ -257,7 +200,7 @@ function HabitsWeb({
                 total={summary.total}
                 ariaLabel={`${summary.done} de ${summary.total} hábitos cumplidos ${dayWords.label}`}
               />
-              <p className={styles.todayMsg}>{getTodayMessage(summary)}</p>
+              <p className={styles.todayMsg}>{selectMissingMessage(habits)}</p>
             </Card>
 
             <Card aria-labelledby="h-const" className={styles.const}>
@@ -272,9 +215,12 @@ function HabitsWeb({
             <NextReminderCard
               variant="web"
               titleId="h-next"
-              title={next ? next.label : "Sin recordatorios"}
+              title={next?.label}
+              empty={!next}
               onEdit={next ? () => onEdit(next.habit) : undefined}
-              editLabel={next ? `Editar recordatorio de ${next.habit.name}` : "Editar recordatorio (no hay recordatorios)"}
+              editLabel={next ? `Editar recordatorio de ${next.habit.name}` : undefined}
+              onAdd={withoutTime ? () => onEdit(withoutTime) : onCreate}
+              addLabel={withoutTime ? `Agregar recordatorio a ${withoutTime.name}` : "Agregar recordatorio: nuevo hábito"}
             />
           </div>
         </div>

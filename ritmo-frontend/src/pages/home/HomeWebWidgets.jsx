@@ -1,28 +1,35 @@
-// Contenido de cada widget del Inicio web (Inicio.dc.html). El marco (título, abrir,
-// controles de Personalizar) lo pone WidgetGrid.
+// Contenido de cada widget del Inicio web (Inicio.dc.html, ENTREGA_FASE3 4.2). El marco (título,
+// abrir, controles de Personalizar) lo pone WidgetGrid.
+import { useState } from "react";
 import Icon from "../../ui/icons/Icon";
 import IconButton from "../../ui/primitives/IconButton";
 import Chip from "../../ui/primitives/Chip";
+import AlertPill from "../../ui/primitives/AlertPill";
+import EmptyState from "../../ui/primitives/EmptyState";
 import SplitAmount from "../../ui/primitives/SplitAmount";
 import LiquidOrb from "../../ui/charts/LiquidOrb";
 import HorizontalTimeline from "../../ui/charts/HorizontalTimeline";
 import MonthMini from "../../ui/charts/MonthMini";
-import BubbleStats from "../../ui/charts/BubbleStats";
 import CurveChart from "../../ui/charts/CurveChart";
-import MoneyCarousel from "../../ui/domain/MoneyCarousel";
+import ReviewCard from "../../ui/domain/ReviewCard";
+import { describeReminder } from "../../ui/domain/reminderDisplay";
 import { NO_DATA } from "../../ui/designPreview";
 import cx from "../../ui/cx";
-import { formatCurrency } from "../../utils/financeFormat";
+import { formatCurrency, formatDayMonth } from "../../utils/financeFormat";
 import { isHabitDone } from "../../hooks/data/todaySelectors";
 import { describeProgress, selectHabitProgress } from "../../hooks/data/habitSelectors";
 import { weekDiffText } from "../../hooks/data/financeSelectors";
-import { EventRows, HabitTomorrowRows, MoreLink, PaymentRows, SummaryHead, TaskRows } from "./HomeSummary";
+import { EventRows, MoreLink, PaymentRows, SummaryHead, TaskRows, HabitTomorrowRows } from "./HomeSummary";
 import styles from "./HomeWeb.module.css";
 
 const days = (count) => `${count} ${count === 1 ? "día" : "días"}`;
+const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
 
-// summaryLine: selectRitmoSummaryLine, la misma frase del Hoy móvil, debajo de los conteos.
-export function RitmoWidget({ ritmo, summaryLine, quote, onNextQuote, onEditQuotes, streakDays }) {
+/**
+ * Tu ritmo (4.2): orbe pequeño + conteos, línea de vencidas (lleva a Tareas), summaryLine y la
+ * frase del día en una línea con "↻". Ya no reserva los 214 px del panel de la frase.
+ */
+export function RitmoWidget({ ritmo, summaryLine, quote, onNextQuote, overdueCount = 0, onOverdue }) {
   const parts = [
     { label: "Tareas", value: `${ritmo.tasks.done}/${ritmo.tasks.total}` },
     { label: "Hábitos", value: `${ritmo.habits.done}/${ritmo.habits.total}` },
@@ -34,41 +41,31 @@ export function RitmoWidget({ ritmo, summaryLine, quote, onNextQuote, onEditQuot
       <div className={styles.blobLime} aria-hidden="true" />
       <div className={styles.blobTeal} aria-hidden="true" />
       <div className={styles.ritmoBody}>
-        <LiquidOrb pct={ritmo.pct} label={`${ritmo.done} de ${ritmo.total} actividades`} />
-        <div className={styles.parts}>
-          {parts.map((part) => (
-            <div key={part.label} className={styles.part}>
-              <span className={styles.partLabel}>{part.label}</span>
-              <span className={styles.partValue}>{part.value}</span>
-            </div>
-          ))}
+        <div className={styles.ritmoTop}>
+          <LiquidOrb pct={ritmo.pct} size="mobile" label={`${ritmo.done} de ${ritmo.total} de hoy`} />
+          <dl className={styles.parts}>
+            {parts.map((part) => (
+              <div key={part.label} className={styles.part}>
+                <dt className={styles.partLabel}>{part.label}</dt>
+                <dd className={styles.partValue}>{part.value}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
-        {summaryLine && <p className={styles.summaryLine}>{summaryLine}</p>}
-      </div>
-      <div className={styles.quotePanel}>
-        <div className={styles.quoteTop}>
-          <span className={styles.quoteLabel}>
-            <Icon name="note" size={15} />
-            Tu frase de hoy
-          </span>
-          <span className={styles.streak} aria-label={streakDays != null ? `Racha de ${days(streakDays)}` : "Racha: sin datos"}>
-            <Icon name="flameSolid" size={13} />
-            {streakDays != null ? days(streakDays) : NO_DATA}
-          </span>
-        </div>
-        <p className={styles.quote}>“{quote}”</p>
-        <div className={styles.quoteActions}>
-          <button type="button" className={styles.nextQuote} onClick={onNextQuote}>
-            Otra frase
-            <span className={styles.nextQuoteIcon} aria-hidden="true">
-              <Icon name="refresh" size={14} strokeWidth={2} />
-            </span>
+        {overdueCount > 0 && (
+          <button type="button" className={styles.overdueLine} onClick={onOverdue}>
+            <span className={styles.overdueDot} aria-hidden="true" />
+            <span className={styles.overdueText}>{plural(overdueCount, "vencida", "vencidas")} de días anteriores</span>
+            <span className={styles.overdueSee}>Ver</span>
           </button>
-          {/* Sin onEditQuotes (bandera editQuotes apagada) no se muestra el lápiz. */}
-          {onEditQuotes && (
-            <IconButton icon="pencil" label="Editar mis frases" size={44} variant="glass" iconSize={16} strokeWidth={1.8} onClick={onEditQuotes} />
-          )}
-        </div>
+        )}
+        {summaryLine && <p className={styles.summaryLine}>{summaryLine}</p>}
+        <p className={styles.quoteLine}>
+          <span className={styles.quoteText}>“{quote}”</span>
+          <button type="button" className={styles.nextQuote} onClick={onNextQuote} aria-label="Otra frase">
+            <Icon name="refresh" size={14} strokeWidth={2} />
+          </button>
+        </p>
       </div>
     </>
   );
@@ -80,7 +77,14 @@ const AGENDA_FILTERS = [
   { value: "task", label: "Tareas" },
 ];
 
-export function AgendaWidget({ dayLabel, items, filter, onFilter, onPrev, onNext, now }) {
+/**
+ * Agenda (3 columnas). Si no hay nada con hora: EmptyState con "Ver las 24 h" (muestra la línea
+ * del día completo, vacía) y "Agregar algo" (hoja Nueva actividad).
+ */
+export function AgendaWidget({ dayLabel, items, filter, onFilter, onPrev, onNext, now, onAdd }) {
+  const [showDay, setShowDay] = useState(false);
+  const empty = items.length === 0;
+
   return (
     <>
       <div className={styles.agendaBar}>
@@ -94,27 +98,53 @@ export function AgendaWidget({ dayLabel, items, filter, onFilter, onPrev, onNext
           </Chip>
         ))}
       </div>
-      <HorizontalTimeline items={items} now={now} emptyText="Nada programado para este día." />
+      {empty && !showDay ? (
+        <EmptyState
+          framed
+          compact
+          icon="clock"
+          title={filter === "all" ? "Nada programado con hora para este día" : "Nada de este tipo con hora para este día"}
+          actions={[
+            { label: "Ver las 24 h", icon: "clock", onClick: () => setShowDay(true) },
+            { label: "Agregar algo", icon: "plus", onClick: onAdd },
+          ]}
+        />
+      ) : (
+        <HorizontalTimeline items={items} now={now} emptyText="Nada programado para este día." />
+      )}
     </>
   );
 }
 
-export function PagosWidget({ groups, today, onSettle }) {
-  const sections = [
-    { key: "out", title: "Próximos gastos", total: `Por pagar ${formatCurrency(groups.outTotal)}`, list: groups.out },
-    { key: "in", title: "Próximos ingresos", total: `Por cobrar ${formatCurrency(groups.inTotal)}`, list: groups.in },
-  ];
+/**
+ * Pagos y cobros (2 columnas): Por pagar / Por cobrar; los vencidos y de hoy con su ✓ y, si no
+ * hay nada por confirmar, "Todo al día ✓ · Próximo pago: …".
+ */
+export function PagosWidget({ groups, due, today, onSettle }) {
+  const next = groups.out.find((reminder) => String(reminder.scheduledDate).slice(0, 10) > today);
+  const nextText = next ? `${describeReminder(next, today).name}, ${formatDayMonth(String(next.scheduledDate).slice(0, 10))}` : "";
 
-  return sections.map((section) => (
-    <MoneyCarousel
-      key={section.key}
-      title={section.title}
-      total={section.total}
-      reminders={section.list}
-      today={today}
-      onSettle={onSettle}
-    />
-  ));
+  return (
+    <div className={styles.summary}>
+      <div className={styles.pagosTotals}>
+        <div className={styles.pagosBox}>
+          <span className={styles.finLabel}>Por pagar</span>
+          <span className={styles.pagosValue}>{formatCurrency(groups.outTotal)}</span>
+        </div>
+        <div className={styles.pagosBox}>
+          <span className={styles.finLabel}>Por cobrar</span>
+          <span className={cx(styles.pagosValue, styles.incomeValue)}>{formatCurrency(groups.inTotal)}</span>
+        </div>
+      </div>
+      {due.length > 0 ? (
+        <PaymentRows reminders={due} todayKey={today} onSettle={onSettle} />
+      ) : (
+        <p className={styles.note}>
+          Todo al día ✓{next ? ` · Próximo pago: ${nextText}` : ""}
+        </p>
+      )}
+    </div>
+  );
 }
 
 export function CalendarWidget(props) {
@@ -122,148 +152,138 @@ export function CalendarWidget(props) {
 }
 
 /**
- * Tareas pendientes del día elegido (si es hoy, las vencidas primero), las 3 más urgentes. Al
- * completarse desaparecen; si hoy ya no queda ninguna, se muestran las de mañana.
+ * Tareas pendientes del día elegido (si es hoy, las vencidas primero, con borde --text-late),
+ * las 3 más urgentes. Al completarse desaparecen; si hoy ya no queda ninguna, las de mañana.
  */
 export function TasksWidget({ summary, todayKey, onToggle, isPending }) {
   return (
     <div className={styles.summary}>
-      <SummaryHead summary={summary} todayKey={todayKey} />
       {summary.top.length > 0 && (
         <div className={styles.taskList}>
-          <TaskRows tasks={summary.top} todayKey={todayKey} onToggle={onToggle} isPending={isPending} />
+          <TaskRows tasks={summary.top} todayKey={todayKey} onToggle={onToggle} isPending={isPending} highlightLate />
         </div>
       )}
+      <SummaryHead summary={summary} todayKey={todayKey} />
       <MoreLink more={summary.more} to="/tasks" module="Tareas" />
     </div>
   );
 }
 
-// Eventos sin realizar del día elegido (o de mañana), los 3 primeros por hora.
-export function EventsWidget({ summary, todayKey, onToggle, isPending }) {
+/**
+ * Eventos: arriba, el último que pasó sin marcar en ReviewCard compacta (Marcar realizado / No
+ * asistí); debajo, los sin realizar del día elegido (o de mañana).
+ */
+export function EventsWidget({ summary, review = [], todayKey, onToggle, onMiss, isPending }) {
+  const first = review[0];
   return (
     <div className={styles.summary}>
-      <SummaryHead summary={summary} todayKey={todayKey} />
+      {first && (
+        <ReviewCard
+          compact
+          title={first.title}
+          date={first.eventDate}
+          disabled={isPending("event", first.id)}
+          onDone={() => onToggle(first)}
+          onMissed={() => onMiss(first)}
+        />
+      )}
+      {review.length > 1 && <p className={styles.note}>Y {plural(review.length - 1, "evento más", "eventos más")} por revisar en Eventos.</p>}
       {summary.top.length > 0 && (
         <div className={styles.taskList}>
           <EventRows events={summary.top} onToggle={onToggle} isPending={isPending} />
         </div>
       )}
+      <SummaryHead summary={summary} todayKey={todayKey} />
       <MoreLink more={summary.more} to="/events" module="Eventos" />
     </div>
   );
 }
 
 /**
- * Hábitos: la burbuja es el avance de hoy (ritmo); la lista, solo los que faltan (los 3 primeros).
- * Los cumplidos desaparecen; con todos cumplidos se muestran los de mañana, sin botón.
- * Satélites con datos reales (docs/pendientes.md #1 y #2), tocables (agregado aprobado):
- * - "racha": la racha global (GET /habits/stats); abre la hoja "Tu racha".
- * - conteo: el hábito de cantidad de hoy (primero el de agua) con su "3/8"; suma 1, o si ya está
- *   cumplido abre la hoja para corregir la cantidad. Sin hábitos de conteo: "—" y "Sin conteo".
+ * Hábitos (4.2): los que faltan hoy; uno de cantidad (Agua) con "+1 vaso", igual que en Hábitos;
+ * abajo, la racha y la mejor racha. Con todos cumplidos se muestran los de mañana, sin botón.
  */
-export function HabitsWidget({ pending, ritmo, todayKey, onToggle, isPending, streak, counterHabit, onOpenStreak, onCounter }) {
-  const summary = ritmo;
+export function HabitsWidget({ pending, ritmo, todayKey, onToggle, onIncrement, isPending, streak }) {
   const habits = pending.mode === "day" ? pending.top : [];
-  const pct = summary.total === 0 ? 0 : Math.round((summary.done / summary.total) * 100);
-  const counter = counterHabit ? selectHabitProgress(counterHabit) : null;
-  const counterCaption = counter ? counter.unitLabel || counterHabit.name : "Sin conteo";
-  let counterLabel = "Sin hábitos de conteo hoy";
-  if (counter) {
-    counterLabel = isHabitDone(counterHabit)
-      ? `${counterHabit.name}: ${describeProgress(counter)}, cumplido. Corregir la cantidad`
-      : `${counterHabit.name}: ${describeProgress(counter)}. Sumar ${counter.unitOne ? `un ${counter.unitOne}` : "uno"}`;
-  }
 
   return (
-    <div className={styles.habits}>
-      <BubbleStats
-        main={{ value: pct, unit: "%", caption: "hoy", ariaLabel: `${summary.done} de ${summary.total} hábitos cumplidos hoy` }}
-        satellites={[
-          {
-            key: "streak",
-            value: streak ? `${streak.current}d` : NO_DATA,
-            caption: "racha",
-            ariaLabel: streak ? `Racha de ${days(streak.current)}. Ver tu racha` : "Racha: sin datos",
-            size: 76,
-            valueSize: 22,
-            captionSize: 10,
-            position: { top: 4, marginLeft: 34 },
-            onClick: streak ? onOpenStreak : undefined,
-          },
-          {
-            key: "counter",
-            value: counter ? `${counter.count}/${counter.goal}` : NO_DATA,
-            caption: counterCaption,
-            ariaLabel: counterLabel,
-            size: 60,
-            valueSize: 17,
-            captionSize: 9,
-            position: { bottom: 6, marginLeft: -118 },
-            onClick: counter ? () => onCounter(counterHabit) : undefined,
-            disabled: counter ? isPending("habit", counterHabit.id) : false,
-          },
-        ]}
-      />
-      <div className={styles.habitList}>
-        {summary.total === 0 && <p className={styles.empty}>Aún no tienes hábitos.</p>}
-        {summary.total > 0 && <SummaryHead summary={pending} todayKey={todayKey} />}
-        {pending.mode === "tomorrow" && (
-          <div className={styles.taskList}>
-            <HabitTomorrowRows habits={pending.top} />
-          </div>
-        )}
-        {habits.map((habit) => {
-          const done = isHabitDone(habit);
-          // Cantidad o tiempo: con avance parcial, la meta muestra "2 de 8 vasos hoy" y el ✓ abre la
-          // hoja para registrar (+ 1, la meta u otra cantidad) en lugar de dar la meta por cumplida.
-          const progress = selectHabitProgress(habit);
-          let meta = habit.frequency;
-          if (done) meta = "Cumplido hoy";
-          else if (progress?.count > 0) meta = `${describeProgress(progress)} hoy`;
-          let actionLabel = "Marcar cumplido";
-          if (done) actionLabel = progress ? "Volver a 0" : "Desmarcar";
-          else if (progress) actionLabel = progress.type === "duration" ? "Registrar tiempo" : "Registrar avance";
-          return (
-            <div key={habit.id} className={cx(styles.habitRow, done && styles.habitDone)}>
-              <span className={styles.habitCopy}>
-                <span className={styles.habitName}>{habit.name}</span>
-                <span className={styles.habitMeta}>{meta}</span>
-              </span>
+    <div className={styles.summary}>
+      {ritmo.total === 0 && <p className={styles.empty}>Aún no tienes hábitos.</p>}
+      {pending.mode === "tomorrow" && (
+        <div className={styles.taskList}>
+          <HabitTomorrowRows habits={pending.top} />
+        </div>
+      )}
+      {habits.map((habit) => {
+        const done = isHabitDone(habit);
+        const progress = selectHabitProgress(habit);
+        const busy = isPending("habit", habit.id);
+        const meta = progress ? describeProgress(progress) : habit.frequency;
+        const plusOne = progress && progress.type !== "duration" && !done;
+        return (
+          <div key={habit.id} className={cx(styles.habitRow, done && styles.habitDone)}>
+            <span className={styles.habitCopy}>
+              <span className={styles.habitName}>{habit.name}</span>
+              <span className={styles.habitMeta}>{meta}</span>
+            </span>
+            {plusOne ? (
+              <button
+                type="button"
+                className={styles.plusOne}
+                disabled={busy}
+                aria-label={`Sumar ${progress.unitOne ? `un ${progress.unitOne}` : "uno"}: ${habit.name}`}
+                onClick={() => onIncrement(habit)}
+              >
+                +1{progress.unitOne ? ` ${progress.unitOne}` : ""}
+              </button>
+            ) : (
               <button
                 type="button"
                 className={styles.habitCheck}
                 aria-pressed={done}
-                aria-label={`${actionLabel}: ${habit.name}`}
-                disabled={isPending("habit", habit.id)}
+                aria-label={`${progress ? "Registrar avance" : "Marcar cumplido"}: ${habit.name}`}
+                disabled={busy}
                 onClick={() => onToggle(habit)}
               >
                 <Icon name="check" size={15} strokeWidth={2.6} />
               </button>
-            </div>
-          );
-        })}
-        <MoreLink more={pending.mode === "day" ? pending.more : 0} to="/habits" module="Hábitos" />
-      </div>
+            )}
+          </div>
+        );
+      })}
+      {ritmo.total > 0 && <SummaryHead summary={pending} todayKey={todayKey} />}
+      <MoreLink more={pending.mode === "day" ? pending.more : 0} to="/habits" module="Hábitos" />
+      <span className={styles.flex} />
+      <p className={styles.note}>
+        Racha: {streak ? days(streak.current) : NO_DATA} · Mejor: {streak ? days(streak.best) : NO_DATA}
+      </p>
     </div>
   );
 }
 
 /**
- * Finanzas: pagos y cobros por confirmar de hoy y vencidos (los 3 primeros, con su ✓) o, si no
- * queda ninguno, los de mañana; abajo, el saldo del mes en una línea.
+ * Finanzas (2 columnas, 4.2): Disponible hoy, Ingresos, Gastos, Programado (lo de fecha futura del
+ * mes) y el AlertPill con saldo negativo.
  */
-// message: selectFinanceMessage (saldo negativo → por confirmar → próximos → nada pendiente).
-export function FinanceWidget({ summary, finance, message, todayKey, onSettle }) {
+export function FinanceWidget({ finance, scheduled, message }) {
+  const minis = [
+    { key: "in", label: "Ingresos", value: finance?.income },
+    { key: "out", label: "Gastos", value: finance?.expenses },
+    { key: "scheduled", label: "Programado", value: scheduled?.total ?? 0 },
+  ];
   return (
     <div className={styles.summary}>
-      <SummaryHead summary={summary} todayKey={todayKey} note={message.text} />
-      {summary.top.length > 0 && <PaymentRows reminders={summary.top} todayKey={todayKey} onSettle={onSettle} />}
-      <MoreLink more={summary.more} to="/expenses" module="Finanzas" />
-      <span className={styles.flex} />
-      <span className={styles.finIncome}>
-        Disponible este mes · {finance ? formatCurrency(finance.balance) : NO_DATA}
-      </span>
+      <span className={styles.finLabel}>Disponible hoy</span>
+      <span className={styles.finAmount}>{finance ? formatCurrency(finance.balance) : NO_DATA}</span>
+      <dl className={styles.finMinis}>
+        {minis.map((mini) => (
+          <div key={mini.key} className={styles.finMini}>
+            <dt className={styles.finLabel}>{mini.label}</dt>
+            <dd className={styles.finMiniValue}>{finance ? formatCurrency(mini.value) : NO_DATA}</dd>
+          </div>
+        ))}
+      </dl>
+      {message?.kind === "negative" && <AlertPill className={styles.finAlert}>{message.text}</AlertPill>}
     </div>
   );
 }

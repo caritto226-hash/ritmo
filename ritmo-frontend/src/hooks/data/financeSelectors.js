@@ -131,6 +131,8 @@ export function selectWeekSpending(expenses, todayKey, weekStart = "monday") {
     diff: total - previousTotal,
     average: elapsed.length ? Math.round(total / elapsed.length) : 0,
     range: `${formatDayMonth(keys[0])} – ${formatDayMonth(keys[6])}`,
+    // Web: "Lun 30 nov – hoy" (lo que se compara son los días hasta hoy).
+    rangeToToday: `${WEEKDAYS_SHORT[parseDateKey(keys[0]).weekday]} ${formatDayMonth(keys[0])} – hoy`,
   };
 }
 
@@ -140,15 +142,19 @@ export function weekDiffText(week) {
   return `${formatCurrency(Math.abs(week.diff))} ${week.diff < 0 ? "menos" : "más"}`;
 }
 
-// Gastos del mes por categoría, de mayor a menor, con su porcentaje del total.
-export function selectCategoryShares(expenses, monthKey) {
+// Gastos del mes por categoría, de mayor a menor, con su porcentaje del total. Con todayKey,
+// scheduled: true marca la categoría cuyos gastos del mes son todos de fecha futura ("(programado)").
+export function selectCategoryShares(expenses, monthKey, todayKey = "") {
   const byCategory = new Map();
   let total = 0;
   expenses.forEach((expense) => {
     const amount = amountOf(expense);
     if (amount >= 0 || !inMonth(expense, monthKey)) return;
     const key = expense.categoryId ?? "none";
-    const current = byCategory.get(key) || { key: String(key), name: expense.category?.name || "Sin categoría", total: 0 };
+    const current = byCategory.get(key) || {
+      key: String(key), name: expense.category?.name || "Sin categoría", color: expense.category?.color || "", total: 0, scheduled: Boolean(todayKey),
+    };
+    if (!todayKey || (toDateKey(expense.expenseDate) || "") <= todayKey) current.scheduled = false;
     current.total += Math.abs(amount);
     byCategory.set(key, current);
     total += Math.abs(amount);

@@ -7,8 +7,9 @@ import styles from "./CheckRow.module.css";
  * una línea de detalle. Toda la fila es el botón (48 px de alto). Sin onToggle es solo lectura y
  * no lleva círculo (por ejemplo, los hábitos de mañana).
  * metaLate pinta el detalle como vencido (morado --text-late, 600). Completado = gris con check negro.
+ * highlight: caja con borde --text-late (tarea vencida del widget Tareas web, ENTREGA_FASE3 4.2).
  */
-function CheckRow({ title, meta, metaLate = false, done = false, disabled = false, onToggle, toggleLabel }) {
+function CheckRow({ title, meta, metaLate = false, done = false, disabled = false, highlight = false, onToggle, toggleLabel }) {
   const copy = (
     <span className={styles.copy}>
       <span className={styles.title}>{title}</span>
@@ -21,7 +22,7 @@ function CheckRow({ title, meta, metaLate = false, done = false, disabled = fals
   return (
     <button
       type="button"
-      className={cx(styles.row, done && styles.done)}
+      className={cx(styles.row, done && styles.done, highlight && styles.highlight)}
       aria-pressed={done}
       aria-label={toggleLabel}
       disabled={disabled}

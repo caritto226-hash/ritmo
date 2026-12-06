@@ -130,10 +130,21 @@
 
 .saldoDeltaMuted { color: var(--on-dark-2); }
 
+.saldoAlert { align-self: flex-start; }
+
 .saldoMinis {
+  margin-top: 14px;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
+}
+
+.saldoMinis3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+.saldoClose {
+  margin: 4px 0 0;
+  font-size: var(--fs-meta);
+  color: var(--on-dark-2);
 }
 
 .saldoMini {
@@ -155,7 +166,7 @@
 .saldoMiniValue {
   font-size: 18px;
   font-weight: 500;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 /* ── Gastos de la semana ── */
@@ -163,20 +174,6 @@
   flex: 1.6 1 420px;
   min-height: 300px;
   gap: 10px;
-}
-
-.weekBody {
-  flex: 1;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 20px;
-}
-
-.weekLead {
-  flex: 0 0 150px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
 }
 
 .weekDiff {
@@ -192,61 +189,62 @@
 .iconIncome { color: var(--income); }
 .iconMore { color: var(--danger-strong); }
 
-.avg {
-  height: 42px;
-  box-sizing: border-box;
-  border-radius: var(--radius-box-sm);
-  background: var(--surface-subtle);
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 0 14px;
-  font-size: var(--fs-meta);
-  color: var(--text-2);
-  white-space: nowrap;
-}
-
-.avgValue {
-  font-size: 17px;
-  font-weight: 500;
-  color: var(--text);
-}
-
-/* ── En qué gastas ── */
+/* ── En qué gastas (barras por categoría) ── */
 .cats.cats {
   flex: 1 1 300px;
   min-height: 300px;
-  gap: 10px;
+  gap: 14px;
 }
 
-.catStats {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.catStat {
-  min-width: 0;
+.bars {
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
   display: flex;
   flex-direction: column;
-  padding: 0 8px;
-  border-left: 1px solid var(--line-ring);
+  gap: 16px;
 }
 
-.catStat:first-child {
-  padding-left: 0;
-  border-left: none;
+.bar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
-.catStat:last-child { padding-right: 0; }
+.barHead {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: var(--fs-body);
+}
 
-.catValue { font-size: 20px; }
+.barName { min-width: 0; overflow-wrap: anywhere; }
 
-.catLabel {
-  font-size: var(--fs-small);
-  color: var(--text-2);
-  white-space: nowrap;
+.barValue {
+  flex: none;
+  max-width: 50%;
+  text-align: right;
+}
+
+.barTrack {
+  height: 12px;
+  border-radius: 6px;
+  background: var(--surface-muted);
   overflow: hidden;
-  text-overflow: ellipsis;
+}
+
+.barFill {
+  display: block;
+  height: 100%;
+  border-radius: 6px;
+  background: var(--accent-strong);
+}
+
+.catsFoot,
+.catsEmpty {
+  margin: 0;
+  font-size: var(--fs-meta);
+  color: var(--text-2);
 }
 
 /* ── Por confirmar y Movimientos ── */
@@ -260,16 +258,20 @@
   gap: 10px;
 }
 
-.totals {
+.headTools {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 14px;
-  font-size: var(--fs-meta);
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.pending {
+  font-size: var(--fs-body);
   color: var(--text-2);
 }
 
-.totalOut { color: var(--text); font-weight: 600; }
+.pendingStrong { color: var(--text); font-weight: 600; }
 .totalIn { color: var(--income); font-weight: 600; }
 
 .track {
@@ -346,6 +348,25 @@
   font-weight: 600;
   color: var(--text-2);
 }
+
+.scheduledLabel {
+  margin: 0;
+  padding: 14px 12px 10px;
+  font-size: var(--fs-body);
+  font-weight: 500;
+  color: var(--text-late);
+  border-bottom: 1px solid var(--line-ring);
+}
+
+.dayLabel.dayLabel {
+  padding: 14px 12px 10px;
+  font-size: var(--fs-body);
+  font-weight: 400;
+  border-bottom: 1px solid var(--line-ring);
+}
+
+.list > button,
+.list > div:not(.noRows) { border-bottom: 1px solid var(--line-ring); }
 
 .noRows {
   padding: 32px 0;

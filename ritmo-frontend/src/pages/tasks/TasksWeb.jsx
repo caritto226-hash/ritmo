@@ -8,7 +8,10 @@ import Chip from "../../ui/primitives/Chip";
 import HorizontalTimeline from "../../ui/charts/HorizontalTimeline";
 import WeekBars from "../../ui/charts/WeekBars";
 import TaskRow, { TaskTableHeader } from "../../ui/domain/TaskRow";
-import TaskPill from "../../ui/domain/TaskPill";
+import AgendaList from "../../ui/domain/AgendaList";
+import ViewToggle from "../../ui/primitives/ViewToggle";
+import ChipRow from "../../ui/primitives/ChipRow";
+import { selectTaskAgenda } from "../../hooks/data/agendaSelectors";
 import { isTaskDone } from "../../hooks/data/todaySelectors";
 import {
   filterTasks,
@@ -19,12 +22,10 @@ import {
   selectListTasks,
   selectTaskStats,
   selectTimedTasks,
-  selectUntimedTasks,
   selectWeekCompleted,
   TASK_PRIORITIES,
 } from "../../hooks/data/taskSelectors";
-import { formatAgendaDay, formatClockWithPeriod, formatDayPill } from "../../utils/dates";
-import { TASKS_PREVIEW } from "./tasksPreview";
+import { formatAgendaDay, formatClockWithPeriod, formatShortDay, parseDateKey, WEEKDAYS } from "../../utils/dates";
 import { FEATURES } from "../../constants/features";
 import styles from "./TasksWeb.module.css";
 
@@ -36,7 +37,18 @@ const STATUS_TABS = [
 
 const LIST_TITLES = { day: "Todas las tareas", upcoming: "Próximas", archive: "Archivo de completadas" };
 
-// Tareas web (TareasWeb.dc.html). Las cifras junto al título son siempre de hoy.
+// "Hoy · viernes 4" / "Sábado 5 dic" (título de la lista del día, Tareas web.png).
+function dayTitle(dateKey, todayKey) {
+  const { day, weekday } = parseDateKey(dateKey);
+  return dateKey === todayKey ? `Hoy · ${WEEKDAYS[weekday].toLowerCase()} ${day}` : formatAgendaDay(dateKey);
+}
+
+/**
+ * Tareas web (Tareas web.png, ENTREGA_FASE3 4.3). Las cifras junto al título son siempre de hoy
+ * (sin deltas "—"). view: preferencia tasksView ("hours" con la línea de tiempo, "stack" solo la
+ * lista); listView: lo que elige el rail (día, próximas o completadas). La lista del día es
+ * AgendaList en modo tabla con filtros de estado y ChipRow de categorías.
+ */
 function TasksWeb({
   tasks,
   categories,
@@ -47,11 +59,12 @@ function TasksWeb({
   weekStart,
   now,
   view,
+  listView,
+  onViewChange,
   onPickDate,
   onToggle,
   isPending,
   onOpen,
-  onCreate,
   comingSoon,
 }) {
   const [status, setStatus] = usePageState("web.status", "all");
@@ -60,15 +73,11 @@ function TasksWeb({
   const isToday = selectedKey === todayKey;
   // "Por hacer · hoy" solo cuenta las de hoy; las vencidas van en "Vencidas".
   const stats = selectTaskStats(tasks, todayKey, weekStart);
-  // Deltas sin respaldo en la API: con la bandera taskDeltas apagada no se muestran (undefined
-  // oculta el delta; null mostraría "—").
-  const deltas = TASKS_PREVIEW?.deltas;
-  const deltaFor = (name) => (FEATURES.taskDeltas ? (deltas?.[name] ?? null) : undefined);
+  // Sin deltas "—" (4.3): solo "hoy" donde aplica.
   const titleStats = [
     { value: stats.pending, delta: "hoy", label: "Por hacer" },
-    { value: stats.doneToday, delta: deltaFor("done"), deltaTone: "positive", label: "Completadas" },
-    { value: stats.week, delta: deltaFor("week"), deltaTone: "positive", label: "Esta semana" },
-    { value: stats.overdue, delta: deltaFor("overdue"), deltaTone: "negative", label: "Vencidas" },
+    { value: stats.doneToday, delta: "hoy", label: "Completadas" },
+    { value: stats.overdue, label: "Vencidas" },
   ];
 
   const timeline = selectTimedTasks(tasks, selectedKey, isToday ? now.hours : null).map((entry) => ({
@@ -86,11 +95,13 @@ function TasksWeb({
     ariaLabel: `${entry.done ? "Marcar pendiente" : "Completar"}: ${entry.task.title}, ${formatClockWithPeriod(entry.range.start)}`,
   }));
 
-  const untimed = selectUntimedTasks(tasks, selectedKey);
-  const baseList = selectListTasks(tasks, view, selectedKey, todayKey);
+  const baseList = selectListTasks(tasks, listView, selectedKey, todayKey);
   const rows = filterTasks(baseList, status, categoryKey);
   const week = selectWeekCompleted(tasks, todayKey, weekStart);
   const byCategory = selectByCategory(baseList);
+  const isDayList = listView === "day";
+  const agenda = isDayList ? selectTaskAgenda(filterTasks(tasks, status, categoryKey), selectedKey, todayKey) : [];
+  const taskById = new Map(tasks.map((task) => [task.id, task]));
 
   const categoryChips = [
     { key: "all", label: "Todas las categorías", dot: "var(--text)" },
@@ -115,10 +126,10 @@ function TasksWeb({
           actions={
             <>
               {FEATURES.search && <IconButton icon="search" label="Buscar" onClick={() => comingSoon("Búsqueda")} />}
-              <PillButton icon="calendar" trailingIcon="chevronDown" onClick={onPickDate} aria-label={`Día: ${formatDayPill(selectedKey)}. Cambiar día`}>
-                {formatDayPill(selectedKey)}
+              <ViewToggle value={view} onChange={onViewChange} />
+              <PillButton icon="calendar" trailingIcon="chevronDown" onClick={onPickDate} aria-label={`Día: ${formatShortDay(selectedKey)}. Cambiar día`}>
+                {formatShortDay(selectedKey)}
               </PillButton>
-              <PillButton variant="primary" icon="plus" onClick={onCreate}>Nueva tarea</PillButton>
             </>
           }
         />
@@ -131,6 +142,7 @@ function TasksWeb({
       ) : (
         <div className={styles.layout}>
           <div className={styles.mainColumn}>
+            {view === "hours" && (
             <Card aria-labelledby="h-hor" className={styles.card}>
               <CardHeader
                 titleId="h-hor"
@@ -145,10 +157,11 @@ function TasksWeb({
                 emptyText="No hay tareas con hora este día."
               />
             </Card>
+            )}
 
             <Card aria-labelledby="h-lista" className={styles.card}>
               <div className={styles.listHeader}>
-                <h2 id="h-lista" className={styles.h2}>{LIST_TITLES[view]}</h2>
+                <h2 id="h-lista" className={styles.h2}>{isDayList ? dayTitle(selectedKey, todayKey) : LIST_TITLES[listView]}</h2>
                 <div className={styles.tabs} role="group" aria-label="Estado">
                   {STATUS_TABS.map((tab) => (
                     <Chip key={tab.value} selected={status === tab.value} onClick={() => setStatus(tab.value)}>
@@ -157,7 +170,7 @@ function TasksWeb({
                   ))}
                 </div>
               </div>
-              <div className={styles.chips} role="group" aria-label="Categoría">
+              <ChipRow label="Categoría">
                 {categoryChips.map((chip) => (
                   <Chip
                     key={chip.key}
@@ -170,7 +183,18 @@ function TasksWeb({
                     {chip.label}
                   </Chip>
                 ))}
-              </div>
+              </ChipRow>
+              {isDayList ? (
+                <AgendaList
+                  variant="table"
+                  groups={agenda}
+                  lateTitle="Vencidas"
+                  onToggle={(row) => onToggle(taskById.get(row.id), selectedKey)}
+                  onOpen={(row) => onOpen(taskById.get(row.id))}
+                  isPending={(row) => isPending(row.id)}
+                  empty={<p className={styles.noRows}>No hay tareas con estos filtros este día.</p>}
+                />
+              ) : (
               <div className={styles.table}>
                 <TaskTableHeader />
                 {rows.map((task) => {
@@ -191,37 +215,24 @@ function TasksWeb({
                 })}
                 {rows.length === 0 && <p className={styles.noRows}>No hay tareas con estos filtros.</p>}
               </div>
+              )}
             </Card>
           </div>
 
           <div className={styles.sideColumn}>
             <Card aria-labelledby="h-sem" className={`${styles.card} ${styles.weekCard}`}>
-              <h2 id="h-sem" className={styles.h2}>Esta semana</h2>
-              <span className={styles.meta}>Completadas por día · según el día en que la completaste</span>
+              <div className={styles.weekHead}>
+                <h2 id="h-sem" className={styles.h2}>Esta semana</h2>
+                <span className={styles.meta}>Completadas</span>
+              </div>
               <span className={styles.weekTotal}>
                 {week.total}
-                <span className={styles.weekUnit}> {week.total === 1 ? "tarea" : "tareas"}</span>
+                <span className={styles.weekUnit}> {week.total === 1 ? "completada" : "completadas"} · según el día en que las hiciste</span>
               </span>
               <WeekBars
                 days={week.days}
                 ariaLabel={`Completadas esta semana: ${week.days.map((day) => `${day.label} ${day.count}`).join(", ")}`}
               />
-            </Card>
-
-            <Card aria-labelledby="h-sinhora" className={styles.card}>
-              <CardHeader titleId="h-sinhora" className={styles.cardHeader} title="Sin hora" meta="Cuando puedas" />
-              <div className={styles.pills}>
-                {untimed.map((task) => (
-                  <TaskPill
-                    key={task.id}
-                    title={task.title}
-                    done={isTaskDone(task)}
-                    disabled={isPending(task.id)}
-                    onToggle={() => onToggle(task)}
-                  />
-                ))}
-                {untimed.length === 0 && <p className={styles.empty}>No hay tareas sin hora este día.</p>}
-              </div>
             </Card>
 
             <Card aria-labelledby="h-cat" className={styles.card}>

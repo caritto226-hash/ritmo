@@ -4,25 +4,21 @@ import Icon from "../../ui/icons/Icon";
 import WeekStrip from "../../ui/charts/WeekStrip";
 import VerticalTimeline from "../../ui/charts/VerticalTimeline";
 import TaskPill from "../../ui/domain/TaskPill";
-import ReviewCard from "../../ui/domain/ReviewCard";
-import EventDateRow from "../../ui/domain/EventDateRow";
 import ViewToggle from "../../ui/primitives/ViewToggle";
 import EmptyState from "../../ui/primitives/EmptyState";
-import { getEventRange } from "../../hooks/data/rangeSelectors";
 import { isEventCanceled, isEventDone, selectDayEvents } from "../../hooks/data/todaySelectors";
 import { selectWeekDays } from "../../hooks/data/taskSelectors";
 import {
   formatEventRangeDay,
-  formatEventStackLine,
   formatNextWhen,
   getEventColor,
-  selectEventAgenda,
   selectEventDates,
   selectGridDay,
   selectNextEvent,
 } from "../../hooks/data/eventSelectors";
 import { FEATURES } from "../../constants/features";
-import { formatAgendaDay, formatLongDate, getWeekKeys } from "../../utils/dates";
+import { formatLongDate } from "../../utils/dates";
+import EventStackList from "./EventStackList";
 import styles from "./EventsMobile.module.css";
 
 function toggleLabel(event) {
@@ -65,7 +61,6 @@ function EventsMobile({
   const doneCount = dayEvents.filter(isEventDone).length;
   const { timed, allDay } = selectGridDay(events, selectedKey);
   const next = selectNextEvent(events, todayKey, now.hours);
-  const agenda = selectEventAgenda(events, selectedKey, todayKey, now.hours, weekStart);
 
   const timeline = timed.map(({ event, start, end }) => {
     const done = isEventDone(event);
@@ -86,20 +81,6 @@ function EventsMobile({
       openLabel: `Ver detalles de ${event.title}`,
     };
   });
-
-  const stackRow = (event, dateKey) => (
-    <EventDateRow
-      key={event.id}
-      title={event.title}
-      dateKey={dateKey}
-      line={formatEventStackLine(event)}
-      color={getEventColor(event)}
-      done={isEventDone(event)}
-      onOpen={() => onOpen(event)}
-    />
-  );
-
-  const dayLabel = isToday ? "Hoy" : formatAgendaDay(selectedKey);
 
   return (
     <>
@@ -125,47 +106,17 @@ function EventsMobile({
       {loading ? (
         <p role="status" className={styles.loading}>Cargando tus eventos…</p>
       ) : view === "stack" ? (
-        <div className={styles.stack}>
-          {agenda.review.length > 0 && (
-            <section className={styles.stackGroup} aria-labelledby="m-revisa">
-              <h2 id="m-revisa" className={`${styles.stackTitle} ${styles.reviewTitle}`}>Revisa</h2>
-              {agenda.review.map((event) => (
-                <ReviewCard
-                  key={event.id}
-                  title={event.title}
-                  date={getEventRange(event)?.end}
-                  disabled={isPending(event.id)}
-                  onDone={() => onToggle(event)}
-                  onMissed={() => onMissed(event)}
-                />
-              ))}
-            </section>
-          )}
-
-          <section className={styles.stackGroup} aria-labelledby="m-dia">
-            <h2 id="m-dia" className={styles.stackTitle}>{dayLabel}</h2>
-            {agenda.day.map((event) => stackRow(event, selectedKey))}
-            {agenda.day.length === 0 && (
-              <p className={styles.stackEmpty}>{isToday ? "No tienes eventos hoy." : "No tienes eventos este día."}</p>
-            )}
-          </section>
-
-          {agenda.week.length > 0 && (
-            <section className={styles.stackGroup} aria-labelledby="m-semana">
-              <h2 id="m-semana" className={styles.stackTitle}>
-                {getWeekKeys(selectedKey, weekStart).includes(todayKey) ? "Esta semana" : "Esa semana"}
-              </h2>
-              {agenda.week.map((event) => stackRow(event, getEventRange(event).start))}
-            </section>
-          )}
-
-          {agenda.later.length > 0 && (
-            <section className={styles.stackGroup} aria-labelledby="m-luego">
-              <h2 id="m-luego" className={styles.stackTitle}>Más adelante</h2>
-              {agenda.later.map((event) => stackRow(event, getEventRange(event).start))}
-            </section>
-          )}
-        </div>
+        <EventStackList
+          events={events}
+          selectedKey={selectedKey}
+          todayKey={todayKey}
+          nowHours={now.hours}
+          weekStart={weekStart}
+          onToggle={onToggle}
+          onMissed={onMissed}
+          onOpen={onOpen}
+          isPending={isPending}
+        />
       ) : (
         <>
           <div className={styles.next}>
