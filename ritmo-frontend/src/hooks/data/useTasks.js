@@ -116,6 +116,25 @@ export default function useTasks({ notify } = {}) {
     }
   }
 
+  // Modo diario (#34): marca o desmarca solo dateKey (PUT/DELETE /tasks/:id/days/:date). La tarea
+  // completa se marca con toggleTask ("Completar toda la tarea" del detalle).
+  async function toggleTaskDay(task, dateKey) {
+    if (pending[task.id]) return;
+    const days = task.completedDays || [];
+    const done = !days.includes(dateKey);
+    setPendingId(task.id, true);
+    patchTask(task.id, { completedDays: done ? [...days, dateKey].sort() : days.filter((key) => key !== dateKey) });
+    try {
+      await tasksService.setDay(task.id, dateKey, done);
+      await loadTasks();
+    } catch (toggleError) {
+      patchTask(task.id, { completedDays: days });
+      notifyRef.current?.(apiMessage(toggleError, `No se pudo marcar el día de "${task.title}".`), "error");
+    } finally {
+      setPendingId(task.id, false);
+    }
+  }
+
   // Misma lógica que la pantalla anterior: al editar, PUT y, si cambió el estado, PATCH del estado.
   // Lanza el error para que el formulario lo muestre sin cerrarse.
   // Horas opcionales: start_at / end_at con la fecha de la tarea ("YYYY-MM-DDTHH:mm", el formato
@@ -203,6 +222,7 @@ export default function useTasks({ notify } = {}) {
     error,
     isPending: (id) => Boolean(pending[id]),
     toggleTask,
+    toggleTaskDay,
     saveTask,
     duplicateTask,
     deleteTask,

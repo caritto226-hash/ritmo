@@ -70,7 +70,14 @@ function HomeMobile({
     semana: () => (
       <HomeWeekWidget size="md" selectedKey={selectedKey} todayKey={todayKey} weekStart={model.weekStart} markedDates={model.markedDates} onSelect={onSelectDay} />
     ),
-    resumen: () => <SummaryWidget ritmo={ritmo} summaryLine={summaryLine} />,
+    resumen: () => (
+      <SummaryWidget
+        ritmo={ritmo}
+        summaryLine={summaryLine}
+        overdueCount={model.overdueCount}
+        onOverdue={() => navigate("/tasks", { state: { focusOverdue: true } })}
+      />
+    ),
     eventos: () => <EventsWidget summary={summaries.events} todayKey={todayKey} />,
     habitos: () => <HabitsWidget summary={ritmo.habits} pending={summaries.habits} todayKey={todayKey} />,
     tareas: () => <TasksWidget summary={summaries.tasks} doneCount={tasksDone} todayKey={todayKey} />,

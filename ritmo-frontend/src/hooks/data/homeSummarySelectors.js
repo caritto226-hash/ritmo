@@ -125,10 +125,17 @@ const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
 export function selectRitmoSummaryLine(ritmo, overdueCount, visibleReminders) {
   const tasksLeft = ritmo.tasks.total - ritmo.tasks.done;
   const eventsLeft = ritmo.events.total - ritmo.events.done;
+  // Con tareas vencidas nunca "Vas muy bien" a secas (ENTREGA_FASE3 3.1).
+  const reviewOverdue = overdueCount === 1
+    ? "Revisa la tarea vencida cuando puedas."
+    : `Revisa las ${overdueCount} tareas vencidas cuando puedas.`;
+  if (overdueCount > 0 && tasksLeft === 0 && eventsLeft === 0 && visibleReminders.out.length === 0) {
+    return `Hoy no te falta nada. ${reviewOverdue}`;
+  }
   const overdueNote = overdueCount > 0 ? ` · tienes ${plural(overdueCount, "vencida", "vencidas")}` : "";
-  const tail = visibleReminders.lateCount > 0
-    ? `Tienes ${plural(visibleReminders.lateCount, "pago vencido", "pagos vencidos")}.`
-    : "Vas muy bien, sigue así.";
+  let tail = "Vas muy bien, sigue así.";
+  if (visibleReminders.lateCount > 0) tail = `Tienes ${plural(visibleReminders.lateCount, "pago vencido", "pagos vencidos")}.`;
+  else if (overdueCount > 0) tail = reviewOverdue;
   return `Te faltan ${plural(tasksLeft, "tarea de hoy", "tareas de hoy")}${overdueNote}, ${plural(eventsLeft, "evento", "eventos")} y ${plural(visibleReminders.out.length, "pago", "pagos")}. ${tail}`;
 }
 

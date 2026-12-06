@@ -92,7 +92,7 @@
 .headIcon {
   width: 30px;
   height: 30px;
-  flex-shrink: 0;
+  flex: none;
   border-radius: 15px;
   display: flex;
   align-items: center;
@@ -294,3 +294,64 @@
 .legendEvent { background: var(--text); }
 .legendTask { background: var(--teal); }
 .legendDone { background: var(--line-strong); }
+
+/* "• N vencida(s) de días anteriores · Ver" (Hoy.png): borde --text-late, lleva a Tareas. */
+.overdueLine {
+  width: 100%;
+  min-height: 44px;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 8px 16px;
+  border: 1.5px solid var(--text-late);
+  border-radius: 22px;
+  background: var(--surface);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.overdueLine:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
+.overdueDot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 4px;
+  background: var(--text-late);
+}
+
+.overdueText {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-late);
+}
+
+.overdueSee {
+  flex: none;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+/* Finanzas con saldo negativo: "Disponible" + monto + AlertPill. */
+.financeLabel {
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.financeAmount {
+  font-size: 26px;
+  font-weight: 400;
+  letter-spacing: -0.5px;
+  line-height: 1.1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.financeAlert { margin-top: 10px; font-size: 13px; }

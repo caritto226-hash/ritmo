@@ -33,6 +33,14 @@
 
 .compact .icon { width: 40px; height: 40px; }
 
+/* Caja punteada (Tareas · por horas.png): el ícono va sin círculo, como en la captura. */
+.framed {
+  padding: 28px 16px;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-box-lg);
+}
+.framed .icon { background: none; }
+
 .title {
   margin: 0;
   max-width: 100%;

@@ -106,3 +106,56 @@
   opacity: var(--disabled-opacity);
   cursor: not-allowed;
 }
+
+/* Sin recordatorios (Hábitos.png): tarjeta blanca, campana lila, texto en dos líneas y
+   "Agregar" gris. Sustituye a la tarjeta negra cuando ningún hábito tiene hora. */
+.card.empty {
+  background: var(--surface);
+  background-image: none;
+  border: none;
+  box-shadow: none;
+  color: var(--text);
+}
+
+.empty.mobile { padding: 16px; gap: 12px; }
+.empty.web { padding: 20px; }
+
+.empty .icon {
+  background: var(--lilac);
+  color: var(--accent-strong);
+}
+
+.emptyTitle {
+  margin: 0;
+  font-size: var(--fs-body);
+  font-weight: 500;
+  color: var(--text);
+}
+
+.empty.web .emptyTitle { font-size: 18px; }
+
+.emptyText {
+  font-size: var(--fs-meta);
+  color: var(--text-2);
+}
+
+.add {
+  height: 44px;
+  flex-shrink: 0;
+  padding: 0 18px;
+  border: none;
+  border-radius: 22px;
+  background: var(--surface-soft);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.add:hover { background: var(--hover-muted); }
+
+.add:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}

@@ -86,3 +86,37 @@
   flex-wrap: wrap;
   gap: 8px;
 }
+
+/* ── Vista apilada (Eventos · apilada.png) ── */
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.stackGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.stackTitle {
+  margin: 0;
+  font-size: var(--fs-meta);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.reviewTitle { color: var(--text-late); }
+
+.stackEmpty {
+  margin: 0;
+  padding: 16px;
+  border-radius: var(--radius-box-lg);
+  background: var(--surface);
+  font-size: var(--fs-body);
+  color: var(--text-2);
+}

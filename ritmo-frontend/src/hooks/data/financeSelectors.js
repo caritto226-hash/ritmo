@@ -9,6 +9,8 @@ export const TYPE_CHIPS = [
   { value: "all", label: "Todos" },
   { value: "income", label: "Ingresos" },
   { value: "expense", label: "Gastos" },
+  // Movimientos con fecha futura: aún no se descuentan del Disponible (ENTREGA_FASE3 3.6).
+  { value: "scheduled", label: "Programados" },
 ];
 
 function capitalize(text) {
@@ -163,20 +165,23 @@ export function normalizeText(value) {
 }
 
 // Movimientos del mes elegido con los chips (tipo o categoría) y la búsqueda.
-export function filterMovements(expenses, { monthKey, type = "all", categoryId = "", query = "" }) {
+// type "scheduled": solo los de fecha posterior a todayKey (Programados).
+export function filterMovements(expenses, { monthKey, type = "all", categoryId = "", query = "", todayKey = "" }) {
   const search = normalizeText(query.trim());
   return expenses.filter((item) => {
     if (monthKey && !inMonth(item, monthKey)) return false;
     const amount = amountOf(item);
     if (type === "income" && amount <= 0) return false;
     if (type === "expense" && amount >= 0) return false;
+    if (type === "scheduled" && !(todayKey && String(item.expenseDate).slice(0, 10) > todayKey)) return false;
     if (categoryId && String(item.categoryId) !== categoryId) return false;
     return !search || normalizeText(item.concept).includes(search);
   });
 }
 
 // Agrupa por día (más reciente primero). Dentro del día, el registrado más tarde va arriba.
-export function groupByDay(items) {
+// Con todayKey, los días posteriores llevan scheduled: true ("Programado · sáb 12 dic").
+export function groupByDay(items, todayKey = "") {
   const sorted = [...items].sort((a, b) => (
     String(b.expenseDate).slice(0, 10).localeCompare(String(a.expenseDate).slice(0, 10)) || b.id - a.id
   ));
@@ -185,7 +190,7 @@ export function groupByDay(items) {
     const day = String(item.expenseDate).slice(0, 10);
     const current = groups[groups.length - 1];
     if (current?.day === day) current.items.push(item);
-    else groups.push({ day, items: [item] });
+    else groups.push({ day, items: [item], scheduled: Boolean(todayKey) && day > todayKey });
   });
   return groups;
 }

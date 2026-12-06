@@ -184,7 +184,7 @@ function HabitsComponentsDemo() {
 
       <div className={styles.grid}>
         <NextReminderCard variant="web" titleId="demo-next-web" title="Tomar agua · 1:00 p. m." onEdit={() => setSheet("form")} editLabel="Editar recordatorio" />
-        <NextReminderCard variant="web" titleId="demo-next-none" title="Sin recordatorios" editLabel="Editar recordatorio (no hay recordatorios)" />
+        <NextReminderCard variant="web" titleId="demo-next-none" empty onAdd={() => setSheet("form")} addLabel="Agregar recordatorio" />
       </div>
 
       <div className={styles.grid}>
@@ -236,6 +236,7 @@ function HabitsComponentsDemo() {
             onOpen={() => setSheet("detail")}
           />
           <NextReminderCard variant="mobile" titleId="demo-next-mob" title="Tomar agua · 1:00 p. m." onEdit={() => setSheet("form")} editLabel="Editar recordatorio" />
+          <NextReminderCard variant="mobile" titleId="demo-next-mob-none" empty onAdd={() => setSheet("form")} addLabel="Agregar recordatorio" />
         </div>
         <Card>
           <h3 className={styles.h3}>Hojas</h3>

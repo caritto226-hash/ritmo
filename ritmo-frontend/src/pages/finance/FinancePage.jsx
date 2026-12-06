@@ -23,6 +23,7 @@ import {
   toMonthKey,
 } from "../../hooks/data/financeSelectors";
 import { selectReminderGroups } from "../../hooks/data/todaySelectors";
+import { selectFinanceMessage } from "../../hooks/data/homeSummarySelectors";
 import { NO_DATA } from "../../ui/designPreview";
 import ConfirmPaymentSheet from "../../ui/domain/ConfirmPaymentSheet";
 import MonthPickerSheet from "../../ui/domain/MonthPickerSheet";
@@ -86,11 +87,20 @@ function FinancePage({ view = "summary" }) {
   const isCurrentMonth = monthKey === currentMonth;
   const monthSummary = selectMonthSummary(expenses, monthKey, isCurrentMonth ? todayKey : null);
   const monthName = formatMonthLabel(monthKey, "name");
+  // "Disponible hoy" (ENTREGA_FASE3 3.6): el mes actual cuenta hasta hoy. "Programado este mes ·
+  // Al cierre" solo en el mes actual y solo si hay movimientos con fecha futura en él. El aviso
+  // (AlertPill) solo con saldo negativo del mes actual (kind "negative" de selectFinanceMessage).
+  const scheduled = isCurrentMonth ? selectScheduledThisMonth(expenses, todayKey) : null;
+  const message = isCurrentMonth ? selectFinanceMessage(monthSummary, { items: [] }, todayKey) : null;
   const balanceCard = {
-    title: isCurrentMonth ? "Disponible este mes" : `Disponible en ${monthName}`,
+    title: isCurrentMonth ? "Disponible hoy" : `Disponible en ${monthName}`,
     ...monthSummary,
     comparison: selectMonthComparison(expenses, monthKey, monthSummary.balance),
-    scheduledThisMonth: isCurrentMonth ? selectScheduledThisMonth(expenses, todayKey) : null,
+    scheduledThisMonth: scheduled,
+    scheduledLine: scheduled && scheduled.items.length > 0
+      ? { scheduled: scheduled.total, atClose: monthSummary.balance + scheduled.total }
+      : null,
+    alert: message?.kind === "negative" ? message.text : null,
   };
 
   const monthOptions = selectMonthOptions(expenses, todayKey).map((value) => ({ value, label: formatMonthLabel(value) }));
@@ -101,13 +111,15 @@ function FinancePage({ view = "summary" }) {
     category.isActive !== false && !typeLabels.has(normalizeText(category.name).trim())
   ));
   // La lista muestra solo los movimientos del mes elegido; los chips y la búsqueda filtran dentro de él.
-  const movements = filterMovements(expenses, { monthKey, type: filter.type, categoryId: filter.categoryId, query });
+  const movements = filterMovements(expenses, { monthKey, type: filter.type, categoryId: filter.categoryId, query, todayKey });
   const isFiltering = filter.type !== "all" || Boolean(filter.categoryId) || Boolean(query.trim());
   // Texto de la lista vacía: filtros sin resultados en el mes, mes sin movimientos o ningún movimiento.
   let emptyText;
-  if (isFiltering) emptyText = `No hay movimientos con estos filtros en ${monthName}.`;
-  else if (expenses.length > 0) emptyText = `No hay movimientos en ${monthName}. Registra uno con Ingreso o Gasto, o elige otro mes.`;
-  else emptyText = "Aún no tienes movimientos. Registra el primero con Ingreso o Gasto.";
+  const createHint = isWeb ? "con «Nuevo movimiento»" : "con el botón +";
+  if (filter.type === "scheduled" && !filter.categoryId && !query.trim()) emptyText = `No hay movimientos programados en ${monthName}.`;
+  else if (isFiltering) emptyText = `No hay movimientos con estos filtros en ${monthName}.`;
+  else if (expenses.length > 0) emptyText = `No hay movimientos en ${monthName}. Registra uno ${createHint}, o elige otro mes.`;
+  else emptyText = `Aún no tienes movimientos. Registra el primero ${createHint}.`;
 
   // Nota bajo el concepto (web). En la vista previa, un medio de pago del mockup según el id.
   function noteFor(expense) {
@@ -142,7 +154,7 @@ function FinancePage({ view = "summary" }) {
     shares: selectCategoryShares(expenses, monthKey),
     reminders: sortedReminders,
     reminderTotals: { out: reminderGroups.outTotal, in: reminderGroups.inTotal },
-    groups: groupByDay(movements),
+    groups: groupByDay(movements, todayKey),
     emptyText,
     noteFor,
     categories: activeCategories,

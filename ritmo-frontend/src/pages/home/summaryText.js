@@ -4,9 +4,9 @@ import { describeReminder } from "../../ui/domain/reminderDisplay";
 import { getEventTimeRange, getTaskTimeRange } from "../../hooks/data/todaySelectors";
 import { formatTaskWhen, isTaskInProgress, TASK_PRIORITIES } from "../../hooks/data/taskSelectors";
 import { formatEventTime } from "../../hooks/data/eventSelectors";
-import { getEventRange, isMultiDay } from "../../hooks/data/rangeSelectors";
+import { getEventRange, getTaskRange, isMultiDay } from "../../hooks/data/rangeSelectors";
 import { describeProgress, selectHabitProgress } from "../../hooks/data/habitSelectors";
-import { formatClockWithPeriod } from "../../utils/dates";
+import { daysBetween, formatClockWithPeriod } from "../../utils/dates";
 import { formatCurrency } from "../../utils/financeFormat";
 
 // "Venció ayer · Alta · Trabajo", "9:00 a. m. · Trabajo" o "Sin hora". El día ya lo dice el
@@ -31,9 +31,14 @@ export function eventTime(event) {
 }
 
 // Una línea por elemento para SummaryLines: { text, late }.
+// Vencida (ENTREGA_FASE3 3.1): "Vencida · título, hace 2 días" ("ayer" si fue ayer); lead va en negrita.
 export const taskLine = (todayKey) => (task) => {
   const meta = taskMeta(task, todayKey);
-  return { text: `${task.title} · ${meta.time}`, late: meta.late };
+  if (meta.late) {
+    const days = daysBetween(getTaskRange(task).end, todayKey);
+    return { lead: "Vencida", text: `${task.title}, ${days === 1 ? "ayer" : `hace ${days} días`}`, late: true };
+  }
+  return { text: `${task.title} · ${meta.time}`, late: false };
 };
 
 export function eventLine(event) {
