@@ -197,6 +197,24 @@ export function getTodayMessage({ done, total }) {
   return "Buen comienzo, sigue así.";
 }
 
+/**
+ * Tarjeta "Hoy" de Hábitos web (ENTREGA_FASE3 4.5): qué falta, no un consejo genérico.
+ * "Te falta 1: Agua (0 de 8 vasos)." / "Te faltan 2: Leer, Agua (3 de 8 vasos)." Solo los que
+ * tocan ese día; con todo cumplido, "¡Día completo! …". dayWords.label: "hoy" o "el lunes 16".
+ */
+export function selectMissingMessage(habits) {
+  const due = habits.filter((habit) => habit.appliesToday !== false);
+  if (due.length === 0) return habits.length ? "Ningún hábito toca este día." : "Crea tu primer hábito para empezar.";
+  const missing = due.filter((habit) => !isHabitDone(habit));
+  if (missing.length === 0) return "¡Día completo! Pequeños pasos, gran ritmo.";
+  const names = missing.slice(0, 3).map((habit) => {
+    const progress = selectHabitProgress(habit);
+    return progress?.goal ? `${habit.name} (${describeProgress(progress)})` : habit.name;
+  });
+  const more = missing.length > 3 ? ` y ${missing.length - 3} más` : "";
+  return `${missing.length === 1 ? "Te falta" : "Te faltan"} ${missing.length}: ${names.join(", ")}${more}.`;
+}
+
 // Nivel 0–4 del mapa de constancia (con 4 hábitos, el nivel es la cantidad cumplida).
 export function getHeatLevel({ done, total }) {
   if (!total || !done) return 0;

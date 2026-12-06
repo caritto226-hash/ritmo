@@ -130,10 +130,11 @@ export default function useToday({ notify } = {}) {
 
   // Programado ↔ realizado, como en Eventos. Un evento repetido crea el siguiente al marcarse
   // realizado: se vuelve a pedir la lista.
-  async function toggleEvent(event) {
+  // nextStatus: "cancelado" para "No asistí" (ReviewCard; un estado propio queda en pendientes #38).
+  async function toggleEvent(event, forcedStatus) {
     const key = `event-${event.id}`;
     if (pending[key]) return;
-    const nextStatus = isEventDone(event) ? "programado" : "completado";
+    const nextStatus = (typeof forcedStatus === "string" && forcedStatus) || (isEventDone(event) ? "programado" : "completado");
     setPendingKey(key, true);
     patchItem("events", event.id, { status: nextStatus });
     try {
@@ -235,6 +236,7 @@ export default function useToday({ notify } = {}) {
     reload: load,
     toggleTask,
     toggleEvent,
+    missEvent: (event) => toggleEvent(event, "cancelado"),
     toggleHabit,
     incrementHabit,
     setHabitProgress,

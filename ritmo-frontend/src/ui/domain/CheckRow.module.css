@@ -1,4 +1,11 @@
 /* Mismos valores que la fila de "Tareas de hoy" del Inicio web (Inicio.dc.html). */
+.row.highlight {
+  border: 1.5px solid var(--text-late);
+  border-radius: var(--radius-box-sm);
+  padding: 10px 14px;
+  margin-bottom: 8px;
+}
+
 .row {
   width: 100%;
   min-height: 48px;

@@ -111,6 +111,8 @@ function MainLayout() {
     titleSlot,
     setRailItems: setPageRail,
     openSettings: () => setSheet("settings"),
+    // "Agregar algo" (Agenda vacía del Inicio web): la misma hoja de "Nueva actividad".
+    openNewActivity: () => setSheet("new"),
     pageStore,
   }), [profile, isWeb, theme, toggleTheme, notify, comingSoon, titleSlot, pageStore]);
 
@@ -190,9 +192,20 @@ function MainLayout() {
           onToggleTheme={toggleTheme}
           onNotifications={onNotifications}
           onAccount={() => setSheet("settings")}
-          headerAction={isHome && (
-            // Inicio.dc.html: píldora gris entre dos espaciadores; las demás pantallas web no la tienen.
-            <PillButton icon="plus" size="nav" onClick={() => setSheet("new")}>Nueva actividad</PillButton>
+          headerAction={(
+            // ENTREGA_FASE3 4.1: botón negro "Nueva …" en todas las pantallas web (en web no hay Fab).
+            <PillButton
+              icon="plus"
+              size="nav"
+              variant="primary"
+              onClick={() => {
+                if (createLabel) startActivity(location.pathname);
+                else if (isSubScreen) startActivity("/expenses");
+                else setSheet("new");
+              }}
+            >
+              {createLabel || (isSubScreen ? "Nuevo movimiento" : "Nueva actividad")}
+            </PillButton>
           )}
           title={<div ref={setTitleSlot} className={styles.titleSlot} />}
           railItems={pageRail || homeRail}

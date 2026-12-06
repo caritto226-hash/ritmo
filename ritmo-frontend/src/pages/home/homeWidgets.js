@@ -2,15 +2,23 @@
 // Web (Inicio.dc.html): sizes son los anchos posibles en columnas; tall ocupa dos filas.
 // Móvil (Hoy.dc.html): size full (2 columnas), half (1) o tall (1 × 2 filas).
 
+import { FEATURES } from "../../constants/features";
+
 export const HOME_LAYOUT_KEY = (userId) => `ritmo-home-layout-v2-${userId}`;
 
+// Plataforma con que se guarda el layout web. La grilla de ENTREGA_FASE3 4.2 cambió el orden y
+// los anchos: el layout web guardado antes ("web") ya no se lee y se parte del nuevo por defecto.
+// El móvil conserva el suyo.
+export const WEB_LAYOUT_PLATFORM = "web-f3";
+
 // "semana" (calendario de la semana) y "eventos" en web son agregados fuera de los mockups
-// (aprobados): van al final del catálogo y al inicio del layout por defecto.
+// (aprobados). "cal" (Calendario) solo existe con FEATURES.calendar: sin él no está en el
+// catálogo, no se ofrece en "Agregar widget" y un layout que lo tenga lo descarta.
 export const WEB_WIDGETS = {
   ritmo: { title: "Tu ritmo de hoy", sizes: [1], tall: true, href: "/tasks", openLabel: "Ver agenda" },
   agenda: { title: "Agenda", sizes: [2, 3, 4], href: "/events", openLabel: "Abrir Eventos" },
   pagos: { title: "Pagos y cobros", sizes: [1, 2, 3], href: "/expenses", openLabel: "Ver recurrentes" },
-  cal: { title: "Calendario", sizes: [1, 2], href: "/events", openLabel: "Abrir calendario" },
+  ...(FEATURES.calendar ? { cal: { title: "Calendario", sizes: [1, 2], href: "/calendar", openLabel: "Abrir calendario" } } : {}),
   tareas: { title: "Tareas", sizes: [1, 2], href: "/tasks", openLabel: "Abrir Tareas" },
   habitos: { title: "Hábitos", sizes: [1, 2, 3], href: "/habits", openLabel: "Abrir Hábitos" },
   fin: { title: "Finanzas", sizes: [1, 2], href: "/expenses", openLabel: "Abrir Finanzas" },
@@ -19,16 +27,18 @@ export const WEB_WIDGETS = {
   eventos: { title: "Eventos", sizes: [1, 2], href: "/events", openLabel: "Abrir Eventos" },
 };
 
+// Grilla de 4 columnas sin huecos (4.2): Tu ritmo 1 + Agenda 3 · Tareas, Eventos, Hábitos y
+// Calendario de 1 · Finanzas 2 + Pagos y cobros 2. Sin Calendario, la fila 2 queda en 3
+// tarjetas y Hábitos ocupa 2 columnas para no dejar hueco.
 export const WEB_DEFAULT = [
   { id: "semana", span: 4 },
   { id: "ritmo", span: 1 },
   { id: "agenda", span: 3 },
-  { id: "pagos", span: 2 },
-  { id: "cal", span: 1 },
   { id: "tareas", span: 1 },
   { id: "eventos", span: 1 },
-  { id: "habitos", span: 2 },
+  ...(FEATURES.calendar ? [{ id: "habitos", span: 1 }, { id: "cal", span: 1 }] : [{ id: "habitos", span: 2 }]),
   { id: "fin", span: 2 },
+  { id: "pagos", span: 2 },
 ];
 
 export const MOBILE_WIDGETS = {

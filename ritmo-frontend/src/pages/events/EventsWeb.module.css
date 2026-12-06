@@ -108,3 +108,37 @@
   font-size: 14px;
   color: var(--text-2);
 }
+
+/* Revisa (Eventos web.png): tarjeta blanca con el título lavanda en mayúsculas. */
+.review {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.reviewTitle {
+  margin: 0;
+  font-size: var(--fs-meta);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-late);
+}
+
+/* Más adelante: título y "24 – 27 dic · 4 días"; tocar uno lo muestra en la tarjeta negra. */
+.laterRow {
+  min-height: var(--touch-min);
+  padding: 4px 0;
+  border: none;
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  font-family: inherit;
+  text-align: left;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.laterRow:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; border-radius: 8px; }

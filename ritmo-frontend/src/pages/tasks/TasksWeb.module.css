@@ -157,3 +157,11 @@
   font-size: 14px;
   text-align: right;
 }
+
+/* "Esta semana · Completadas" (Tareas web.png). */
+.weekHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}

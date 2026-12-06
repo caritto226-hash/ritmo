@@ -47,10 +47,10 @@ function TasksPage() {
 
   useShellRail([
     { label: "Inicio", icon: "home", to: "/dashboard", end: true },
-    { label: "Tareas de hoy", icon: "taskCircle", active: view === "day", onClick: () => setView("day") },
+    { label: "Tareas de hoy", shortLabel: "Hoy", icon: "taskCircle", active: view === "day", onClick: () => setView("day") },
     { label: "Próximas", icon: "clock", active: view === "upcoming", onClick: () => setView("upcoming") },
     { label: "Categorías", icon: "tag", onClick: () => setManagingCategories(true) },
-    { label: "Archivo de completadas", icon: "archive", active: view === "archive", onClick: () => setView("archive") },
+    { label: "Archivo de completadas", shortLabel: "Completadas", icon: "archive", active: view === "archive", onClick: () => setView("archive") },
   ]);
 
   // El detalle se lee de la lista actual: si la tarea cambia o desaparece, la hoja lo refleja.
@@ -89,7 +89,7 @@ function TasksPage() {
 
   return (
     <>
-      {isWeb ? <TasksWeb {...shared} view={view} comingSoon={comingSoon} /> : <TasksMobile {...shared} />}
+      {isWeb ? <TasksWeb {...shared} listView={view} comingSoon={comingSoon} /> : <TasksMobile {...shared} />}
 
       {detailTask && !form && (
         <TaskDetailSheet

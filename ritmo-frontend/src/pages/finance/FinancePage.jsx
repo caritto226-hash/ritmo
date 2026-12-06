@@ -69,6 +69,7 @@ function FinancePage({ view = "summary" }) {
     { label: "Inicio", icon: "home", to: "/dashboard", end: true },
     { label: "Resumen", icon: "wallet", to: "/expenses", end: true },
     { label: "Recurrentes", icon: "repeat", to: "/expenses/recurrences" },
+    { label: "Categorías", icon: "tag", onClick: () => setManagingCategories(true) },
     ...whenEnabled(FEATURES.reports, { label: "Reportes", icon: "barChart", onClick: () => comingSoon("Reportes") }),
   ]);
 
@@ -151,7 +152,8 @@ function FinancePage({ view = "summary" }) {
     hidden,
     onToggleHidden: toggleHidden,
     week: selectWeekSpending(expenses, todayKey, preferences.weekStart),
-    shares: selectCategoryShares(expenses, monthKey),
+    shares: selectCategoryShares(expenses, monthKey, isCurrentMonth ? todayKey : ""),
+    monthName,
     reminders: sortedReminders,
     reminderTotals: { out: reminderGroups.outTotal, in: reminderGroups.inTotal },
     groups: groupByDay(movements, todayKey),

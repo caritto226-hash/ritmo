@@ -5,10 +5,10 @@ import PageTitle from "../../ui/shell/PageTitle";
 import Card from "../../ui/primitives/Card";
 import PillButton from "../../ui/primitives/PillButton";
 import Chip from "../../ui/primitives/Chip";
+import AlertPill from "../../ui/primitives/AlertPill";
 import SplitAmount from "../../ui/primitives/SplitAmount";
 import Icon from "../../ui/icons/Icon";
 import CurveChart from "../../ui/charts/CurveChart";
-import BubbleStats from "../../ui/charts/BubbleStats";
 import MoneyCard from "../../ui/domain/MoneyCard";
 import TxRow from "../../ui/domain/TxRow";
 import { NO_DATA } from "../../ui/designPreview";
@@ -17,8 +17,20 @@ import { formatCurrency, formatSignedAmount, getDayGroupLabel } from "../../util
 import { isIncome, TYPE_CHIPS, weekDiffText } from "../../hooks/data/financeSelectors";
 import styles from "./FinanceWeb.module.css";
 
+const HIDDEN = "$ •••••";
+
+/**
+ * "Disponible hoy" (ENTREGA_FASE3 4.6): monto, aviso de saldo negativo (AlertPill), Ingresos /
+ * Gastos / Programado y "Al cierre del mes" (solo en el mes actual y con algo programado).
+ */
 function BalanceCard({ balance, hidden, onToggleHidden }) {
-  const { comparison } = balance;
+  const { comparison, scheduledLine, scheduledThisMonth } = balance;
+  const minis = [
+    { key: "in", label: "↑ Ingresos", value: balance.income },
+    { key: "out", label: "↓ Gastos", value: balance.expenses },
+    ...(scheduledThisMonth ? [{ key: "scheduled", label: "Programado", value: scheduledThisMonth.total }] : []),
+  ];
+
   return (
     <Card variant="dark" className={styles.saldo} aria-labelledby="h-saldo">
       <div aria-hidden="true" className={styles.saldoBlob} />
@@ -35,23 +47,29 @@ function BalanceCard({ balance, hidden, onToggleHidden }) {
         </button>
       </div>
       <span className={styles.saldoAmount}>{hidden ? "$ •••••••" : formatCurrency(balance.balance)}</span>
-      <span className={cx(styles.saldoDelta, comparison.tone === "none" && styles.saldoDeltaMuted)}>
-        {comparison.tone !== "none" && (
-          <Icon name={comparison.tone === "up" ? "arrowUpRight" : "arrowDownRight"} size={14} strokeWidth={2} />
-        )}
-        {comparison.text}
-      </span>
-      <div className={styles.flex} />
-      <div className={styles.saldoMinis}>
-        <div className={styles.saldoMini}>
-          <span className={styles.saldoMiniLabel}>↑ Ingresos</span>
-          <span className={styles.saldoMiniValue}>{hidden ? "$ •••••" : formatCurrency(balance.income)}</span>
-        </div>
-        <div className={styles.saldoMini}>
-          <span className={styles.saldoMiniLabel}>↓ Gastos</span>
-          <span className={styles.saldoMiniValue}>{hidden ? "$ •••••" : formatCurrency(balance.expenses)}</span>
-        </div>
+      {balance.alert && !hidden ? (
+        <AlertPill tone="dark" className={styles.saldoAlert}>{balance.alert}</AlertPill>
+      ) : (
+        <span className={cx(styles.saldoDelta, comparison.tone === "none" && styles.saldoDeltaMuted)}>
+          {comparison.tone !== "none" && (
+            <Icon name={comparison.tone === "up" ? "arrowUpRight" : "arrowDownRight"} size={14} strokeWidth={2} />
+          )}
+          {comparison.text}
+        </span>
+      )}
+      <div className={cx(styles.saldoMinis, minis.length === 3 && styles.saldoMinis3)}>
+        {minis.map((mini) => (
+          <div key={mini.key} className={styles.saldoMini}>
+            <span className={styles.saldoMiniLabel}>{mini.label}</span>
+            <span className={styles.saldoMiniValue}>{hidden ? HIDDEN : formatCurrency(mini.value)}</span>
+          </div>
+        ))}
       </div>
+      {scheduledLine && (
+        <p className={styles.saldoClose}>
+          Al cierre del mes: {hidden ? HIDDEN : formatCurrency(scheduledLine.atClose)}
+        </p>
+      )}
     </Card>
   );
 }
@@ -65,109 +83,85 @@ function WeekCard({ week }) {
     <Card className={styles.week} aria-labelledby="h-sem">
       <div className={styles.cardHead}>
         <h2 id="h-sem" className={styles.cardTitle}>Gastos de la semana</h2>
-        <span className={styles.meta}>{week.range}</span>
+        <span className={styles.meta}>{week.rangeToToday}</span>
       </div>
-      <div className={styles.weekBody}>
-        <div className={styles.weekLead}>
-          <SplitAmount value={week.total} size="stat" />
-          <span className={styles.weekDiff}>
-            <Icon
-              name={less ? "arrowDownRight" : "arrowUpRight"}
-              size={14}
-              strokeWidth={2}
-              className={less ? styles.iconIncome : styles.iconMore}
-            />
-            {weekDiffText(week)}
-            <span className={styles.srOnly}> que los mismos días de la semana pasada</span>
-          </span>
-          <div className={styles.flex} />
-          <span className={styles.avg}>
-            <strong className={styles.avgValue}>{formatCurrency(week.average)}</strong>promedio/día
-          </span>
-        </div>
-        <CurveChart
-          guide
-          values={week.days.map((day) => day.amount)}
-          labels={week.days.map((day) => day.label)}
-          formatTip={formatCurrency}
-          ariaLabel={max === 0
-            ? "Gasto diario de la semana: sin gastos todavía"
-            : `Gasto diario de la semana; el mayor fue el ${maxDay.label} con ${formatCurrency(max)}`}
-        />
-      </div>
+      <SplitAmount value={week.total} size="stat" />
+      {/* Dice contra qué compara (4.6): los mismos días de la semana pasada. */}
+      <span className={styles.weekDiff}>
+        {week.diff !== 0 && (
+          <Icon
+            name={less ? "arrowDownRight" : "arrowUpRight"}
+            size={14}
+            strokeWidth={2}
+            className={less ? styles.iconIncome : styles.iconMore}
+          />
+        )}
+        {week.diff === 0
+          ? "Igual que los mismos días de la semana pasada"
+          : `${weekDiffText(week)} que los mismos días de la semana pasada`}
+      </span>
+      <div className={styles.flex} />
+      <CurveChart
+        guide
+        values={week.days.map((day) => day.amount)}
+        labels={week.days.map((day) => day.label)}
+        formatTip={formatCurrency}
+        ariaLabel={max === 0
+          ? "Gasto diario de la semana: sin gastos todavía"
+          : `Gasto diario de la semana; el mayor fue el ${maxDay.label} con ${formatCurrency(max)}`}
+      />
     </Card>
   );
 }
 
-// Burbujas de "En qué gastas": las tres categorías con más gasto del mes (posiciones del mockup).
-function categoryBubbles(shares) {
-  const [first, second, third] = shares;
-  const satellite = (share, layout) => ({
-    ...layout,
-    key: layout.key,
-    value: share ? `${share.pct}%` : NO_DATA,
-    caption: share ? share.name : "—",
-    ariaLabel: share ? `${share.name} ${share.pct}%` : "Sin más categorías con gastos",
-  });
-  return {
-    main: first
-      ? { value: first.pct, unit: "%", caption: first.name, ariaLabel: `${first.name} ${first.pct}% de los gastos` }
-      : { value: NO_DATA, caption: "Sin gastos", ariaLabel: "Sin gastos en el mes" },
-    satellites: [
-      satellite(second, { key: "second", size: 70, valueSize: 18, captionSize: 10, position: { top: 0, marginLeft: 50 } }),
-      satellite(third, { key: "third", size: 58, valueSize: 15, captionSize: 9, position: { bottom: 0, marginLeft: -110 } }),
-    ],
-  };
-}
-
-function CategoriesCard({ shares }) {
-  const bubbles = categoryBubbles(shares.shares);
-  const cell = (share) => ({ value: share ? share.pct : NO_DATA, label: share ? `${share.name} %` : "Otra categoría" });
-  const cells = [cell(shares.shares[3]), cell(shares.shares[4]), { value: shares.shares.length, label: "Categorías" }];
-
+// "En qué gastas" (4.6): una barra por categoría con su monto y porcentaje, sin burbujas.
+function CategoriesCard({ shares, monthName }) {
+  const count = shares.shares.length;
   return (
     <Card className={styles.cats} aria-labelledby="h-cats">
-      <h2 id="h-cats" className={styles.cardTitle}>En qué gastas</h2>
-      <BubbleStats variant="finance" main={bubbles.main} satellites={bubbles.satellites} />
-      <div className={styles.catStats}>
-        {cells.map((item, index) => (
-          <div key={index} className={styles.catStat}>
-            <span className={styles.catValue}>{item.value}</span>
-            <span className={styles.catLabel}>{item.label}</span>
-          </div>
-        ))}
+      <div className={styles.cardHead}>
+        <h2 id="h-cats" className={styles.cardTitle}>En qué gastas</h2>
+        <span className={styles.meta}>{monthName.charAt(0).toUpperCase() + monthName.slice(1)}</span>
       </div>
+      {count === 0 ? (
+        <p className={styles.catsEmpty}>Aún no hay gastos en {monthName}.</p>
+      ) : (
+        <>
+          <ul className={styles.bars}>
+            {shares.shares.map((share) => (
+              <li key={share.key} className={styles.bar}>
+                <div className={styles.barHead}>
+                  <span className={styles.barName}>{share.name}{share.scheduled ? " (programado)" : ""}</span>
+                  <span className={styles.barValue}>{formatCurrency(share.total)} · {share.pct}%</span>
+                </div>
+                <div
+                  className={styles.barTrack}
+                  role="img"
+                  aria-label={`${share.name}: ${formatCurrency(share.total)}, ${share.pct}% de los gastos`}
+                >
+                  <span
+                    className={styles.barFill}
+                    style={{ width: `${Math.max(share.pct, 3)}%`, ...(share.color ? { background: share.color } : null) }}
+                  />
+                </div>
+              </li>
+            ))}
+          </ul>
+          <p className={styles.catsFoot}>
+            {count === 1 ? "1 categoría con gastos este mes" : `${count} categorías con gastos este mes`}
+          </p>
+        </>
+      )}
     </Card>
   );
 }
 
-function PendingCard({ reminders, totals, today, onSettle }) {
-  return (
-    <Card aria-labelledby="h-pend" className={styles.section}>
-      <div className={styles.sectionHead}>
-        <h2 id="h-pend" className={styles.cardTitle}>Por confirmar</h2>
-        <div className={styles.totals}>
-          <span>Por pagar <strong className={styles.totalOut}>{formatCurrency(totals.out)}</strong></span>
-          <span>Por cobrar <strong className={styles.totalIn}>{formatCurrency(totals.in)}</strong></span>
-          <PillButton as={Link} to="/expenses/recurrences" variant="soft" size="sm">Ver recurrentes</PillButton>
-        </div>
-      </div>
-      <div className={styles.track}>
-        {reminders.map((reminder) => (
-          <MoneyCard key={reminder.occurrenceId} reminder={reminder} variant="pendingWeb" today={today} onSettle={onSettle} />
-        ))}
-        {reminders.length === 0 && <div className={styles.allClear}>Todo al día ✓</div>}
-      </div>
-    </Card>
-  );
-}
-
-// Finanzas web (FinanzasWeb.dc.html).
+// Finanzas web (FinanzasWeb.dc.html, ENTREGA_FASE3 4.6).
 function FinanceWeb(props) {
   const {
-    loading, today, monthLabel, onPickMonth, emptyText, balance, hidden, onToggleHidden, week, shares,
+    loading, today, monthLabel, monthName, onPickMonth, emptyText, balance, hidden, onToggleHidden, week, shares,
     reminders, reminderTotals, groups, noteFor, categories, filter, onFilter, query, onQuery,
-    isFiltering, onResetFilters, onCreate, onCategories, onSettle, onOpenMovement,
+    isFiltering, onResetFilters, onSettle, onOpenMovement,
   } = props;
 
   return (
@@ -177,18 +171,9 @@ function FinanceWeb(props) {
           breadcrumb={[{ label: "Inicio", to: "/dashboard" }, { label: "Finanzas" }]}
           title="Finanzas"
           actions={
-            <>
-              <PillButton icon="calendar" trailingIcon="chevronDown" onClick={onPickMonth} aria-haspopup="dialog">
-                {monthLabel}
-              </PillButton>
-              <PillButton icon="tag" onClick={onCategories}>Categorías</PillButton>
-              <PillButton icon="plus" iconSize={16} iconTone="income" className={styles.tightPill} onClick={() => onCreate("income")}>
-                Ingreso
-              </PillButton>
-              <PillButton variant="primary" icon="minus" iconSize={16} className={styles.tightPill} onClick={() => onCreate("expense")}>
-                Gasto
-              </PillButton>
-            </>
+            <PillButton icon="calendar" trailingIcon="chevronDown" onClick={onPickMonth} aria-haspopup="dialog">
+              {monthLabel}
+            </PillButton>
           }
         />
       </ShellTitle>
@@ -200,26 +185,47 @@ function FinanceWeb(props) {
           <div className={styles.top}>
             <BalanceCard balance={balance} hidden={hidden} onToggleHidden={onToggleHidden} />
             <WeekCard week={week} />
-            <CategoriesCard shares={shares} />
+            <CategoriesCard shares={shares} monthName={monthName} />
           </div>
-
-          <PendingCard reminders={reminders} totals={reminderTotals} today={today} onSettle={onSettle} />
 
           <Card aria-labelledby="h-mov" className={styles.section}>
             <div className={styles.sectionHead}>
               <h2 id="h-mov" className={styles.cardTitle}>Movimientos</h2>
-              <label className={styles.search}>
-                <Icon name="search" size={17} strokeWidth={1.8} />
-                <input
-                  type="search"
-                  aria-label="Buscar por concepto"
-                  placeholder="Buscar por concepto"
-                  value={query}
-                  onChange={(event) => onQuery(event.target.value)}
-                  className={styles.searchInput}
-                />
-              </label>
+              <div className={styles.headTools}>
+                <span className={styles.pending}>
+                  {reminders.length === 0 ? (
+                    <>Por confirmar: <strong className={styles.pendingStrong}>todo al día ✓</strong></>
+                  ) : (
+                    <>
+                      Por confirmar: <strong className={styles.pendingStrong}>{reminders.length}</strong>
+                      {reminderTotals.out > 0 && <> · por pagar <strong className={styles.pendingStrong}>{formatCurrency(reminderTotals.out)}</strong></>}
+                      {reminderTotals.in > 0 && <> · por cobrar <strong className={styles.totalIn}>{formatCurrency(reminderTotals.in)}</strong></>}
+                    </>
+                  )}
+                </span>
+                <PillButton as={Link} to="/expenses/recurrences" variant="soft">Ver recurrentes</PillButton>
+                <label className={styles.search}>
+                  <Icon name="search" size={17} strokeWidth={1.8} />
+                  <input
+                    type="search"
+                    aria-label="Buscar por concepto"
+                    placeholder="Buscar por concepto"
+                    value={query}
+                    onChange={(event) => onQuery(event.target.value)}
+                    className={styles.searchInput}
+                  />
+                </label>
+              </div>
             </div>
+
+            {reminders.length > 0 && (
+              <div className={styles.track} role="group" aria-label="Pagos y cobros por confirmar">
+                {reminders.map((reminder) => (
+                  <MoneyCard key={reminder.occurrenceId} reminder={reminder} variant="pendingWeb" today={today} onSettle={onSettle} />
+                ))}
+              </div>
+            )}
+
             <div className={styles.chips} role="group" aria-label="Filtrar movimientos">
               {TYPE_CHIPS.map((chip) => (
                 <Chip
@@ -243,15 +249,19 @@ function FinanceWeb(props) {
             <div className={styles.list}>
               {groups.map((group) => (
                 <Fragment key={group.day}>
-                  <h3 className={styles.dayLabel}>{getDayGroupLabel(group.day, today)}</h3>
+                  <h3 className={group.scheduled ? styles.scheduledLabel : styles.dayLabel}>
+                    {group.scheduled
+                      ? `Programado · ${getDayGroupLabel(group.day, today).toLowerCase()} · aún no se descuenta`
+                      : getDayGroupLabel(group.day, today)}
+                  </h3>
                   {group.items.map((item) => (
                     <TxRow
                       key={item.id}
-                      variant="web"
+                      variant="list"
                       title={item.concept}
-                      note={noteFor(item)}
-                      category={item.category?.name || "Sin categoría"}
+                      note={[noteFor(item), item.category?.name || "Sin categoría"].filter((part) => typeof part === "string" && part && part !== NO_DATA).join(" · ")}
                       color={item.category?.color}
+                      icon={item.category?.icon || "tag"}
                       amount={formatSignedAmount(item.amount)}
                       income={isIncome(item)}
                       onClick={() => onOpenMovement(item)}

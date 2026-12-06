@@ -6,31 +6,30 @@ import Card, { CardHeader } from "../../ui/primitives/Card";
 import PillButton from "../../ui/primitives/PillButton";
 import SegmentedControl from "../../ui/primitives/SegmentedControl";
 import WeekCalendarGrid from "../../ui/charts/WeekCalendarGrid";
-import MonthMini from "../../ui/charts/MonthMini";
+import ReviewCard from "../../ui/domain/ReviewCard";
+import EventStackList from "./EventStackList";
 import EventDetailCard from "../../ui/domain/EventDetailCard";
 import { getEventTimeRange, isEventCanceled, isEventDone } from "../../hooks/data/todaySelectors";
+import { getEventRange, isMultiDay } from "../../hooks/data/rangeSelectors";
 import {
   formatCountdown,
   formatEventClockRange,
+  formatEventStackLine,
   formatEventTime,
   getEventColor,
   selectDefaultEvent,
-  selectEventDates,
   selectEventStats,
   selectGridDay,
   selectHourRange,
   selectUpcoming,
   selectWeekKeys,
 } from "../../hooks/data/eventSelectors";
-import { getInkOnColor } from "../../utils/color";
 import {
-  formatClockWithPeriod,
   formatDayPill,
   formatLongDate,
   formatShortDay,
   formatWeekRange,
   formatWeekTitle,
-  MONTHS_SHORT,
   parseDateKey,
   toDateKey,
   WEEKDAYS_SHORT,
@@ -45,6 +44,7 @@ const REMINDER = FEATURES.eventReminder ? (EVENTS_PREVIEW?.reminder ?? null) : u
 const VIEWS = [
   { value: "day", label: "Día" },
   { value: "week", label: "Semana" },
+  { value: "stack", label: "Apilada" },
 ];
 
 function shortDay(dateKey) {
@@ -52,19 +52,13 @@ function shortDay(dateKey) {
   return `${WEEKDAYS_SHORT[weekday]} ${day}`;
 }
 
-// Fondo y tinta de una ficha de categoría sobre blanco: un color oscuro guardado (p. ej. el
-// negro de "Trabajo" en el mockup) pasa a gris claro, como en "Próximos".
-function badgeColors(color) {
-  return getInkOnColor(color) === "var(--ink-on-dark)"
-    ? { "--badge-bg": "var(--surface-muted)", "--badge-ink": "var(--text)" }
-    : { "--badge-bg": color, "--badge-ink": "var(--ink-on-light)" };
-}
-
-// Cancelado: ficha de fecha gris (el gris de las fichas oscuras), sin color de categoría. La
-// tinta es --text-3: --text-done sobre --surface-muted no llega a 4,5:1.
-const CANCELED_BADGE = { "--badge-bg": "var(--surface-muted)", "--badge-ink": "var(--text-3)" };
-
-// Eventos web (EventosWeb.dc.html). Las cifras junto al título son de la semana de hoy.
+/**
+ * Eventos web (Eventos web.png, ENTREGA_FASE3 4.4). Las cifras junto al título son de la semana de
+ * hoy, sin deltas "—". Segmento Día / Semana / Apilada: "Apilada" es la preferencia eventsView
+ * ("stack"); Día y Semana son la vista "hours". La semana entra completa (minWidth 560). A la
+ * derecha: Revisa (pasados sin marcar) → tarjeta negra del evento elegido o el siguiente → Más
+ * adelante.
+ */
 function EventsWeb({
   events,
   weekStart,
@@ -73,38 +67,38 @@ function EventsWeb({
   todayKey,
   selectedKey,
   now,
-  onSelectDay,
+  view: eventsView,
+  onViewChange,
   onPickDate,
   onToggle,
+  onMissed,
   onCancel,
   onRestore,
   isPending,
   onOpen,
   onCreate,
 }) {
-  const [view, setView] = usePageState("web.view", "week");
+  const [hoursView, setHoursView] = usePageState("web.view", "week");
   const [pickedId, setPickedId] = useState(null);
-  const [month, setMonth] = usePageState("web.month", () => ({ ...parseDateKey(selectedKey), anchor: selectedKey }));
+  const view = eventsView === "stack" ? "stack" : hoursView;
 
-  // El mes visible sigue al día elegido; las flechas lo mueven sin cambiar ese día.
-  if (month.anchor !== selectedKey) setMonth({ ...parseDateKey(selectedKey), anchor: selectedKey });
-
-  function shiftMonth(step) {
-    setMonth((current) => {
-      const date = new Date(Date.UTC(current.year, current.month + step, 1));
-      return { ...current, year: date.getUTCFullYear(), month: date.getUTCMonth() };
-    });
+  function changeView(value) {
+    if (value === "stack") {
+      onViewChange("stack");
+      return;
+    }
+    setHoursView(value);
+    onViewChange("hours");
   }
 
-  const isWeek = view === "week";
-  const dayKeys = isWeek ? selectWeekKeys(selectedKey, weekStart) : [selectedKey];
+  const dayKeys = view === "week" ? selectWeekKeys(selectedKey, weekStart) : [selectedKey];
   const gridDays = dayKeys.map((key) => ({ key, ...selectGridDay(events, key) }));
   const hourRange = selectHourRange(gridDays);
   const stats = selectEventStats(events, todayKey, weekStart);
-  const upcoming = selectUpcoming(events, todayKey);
-
   const picked = events.find((event) => event.id === pickedId);
   const selected = picked || selectDefaultEvent(events, todayKey, now.hours);
+  const review = events.filter((event) => event.isPastUnmarked);
+  const upcoming = selectUpcoming(events, todayKey, 4).filter((event) => event.id !== selected?.id).slice(0, 3);
 
   function blockFor(event, extra) {
     const done = isEventDone(event);
@@ -144,18 +138,12 @@ function EventsWeb({
   });
 
   const titleStats = [
-    // Sin respaldo en la API: oculto (undefined) mientras la bandera eventDeltas esté apagada.
-    {
-      value: stats.week,
-      delta: FEATURES.eventDeltas ? (EVENTS_PREVIEW?.deltas.week ?? null) : undefined,
-      deltaTone: "positive",
-      label: "Esta semana",
-    },
+    { value: stats.week, label: "Esta semana" },
     { value: stats.todayLeft, delta: "hoy", label: "Por asistir" },
-    { value: stats.done, delta: "✓", deltaTone: "positive", label: "Realizados" },
+    { value: review.length, label: "Por revisar" },
   ];
 
-  const pillLabel = isWeek ? formatWeekRange(dayKeys[0], dayKeys[6]) : formatDayPill(selectedKey);
+  const pillLabel = view === "week" ? formatWeekRange(dayKeys[0], dayKeys[6]) : formatDayPill(selectedKey);
 
   return (
     <>
@@ -166,11 +154,10 @@ function EventsWeb({
           stats={titleStats}
           actions={
             <>
-              <SegmentedControl label="Vista" value={view} onChange={setView} options={VIEWS} />
-              <PillButton icon="calendar" trailingIcon="chevronDown" onClick={onPickDate} aria-label={`${isWeek ? "Semana" : "Día"}: ${pillLabel}. Cambiar día`}>
+              <SegmentedControl label="Vista" value={view} onChange={changeView} options={VIEWS} />
+              <PillButton icon="calendar" trailingIcon="chevronDown" onClick={onPickDate} aria-label={`${view === "week" ? "Semana" : "Día"}: ${pillLabel}. Cambiar día`}>
                 {pillLabel}
               </PillButton>
-              <PillButton variant="primary" icon="plus" onClick={onCreate}>Nuevo evento</PillButton>
             </>
           }
         />
@@ -182,11 +169,29 @@ function EventsWeb({
         <p role="status" className={styles.loading}>Cargando tus eventos…</p>
       ) : (
         <div className={styles.layout}>
+          {view === "stack" ? (
+            <Card aria-labelledby="h-stack" className={styles.calendar}>
+              <CardHeader titleId="h-stack" className={styles.cardHeader} title="Apilada" meta="Toca un evento para ver el detalle" />
+              <EventStackList
+                idPrefix="w"
+                events={events}
+                selectedKey={selectedKey}
+                todayKey={todayKey}
+                nowHours={now.hours}
+                weekStart={weekStart}
+                onToggle={onToggle}
+                onMissed={onMissed}
+                onOpen={onOpen}
+                isPending={isPending}
+                showReview={false}
+              />
+            </Card>
+          ) : (
           <Card aria-labelledby="h-cal" className={styles.calendar}>
             <CardHeader
               titleId="h-cal"
               className={styles.cardHeader}
-              title={isWeek ? formatWeekTitle(dayKeys[0]) : formatLongDate(selectedKey)}
+              title={view === "week" ? formatWeekTitle(dayKeys[0]) : formatLongDate(selectedKey)}
               meta="Toca un evento para ver el detalle"
             />
             <WeekCalendarGrid
@@ -194,13 +199,31 @@ function EventsWeb({
               startHour={hourRange.start}
               endHour={hourRange.end}
               now={dayKeys.includes(todayKey) ? now.hours : null}
-              minWidth={isWeek ? 860 : 360}
+              minWidth={view === "week" ? 560 : 360}
               focusKey={dayKeys.includes(todayKey) ? todayKey : selectedKey}
-              emptyText={isWeek ? "No hay eventos esta semana." : "No hay eventos este día."}
+              emptyText={view === "week" ? "No hay eventos esta semana." : "No hay eventos este día."}
             />
           </Card>
+          )}
 
           <div className={styles.side}>
+            {review.length > 0 && (
+              <Card aria-labelledby="h-revisa" className={styles.review}>
+                <h2 id="h-revisa" className={styles.reviewTitle}>Revisa</h2>
+                {review.map((event) => (
+                  <ReviewCard
+                    key={event.id}
+                    compact
+                    title={event.title}
+                    date={getEventRange(event)?.end}
+                    disabled={isPending(event.id)}
+                    onDone={() => onToggle(event)}
+                    onMissed={() => onMissed(event)}
+                  />
+                ))}
+              </Card>
+            )}
+
             {selected ? (
               <SelectedEventCard
                 key={selected.id}
@@ -226,49 +249,19 @@ function EventsWeb({
               />
             )}
 
-            <Card aria-labelledby="h-mes" className={styles.month}>
-              <MonthMini
-                variant="events"
-                titleId="h-mes"
-                markedLabel="con eventos"
-                year={month.year}
-                month={month.month}
-                selectedKey={selectedKey}
-                todayKey={todayKey}
-                weekStart={weekStart}
-                markedDates={selectEventDates(events)}
-                onSelect={onSelectDay}
-                onPrev={() => shiftMonth(-1)}
-                onNext={() => shiftMonth(1)}
-              />
-            </Card>
-
             <Card aria-labelledby="h-prox" className={styles.upcoming}>
-              <h2 id="h-prox" className={styles.upcomingTitle}>Próximos</h2>
-              {upcoming.map((event) => {
-                const dateKey = toDateKey(event.eventDate);
-                const { day, month: monthIndex, weekday } = parseDateKey(dateKey);
-                const range = getEventTimeRange(event);
-                const canceled = isEventCanceled(event);
-                const meta = [
-                  WEEKDAYS_SHORT[weekday],
-                  range ? formatClockWithPeriod(range.start) : "Todo el día",
-                  canceled ? "Cancelado" : event.location,
-                ].filter(Boolean).join(" · ");
-                return (
-                  <div key={event.id} className={styles.upcomingRow}>
-                    <span className={styles.badge} style={canceled ? CANCELED_BADGE : badgeColors(getEventColor(event))}>
-                      <span className={styles.badgeDay}>{day}</span>
-                      <span className={styles.badgeMonth}>{MONTHS_SHORT[monthIndex]}</span>
-                    </span>
-                    <span className={styles.upcomingText}>
-                      <span className={styles.upcomingName}>{event.title}</span>
-                      <span className={styles.upcomingMeta}>{meta}</span>
-                    </span>
-                  </div>
-                );
-              })}
-              {upcoming.length === 0 && <p className={styles.empty}>No hay eventos próximos.</p>}
+              <h2 id="h-prox" className={styles.upcomingTitle}>Más adelante</h2>
+              {upcoming.map((event) => (
+                <button key={event.id} type="button" className={styles.laterRow} onClick={() => setPickedId(event.id)}>
+                  <span className={styles.upcomingName}>{event.title}</span>
+                  <span className={styles.upcomingMeta}>
+                    {isMultiDay(getEventRange(event))
+                      ? formatEventStackLine(event)
+                      : `${formatShortDay(toDateKey(event.eventDate))} · ${formatEventStackLine(event)}`}
+                  </span>
+                </button>
+              ))}
+              {upcoming.length === 0 && <p className={styles.empty}>No hay más eventos programados.</p>}
             </Card>
           </div>
         </div>
@@ -297,7 +290,10 @@ function SelectedEventCard({ event, todayKey, nowHours, inView, disabled, onTogg
       kicker={kicker}
       category={{ label: event.category?.name || "Sin categoría", color: getEventColor(event) }}
       title={event.title}
-      when={`${inView ? shortDay(dateKey) : formatShortDay(dateKey)} · ${formatEventTime(event)}`}
+      // Varios días: formatEventTime ya trae las fechas ("Vie 4 dic 9:00 a. m. – Dom 6 dic …").
+      when={isMultiDay(getEventRange(event))
+        ? formatEventTime(event)
+        : `${inView ? shortDay(dateKey) : formatShortDay(dateKey)} · ${formatEventTime(event)}`}
       place={event.location || "Sin ubicación"}
       reminder={REMINDER}
       done={done}
