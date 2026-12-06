@@ -1,5 +1,5 @@
 // Fase 3 · Parte A: vista apilada (AgendaList). Grupos Vencidas → Sin hora → Mañana → Tarde →
-// Noche, columna de hora, "Día N de M" con "desde" / "hasta" y modo diario "N de M días".
+// Noche, columna de hora, "Día N de M" con "desde" / "hasta" y modo diario "N de M días hechos".
 import assert from "node:assert/strict";
 import { getAgendaSlot, groupAgenda, selectTaskAgenda, toTaskAgendaRow } from "../src/hooks/data/agendaSelectors.js";
 
@@ -74,6 +74,8 @@ const middle = toTaskAgendaRow(trip, today, today);
 assert.deepEqual(middle.time, { top: "Todo el día", bottom: "3 – 5 dic" });
 assert.equal(middle.rangeLabel, "Día 2 de 3");
 assert.equal(middle.timeLabel, null);
+// Modo "una vez": sin conteo de días en la meta, solo el RangeTag.
+assert.equal(middle.note, null);
 const first = toTaskAgendaRow(trip, "2026-12-03", "2026-12-03");
 assert.equal(first.rangeLabel, "Día 1 de 3");
 assert.equal(first.timeLabel, "desde 9:00 a. m.");
@@ -83,10 +85,10 @@ assert.equal(last.timeLabel, "hasta 6:00 p. m.");
 assert.equal(last.slotHours, 18);
 assert.deepEqual(last.time, { top: "6:00 p. m.", bottom: null });
 
-// Modo diario: "N de M días" y el check marca el día que se ve.
+// Modo diario: "N de M días hechos" y el check marca el día que se ve.
 const daily = { ...trip, id: 17, completionMode: "daily", completedDays: ["2026-12-03", "2026-11-30"] };
 const dailyRow = toTaskAgendaRow(daily, today, today);
-assert.equal(dailyRow.note, "1 de 3 días");
+assert.equal(dailyRow.note, "1 de 3 días hechos");
 assert.equal(dailyRow.daily, true);
 assert.equal(dailyRow.done, false);
 assert.equal(toTaskAgendaRow(daily, "2026-12-03", today).done, true);

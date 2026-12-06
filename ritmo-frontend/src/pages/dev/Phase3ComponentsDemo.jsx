@@ -13,6 +13,7 @@ import AgendaList from "../../ui/domain/AgendaList";
 import ReviewCard from "../../ui/domain/ReviewCard";
 import RangeCalendar from "../../ui/domain/RangeCalendar";
 import DayRing, { DayRingLegend } from "../../ui/charts/DayRing";
+import { CirclePill, MobilePageTitle } from "../../ui/shell/MobileShell";
 import { selectTaskAgenda } from "../../hooks/data/agendaSelectors";
 import { addDays, getBogotaNow, getWeekKeys, parseDateKey } from "../../utils/dates";
 import { formatCurrency } from "../../utils/financeFormat";
@@ -48,14 +49,29 @@ function sampleTasks(today) {
   ];
 }
 
-const MONEY_FILTERS = ["Todos", "Ingresos", "Gastos", "Programados", "Vivienda y servicios", "Gastos hormiga", "Transporte"];
+const PHONE_WIDTHS = [360, 390];
+
+// Marco del ancho de un teléfono con el margen lateral de la app (MobileShell default: 20 px).
+const phoneFrame = (width) => ({
+  width,
+  flex: "none",
+  boxSizing: "border-box",
+  padding: "16px 20px",
+  display: "flex",
+  flexDirection: "column",
+  gap: 12,
+  borderRadius: "var(--radius-card)",
+  background: "var(--bg)",
+  outline: "1px dashed var(--line-strong)",
+});
+
+const MONEY_FILTERS =["Todos", "Ingresos", "Gastos", "Programados", "Vivienda y servicios", "Gastos hormiga", "Transporte"];
 const RING_STATES = ["normal", "normal", "done", "normal", "selected", "future", "future"];
 
 function Phase3ComponentsDemo() {
   const today = getBogotaNow().dateKey;
   const [tasks, setTasks] = useState(() => sampleTasks(today));
   const [tasksView, setTasksView] = useState("stack");
-  const [webView, setWebView] = useState("hours");
   const [kind, setKind] = useState("expense");
   const [filter, setFilter] = useState("Todos");
   const [selectedDay, setSelectedDay] = useState(today);
@@ -92,11 +108,11 @@ function Phase3ComponentsDemo() {
       </span>
 
       <h3 className={styles.h3}>ViewToggle · SegmentedControl (aria-pressed, flechas, Inicio y Fin)</h3>
+      <span className={styles.caption}>ViewToggle usa siempre la variante mobile, también en web.</span>
       <div className={styles.row}>
         <div style={{ width: 350 }}>
           <ViewToggle value={tasksView} onChange={setTasksView} label="Vista de tareas" />
         </div>
-        <ViewToggle variant="web" value={webView} onChange={setWebView} label="Vista de tareas (web)" />
         <div style={{ width: 350 }}>
           <SegmentedControl
             variant="mobile"
@@ -162,11 +178,41 @@ function Phase3ComponentsDemo() {
         <span className={styles.caption}>sin "Día N de M" no se dibuja</span>
       </div>
 
-      <h3 className={styles.h3}>AgendaList + AgendaRow · móvil (390) y tabla web</h3>
-      <div style={{ width: "100%", maxWidth: 390, boxSizing: "border-box", padding: "16px 0" }}>
-        <AgendaList groups={agenda} lateTitle="Vencidas · de días anteriores" onToggle={toggle} />
+      <h3 className={styles.h3}>Encabezado móvil · MobilePageTitle a 360 y 390 px</h3>
+      <span className={styles.caption}>En 360–390 px la píldora queda solo con su ícono (el texto sigue como nombre accesible).</span>
+      <div className={styles.row} style={{ alignItems: "flex-start" }}>
+        {PHONE_WIDTHS.map((width) => (
+          <div key={width} data-phone={`title-${width}`} style={phoneFrame(width)}>
+            <span className={styles.caption}>{width} px</span>
+            <MobilePageTitle title="Hola, Ana" subtitle="Sábado 5 de diciembre" action={<CirclePill icon="layout">Personalizar</CirclePill>} />
+            <MobilePageTitle title="Mis tareas" subtitle="Sábado 5 de diciembre" action={<CirclePill icon="calendar">Calendario</CirclePill>} />
+            <MobilePageTitle title="Mis hábitos" action={<CirclePill icon="barChart">Progreso</CirclePill>} />
+          </div>
+        ))}
+        <div data-phone="title-430" style={phoneFrame(430)}>
+          <span className={styles.caption}>430 px: píldora completa</span>
+          <MobilePageTitle title="Hola, Ana" subtitle="Sábado 5 de diciembre" action={<CirclePill icon="layout">Personalizar</CirclePill>} />
+          <MobilePageTitle title="Mis tareas" subtitle="Sábado 5 de diciembre" action={<CirclePill icon="calendar">Calendario</CirclePill>} />
+        </div>
       </div>
+
+      <h3 className={styles.h3}>AgendaList + AgendaRow · móvil a 360 y 390 px</h3>
+      <span className={styles.caption}>Marcos del ancho del teléfono con el margen de la app (20 px).</span>
+      <div className={styles.row} style={{ alignItems: "flex-start" }}>
+        {PHONE_WIDTHS.map((width) => (
+          <div key={width} data-phone={width} style={phoneFrame(width)}>
+            <span className={styles.caption}>{width} px</span>
+            <AgendaList groups={agenda} lateTitle="Vencidas · de días anteriores" onToggle={toggle} />
+          </div>
+        ))}
+      </div>
+
+      <h3 className={styles.h3}>AgendaList tabla · ancha y en un contenedor de menos de 720 px</h3>
       <div style={{ padding: 16, borderRadius: "var(--radius-card)", background: "var(--surface)" }}>
+        <AgendaList groups={agenda} variant="table" onToggle={toggle} />
+      </div>
+      <div data-phone="table-390" style={{ ...phoneFrame(390), background: "var(--surface)" }}>
+        <span className={styles.caption}>Tabla a 390 px: usa la fila móvil con categoría y prioridad en la meta</span>
         <AgendaList groups={agenda} variant="table" onToggle={toggle} />
       </div>
       <AgendaList

@@ -3,9 +3,10 @@
 .row {
   box-sizing: border-box;
   display: grid;
+  /* Columna de hora de 72 px ("Todo el día" baja de línea); espacios de 10 para dar ancho al título. */
   grid-template-columns: 4px 72px minmax(0, 1fr) auto;
   align-items: center;
-  column-gap: 12px;
+  column-gap: 10px;
   min-width: 0;
   padding: 14px 6px 14px 14px;
   border-radius: var(--radius-box-lg);
@@ -128,21 +129,29 @@
 .done .meta,
 .done .cell { color: var(--text-done); }
 
-/* Vencida: borde lavanda fuerte, fecha y meta en --text-late. */
+/* Vencida: borde lavanda fuerte, fecha y meta en --text-late. El título sigue en --text. */
 .late { box-shadow: inset 0 0 0 1px var(--text-late); }
 .table.late { border-color: transparent; }
 .late .timeTop,
 .late .timeBottom,
 .late .meta { color: var(--text-late); }
-.table.late .title { color: var(--text-late); }
 
-/* Tabla en un contenedor angosto (< 560 px, p. ej. tablet con rail): vuelve a la fila móvil y
-   esconde las columnas de categoría y prioridad. AgendaList define el contenedor. */
-@container agenda (max-width: 560px) {
+/* Meta de la tabla: corta en la tabla ancha; completa (categoría · prioridad) en la fila móvil. */
+/* .row delante: gana a la regla display de RangeTag sin depender del orden de los CSS. */
+.row .metaNarrow,
+.row .tagNarrow { display: none; }
+
+/* Tabla en un contenedor de menos de 720 px (tablet con rail o móvil): usa la fila móvil, sin las
+   columnas de categoría y prioridad, que pasan a la meta. AgendaList define el contenedor. */
+@container agenda (max-width: 720px) {
   .table {
     grid-template-columns: 4px 72px minmax(0, 1fr) auto;
-    column-gap: 12px;
+    column-gap: 10px;
     padding: 14px 6px 14px 14px;
   }
-  .table .cell { display: none; }
+  .table .cell,
+  .row .metaWide,
+  .row .tagWide { display: none; }
+  .row .metaNarrow { display: block; }
+  .row .tagNarrow { display: inline-flex; }
 }
