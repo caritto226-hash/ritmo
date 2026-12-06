@@ -8,7 +8,8 @@ import styles from "./AgendaList.module.css";
  * [{ id, label, entries }] en orden Vencidas / Revisa → Sin hora → Mañana → Tarde → Noche.
  * El grupo "late" va en un bloque lavanda suave (lateTitle cambia su encabezado, p. ej.
  * "Vencidas · de días anteriores"). variant: mobile | table (web). Sin grupos muestra empty.
- * onToggle(row) / onOpen(row) reciben la fila; isPending(row) deshabilita su check.
+ * onToggle(row) / onOpen(row) reciben la fila; isPending(row) deshabilita su check. Una fila con
+ * readOnly (pagos y hábitos en /calendar) no tiene check: se registra en su pantalla.
  */
 function AgendaList({ groups, variant = "mobile", lateTitle, onToggle, onOpen, isPending, empty = null, className }) {
   const baseId = useId();
@@ -30,7 +31,7 @@ function AgendaList({ groups, variant = "mobile", lateTitle, onToggle, onOpen, i
                   key={row.key}
                   row={row}
                   variant={variant}
-                  onToggle={onToggle ? () => onToggle(row) : undefined}
+                  onToggle={onToggle && !row.readOnly ? () => onToggle(row) : undefined}
                   onOpen={onOpen ? () => onOpen(row) : undefined}
                   disabled={isPending?.(row) ?? false}
                 />

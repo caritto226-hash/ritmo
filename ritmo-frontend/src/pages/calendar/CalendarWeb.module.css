@@ -1,0 +1,73 @@
+/* Calendario web (WPropCalendario, ENTREGA_FASE3 4.7) */
+
+.layout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-cards);
+  align-items: flex-start;
+}
+
+.main {
+  flex: 2.6 1 600px;
+  min-width: 0;
+  gap: 16px;
+}
+
+.side {
+  flex: 1 1 300px;
+  min-width: 0;
+  gap: 16px;
+  /* Filas del día en gris sobre la tarjeta blanca (WPropCalendario). */
+  --agenda-row-bg: var(--surface-row);
+}
+
+/* Filtros: el elegido en negro, los demás con borde y punto de color. */
+.filters { min-width: 0; max-width: 100%; }
+
+.filters .filterChip[aria-pressed="true"] {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-primary);
+}
+
+.filters .filterChip[aria-pressed="true"] > span[aria-hidden="true"] {
+  box-shadow: 0 0 0 1.5px var(--on-primary);
+}
+
+.sideHeader {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sideTitle {
+  margin: 0;
+  font-size: var(--fs-h2);
+  font-weight: 400;
+}
+
+.sideMeta {
+  font-size: var(--fs-meta);
+  color: var(--text-2);
+}
+
+.dayHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+}
+
+.dayNav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.dayNavTitle {
+  margin: 0;
+  font-size: var(--fs-h2);
+  font-weight: 400;
+}

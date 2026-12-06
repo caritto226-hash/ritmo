@@ -39,7 +39,7 @@ function TasksMobile({
   view,
   onViewChange,
   onSelectDay,
-  onPickDate,
+  onOpenCalendar,
   onToggle,
   isPending,
   onOpen,
@@ -85,7 +85,7 @@ function TasksMobile({
       <MobilePageTitle
         title="Mis tareas"
         subtitle={formatLongDate(selectedKey)}
-        action={FEATURES.calendar ? <CirclePill icon="calendar" onClick={onPickDate}>Calendario</CirclePill> : null}
+        action={FEATURES.calendar ? <CirclePill icon="calendar" onClick={onOpenCalendar}>Calendario</CirclePill> : null}
       />
 
       <WeekStrip

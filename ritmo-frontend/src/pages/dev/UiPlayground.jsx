@@ -21,6 +21,7 @@ import TasksComponentsDemo from "./TasksComponentsDemo";
 import EventsComponentsDemo from "./EventsComponentsDemo";
 import HabitsComponentsDemo from "./HabitsComponentsDemo";
 import FinanceComponentsDemo from "./FinanceComponentsDemo";
+import CalendarComponentsDemo from "./CalendarComponentsDemo";
 import styles from "./UiPlayground.module.css";
 
 // Catálogo visual del sistema de diseño (solo desarrollo: la ruta no existe en producción).
@@ -310,6 +311,7 @@ function UiPlayground() {
         <EventsComponentsDemo />
         <HabitsComponentsDemo />
         <FinanceComponentsDemo />
+        <CalendarComponentsDemo />
       </div>
 
       <Toast toast={toast} onDone={() => setToast(null)} />

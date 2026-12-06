@@ -1,4 +1,4 @@
-// Fase 3 · Parte E (web): "En qué gastas" con barras, semana "– hoy" y Inicio sin Calendario.
+// Fase 3 · Parte E (web): "En qué gastas" con barras, semana "– hoy" y la fila 2 del Inicio.
 import assert from "node:assert/strict";
 import { selectCategoryShares, selectWeekSpending } from "../src/hooks/data/financeSelectors.js";
 import { selectMissingMessage } from "../src/hooks/data/habitSelectors.js";
@@ -27,12 +27,14 @@ assert.equal(selectCategoryShares(expenses, "2026-12").shares[1].scheduled, fals
 // "Lun 30 nov – hoy".
 assert.equal(selectWeekSpending(expenses, "2026-12-04", "monday").rangeToToday, "Lun 30 nov – hoy");
 
-// Inicio web sin Calendario: no está en el catálogo ni en el layout, y la fila 2 llena las 4 columnas.
-assert.equal(FEATURES.calendar, false);
-assert.equal("cal" in WEB_WIDGETS, false);
-assert.equal(WEB_DEFAULT.some((item) => item.id === "cal"), false);
-const row2 = WEB_DEFAULT.filter((item) => ["tareas", "eventos", "habitos"].includes(item.id));
+// Inicio web con Calendario (/calendar activo): fila 2 = Tareas, Eventos, Hábitos y Calendario,
+// cada uno de 1 columna, sin hueco. Sin la bandera, Hábitos ocupa 2 y la fila sigue llena.
+const row2Ids = FEATURES.calendar ? ["tareas", "eventos", "habitos", "cal"] : ["tareas", "eventos", "habitos"];
+assert.equal("cal" in WEB_WIDGETS, FEATURES.calendar);
+assert.equal(WEB_DEFAULT.some((item) => item.id === "cal"), FEATURES.calendar);
+const row2 = WEB_DEFAULT.filter((item) => row2Ids.includes(item.id));
 assert.equal(row2.reduce((sum, item) => sum + item.span, 0), 4);
+if (FEATURES.calendar) assert.ok(row2.every((item) => item.span === 1));
 // Tu ritmo va solo en la fila 1: si ocupara dos filas, la fila 2 tendría 3 columnas libres y
 // Hábitos (2) bajaría a la fila 3 dejando un hueco.
 assert.equal(WEB_WIDGETS.ritmo.tall, undefined);

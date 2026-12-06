@@ -8,8 +8,9 @@ export const HOME_LAYOUT_KEY = (userId) => `ritmo-home-layout-v2-${userId}`;
 
 // Plataforma con que se guarda el layout web. La grilla de ENTREGA_FASE3 4.2 cambió el orden y
 // los anchos: el layout web guardado antes ("web") ya no se lee y se parte del nuevo por defecto.
-// El móvil conserva el suyo.
-export const WEB_LAYOUT_PLATFORM = "web-f3";
+// El móvil conserva el suyo. "web-f3-cal": con Calendario activo la fila 2 vuelve a 4 tarjetas de
+// 1 columna; un layout guardado sin él (Hábitos de 2) dejaría un hueco, así que se parte del nuevo.
+export const WEB_LAYOUT_PLATFORM = "web-f3-cal";
 
 // "semana" (calendario de la semana) y "eventos" en web son agregados fuera de los mockups
 // (aprobados). "cal" (Calendario) solo existe con FEATURES.calendar: sin él no está en el

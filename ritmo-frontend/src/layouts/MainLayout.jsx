@@ -56,6 +56,8 @@ function MainLayout() {
   const [shellForm, setShellForm] = useState(null);
   const [toast, setToast] = useState(null);
   const [pageRail, setPageRail] = useState(null);
+  // Fecha que la pantalla propone para "Nueva actividad" (el día elegido en /calendar).
+  const [activityDate, setActivityDate] = useState(null);
   // Estado de la página que sobrevive al cambio de shell (usePageState); vive aquí porque
   // MainLayout no se vuelve a montar al cruzar los 760 px.
   const [pageStore] = useState(() => new Map());
@@ -82,6 +84,7 @@ function MainLayout() {
     setDrawerOpen(false);
     setSheet(null);
     setShellForm(null);
+    setActivityDate(null);
   }
 
   // Al salir de una pantalla se descarta lo que guardó con usePageState.
@@ -115,6 +118,8 @@ function MainLayout() {
     openSettings: () => setSheet("settings"),
     // "Agregar algo" (Agenda vacía del Inicio web): la misma hoja de "Nueva actividad".
     openNewActivity: () => setSheet("new"),
+    // /calendar: los formularios que abre "Nueva actividad" empiezan en este día (null = hoy).
+    setActivityDate,
     pageStore,
   }), [profile, isWeb, theme, toggleTheme, notify, comingSoon, titleSlot, pageStore]);
 
@@ -168,7 +173,7 @@ function MainLayout() {
       {shellForm && (
         <ShellCreateForm
           kind={shellForm}
-          defaultDate={getBogotaNow().dateKey}
+          defaultDate={activityDate || getBogotaNow().dateKey}
           notify={notify}
           onClose={() => setShellForm(null)}
           onSaved={() => window.dispatchEvent(new Event(DATA_CHANGED_EVENT))}

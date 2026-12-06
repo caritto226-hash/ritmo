@@ -76,6 +76,17 @@
   --lilac: #E4DEFB;
   /* Días intermedios de un rango en RangeCalendar y en el calendario: franja lavanda. */
   --range-band: var(--lilac);
+  /* Calendario (/calendar, ENTREGA_FASE3 3.9): punto de cada tipo en el mes (pagos #a99ec7 según
+     la entrega; hábitos cumplidos con un verde propio) y fondo de las etiquetas de la rejilla web
+     cuando el elemento no tiene color de categoría. */
+  --cal-task: var(--teal);
+  --cal-event: var(--text);
+  --cal-payment: #a99ec7;
+  --cal-habit: var(--income);
+  --cal-label-task: var(--teal-soft);
+  --cal-label-event: var(--lav-grey);
+  --cal-label-payment: var(--lilac);
+  --cal-label-habit: var(--mint-soft);
   --bubble-gradient: radial-gradient(circle at 35% 30%, #A9DEDB 0%, #8ED0CD 60%, #7CC4C1 100%);
 
   /* Pasteles con transparencia (bloques de línea de tiempo y filas de hábito) */
@@ -283,6 +294,9 @@
   --late-on-dark-bg: rgba(169, 158, 199, 0.22);
   --late-on-dark-text: #D9D0F5;
   --range-band: #2E2940;
+  /* Etiquetas del calendario sin categoría: --lav-grey y --lilac no cambian con el tema. */
+  --cal-label-event: #2A2D36;
+  --cal-label-payment: #2E2940;
 
   --line: #2A2B30;
   --line-ring: #2E2F34;

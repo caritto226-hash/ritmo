@@ -13,9 +13,10 @@ export const FEATURES = {
   eventReminder: false, // Fila "Recordatorio —" del detalle de evento
   taskDeltas: false, // Deltas "—" de las cifras del encabezado de Tareas web
   eventDeltas: false, // Delta "—" de "Esta semana" en el encabezado de Eventos web
-  // Pantalla /calendar (ENTREGA_FASE3 3.9 y 4.7), fuera de esta entrega: píldora "Calendario" de
-  // Tareas y Eventos móvil, widget Calendario del Inicio web y "Calendario" del menú y del rail web.
-  calendar: false,
+  // Pantalla /calendar (ENTREGA_FASE3 3.9 y 4.7, versión reducida: Mes y Día): píldora
+  // "Calendario" de Tareas y Eventos móvil, widget Calendario del Inicio web y "Calendario" del
+  // menú y del rail web.
+  calendar: true,
 };
 
 // Ítem de rail solo si su bandera está activa: ...whenEnabled(FEATURES.journal, { ... }).

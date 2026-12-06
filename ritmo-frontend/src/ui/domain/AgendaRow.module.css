@@ -10,7 +10,8 @@
   min-width: 0;
   padding: 14px 6px 14px 14px;
   border-radius: var(--radius-box-lg);
-  background: var(--surface);
+  /* Sobre una tarjeta blanca (panel del día de /calendar web) el contenedor lo cambia a --surface-row. */
+  background: var(--agenda-row-bg, var(--surface));
   color: var(--text);
 }
 

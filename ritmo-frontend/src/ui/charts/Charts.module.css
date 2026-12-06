@@ -372,3 +372,74 @@
 
 .monthEvents .monthDotOn { background: var(--teal); }
 .monthEvents .monthDotSelected { background: var(--text); }
+
+/* Variante del Calendario (/calendar, PropCalendarioMes): mes centrado, anillo de hoy, puntos
+   por tipo y franja lavanda de lo que dura varios días. */
+.calTitle {
+  flex: 1;
+  margin: 0;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.calGrid { row-gap: 4px; }
+.calGrid .monthCell { height: 46px; justify-content: flex-start; padding-top: 3px; }
+
+.calDay { position: relative; z-index: 1; }
+.calToday:not(.monthSelected) { box-shadow: inset 0 0 0 2px var(--accent); }
+.calGrid .monthCell:hover .calDay:not(.monthSelected) { background: var(--surface-soft); }
+
+/* Franja (PropCalendarioMes): rectángulo de celda completa que se une con la vecina (gap 2 px). */
+.calBand {
+  position: absolute;
+  inset: 0 -1px;
+  background: var(--range-band);
+}
+
+.calBandStart { left: 0; }
+.calBandEnd { right: 0; }
+.calBandSingle { left: 0; right: 0; }
+
+.calDots {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  gap: 2px;
+  height: 4px;
+  margin-top: 3px;
+}
+
+.calDot {
+  flex: none;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+}
+
+.calDots .calDot { width: 4px; height: 4px; }
+.calDotTask { background: var(--cal-task); }
+.calDotEvent { background: var(--cal-event); }
+.calDotPayment { background: var(--cal-payment); }
+.calDotHabit { background: var(--cal-habit); }
+
+.calLegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+.calLegendItem { display: inline-flex; align-items: center; gap: 6px; }
+.calLegendItem .calDot { width: 7px; height: 7px; }
+
+.calLegendBand {
+  width: 18px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--range-band);
+}
