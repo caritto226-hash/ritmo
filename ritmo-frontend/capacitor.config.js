@@ -15,6 +15,16 @@ const config = {
   android: {
     allowMixedContent: process.env.RITMO_ANDROID_DEV === '1',
   },
+  plugins: {
+    // Barras del sistema (ENTREGA_FASE3 §7, Android 15+ / targetSdk 36): la app se dibuja de borde
+    // a borde y Capacitor escribe el alto real de las barras en --safe-area-inset-* ("css"); la web
+    // lo usa con --safe-top / --safe-bottom (tokens.css). index.html ya tiene viewport-fit=cover:
+    // la pista evita un salto de diseño al abrir. El color de los íconos lo pone utils/systemBars.js.
+    SystemBars: {
+      insetsHandling: 'css',
+      initialViewportFitValueHint: 'cover',
+    },
+  },
 };
 
 // El CLI de Capacitor carga este archivo con require(). Como el proyecto es "type": "module",

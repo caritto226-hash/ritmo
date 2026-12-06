@@ -248,6 +248,12 @@
   --fab-size: 60px;
   --fab-gap: 16px;
 
+  /* ── Áreas seguras (ENTREGA_FASE3 §7) ── En el APK, Capacitor 8 dibuja la app de borde a borde
+     y escribe el alto real de la barra de estado y de la de navegación en --safe-area-inset-*
+     (SystemBars, insetsHandling "css"). Respaldo: env() del navegador (iPhone, Chrome) y 0. */
+  --safe-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --safe-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+
   /* ── Capas (z-index) ── barra inferior 40 · Fab 45 · hojas 50 · cajón y Toast 60 */
   --z-fab: 45;
 

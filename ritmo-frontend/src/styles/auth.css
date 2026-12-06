@@ -10,7 +10,8 @@ body:has(.main-container) {
   align-items: center;
   justify-content: center;
   min-height: 100dvh;
-  padding: 24px 16px;
+  box-sizing: border-box;
+  padding: calc(24px + var(--safe-top)) 16px calc(24px + var(--safe-bottom));
   background: var(--bg-app);
 }
 
